@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beleg">
+<meta name="theme-color" content="#5d8fc4">
+<title>Beleg</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="src/stijl.css?v=1.0.0-34972f3c">
+</head>
+<body>
+<div id="spel"></div>
+
+<!-- Bovenbalk -->
+<div id="boven" class="verborgen">
+  <button id="menuKnop" class="rond" aria-label="Menu"></button>
+  <div class="team" id="team0"><span class="schild"></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="leven"><i class="hp"></i><i class="toren"></i></span></div>
+  <div id="wind" aria-label="Wind"><span class="windIc"></span><div class="windBalk"><i></i></div></div>
+  <div class="team" id="team1"><span class="leven"><i class="hp"></i><i class="toren"></i></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="schild"></span></div>
+</div>
+
+<!-- Onderbalk -->
+<div id="onder" class="verborgen">
+  <div id="lopen">
+    <button class="rond groot" id="links" aria-label="Naar links"></button>
+    <button class="rond" id="spring" aria-label="Springen"></button>
+    <button class="rond groot" id="rechts" aria-label="Naar rechts"></button>
+    <div id="budget"><i></i></div>
+  </div>
+  <div id="acties">
+    <button class="rond" id="wissel" aria-label="Volgende strijder"></button>
+    <div id="wapens"></div>
+    <button class="rond goudKnop" id="winkelKnop" aria-label="Kopen"></button>
+    <button class="rond" id="klaar" aria-label="Beurt overslaan"></button>
+  </div>
+</div>
+
+<!-- Winkel -->
+<div id="winkel" class="blad verborgen">
+  <div class="bladKop"><span class="munt groot"></span><b id="winkelGoud">0</b><button class="rond klein" id="winkelDicht" aria-label="Sluiten"></button></div>
+  <div id="waren"></div>
+  <div id="werven" class="verborgen"></div>
+</div>
+
+<!-- Doorgeven (samen op één telefoon) -->
+<div id="doorgeven" class="scherm verborgen"><div class="groteSchild"></div><div class="tik"></div></div>
+
+<!-- Begin -->
+<div id="begin" class="scherm">
+  <div class="beginKaart">
+    <h1>Beleg</h1>
+    <div id="laden"><i></i></div>
+    <div id="beginKnoppen" class="verborgen">
+      <button class="knop" id="verder">Verder spelen</button>
+      <div class="kop">Tegen de computer</div>
+      <div class="rij">
+        <button class="knop" data-niveau="1">Makkelijk</button>
+        <button class="knop" data-niveau="2">Normaal</button>
+        <button class="knop" data-niveau="3">Moeilijk</button>
+      </div>
+      <button class="knop" id="samen">Samen op één telefoon</button>
+    </div>
+    <button class="versie" id="versieKnop"></button>
+  </div>
+</div>
+
+<!-- Menu -->
+<div id="menu" class="scherm verborgen">
+  <div class="beginKaart">
+    <button class="knop update verborgen" id="bijwerken">Nieuwe versie · bijwerken</button>
+    <button class="knop" id="menuVerder">Verder</button>
+    <button class="knop" id="menuNieuw">Nieuw spel</button>
+    <button class="knop" id="menuGeluid">Geluid uit</button>
+    <button class="knop" id="menuMakers">Makers</button>
+    <button class="versie" id="versieKnop2"></button>
+  </div>
+</div>
+
+<!-- Einde -->
+<div id="einde" class="scherm verborgen">
+  <div class="beginKaart">
+    <div class="groteSchild" id="eindSchild"></div>
+    <button class="knop" id="nogEens">Nog een keer</button>
+    <button class="knop" id="naarBegin">Menu</button>
+  </div>
+</div>
+
+<!-- Wijzigingen en makers -->
+<div id="tekstVenster" class="scherm verborgen">
+  <div class="beginKaart tekst">
+    <div id="tekstInhoud"></div>
+    <label class="nietMeer verborgen" id="nietMeerRij"><input type="checkbox" id="nietMeer"> Niet meer tonen</label>
+    <button class="knop" id="tekstDicht">Sluiten</button>
+  </div>
+</div>
+
+<!-- versie -->
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=1.0.0-34972f3c","./src/beeld.js":"./src/beeld.js?v=1.0.0-34972f3c","./src/geluid.js":"./src/geluid.js?v=1.0.0-34972f3c","./src/iconen.js":"./src/iconen.js?v=1.0.0-34972f3c","./src/main.js":"./src/main.js?v=1.0.0-34972f3c","./src/regels.js":"./src/regels.js?v=1.0.0-34972f3c","./src/versies.js":"./src/versies.js?v=1.0.0-34972f3c","./src/wereld.js":"./src/wereld.js?v=1.0.0-34972f3c","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=1.0.0-34972f3c","./lib/three-addons.js":"./lib/three-addons.js?v=1.0.0-34972f3c","./lib/three.module.js":"./lib/three.module.js?v=1.0.0-34972f3c"}}</script>
+<script type="module" src="./src/main.js?v=1.0.0-34972f3c"></script>
+<!-- /versie -->
+</body>
+</html>
