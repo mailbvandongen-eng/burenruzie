@@ -1,4 +1,4 @@
-// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog. 0 = lucht, 1 = aarde, 2 = steen, 3 = toren (onverwoestbaar, je ziet het model).
+// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog. 0 = lucht, 1 = aarde, 2 = steen, 3 = toren (onverwoestbaar, je ziet het model), 4 = schuilblok (gemetselde steen).
 // Puur rekenwerk, zonder beeld: ook bruikbaar in tests en voor de computerspeler.
 
 export const W = 2000, H = 900, WATER = 46;
@@ -52,6 +52,19 @@ export function maakVeld(zaad) {
     vulRechthoek(m, tx - TOREN.b / 2, gy - 6, TOREN.b, TOREN.h + 6, 3);
     veld.kampen.push({ x: kx, y: Math.round(h[kx]), toren: { x: tx, y: gy } });
   });
+  // Schuilblokken: gemetselde blokken op het veld, soms twee op elkaar
+  const blokken = [];
+  for (let p = 0; p < 80 && blokken.length < 9; p++) {
+    const x = Math.round(140 + r() * (W - 280));
+    if (KAMP_X.some(k => Math.abs(x - k) < 120) || Math.abs(x - BRON_X) < 70 || blokken.some(b => Math.abs(b.x - x) < 110)) continue;
+    const y0 = oppervlak(m, x); if (y0 < WATER + 40) continue;
+    const b = 22 + Math.round(r() * 14), hoog = 24 + Math.round(r() * 22) + (r() < 0.3 ? 24 : 0);
+    // op de laagste kant van de helling zetten, zodat hij niet zweeft
+    const grond = Math.min(oppervlak(m, x - b / 2), oppervlak(m, x + b / 2));
+    vulRechthoek(m, x - b / 2, grond - 4, b, hoog + (y0 - grond) + 4, 4);
+    blokken.push({ x, y: grond, b, h: hoog });
+  }
+  veld.blokken = blokken;
   return veld;
 }
 
@@ -77,7 +90,7 @@ export function graaf(m, cx, cy, r) {
   let weg = 0;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const d2 = (x - cx) ** 2 + (y - cy) ** 2, i = y * W + x;
-    if (m[i] === 1 && d2 <= r * r) { m[i] = 0; weg++; } else if (m[i] === 2 && d2 <= rs * rs) { m[i] = 0; weg++; }
+    if (m[i] === 1 && d2 <= r * r) { m[i] = 0; weg++; } else if ((m[i] === 2 || m[i] === 4) && d2 <= rs * rs) { m[i] = 0; weg++; }
   }
   return { x0, y0, x1, y1, weg };
 }

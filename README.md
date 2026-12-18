@@ -4,15 +4,17 @@ Een spel om de beurt voor de telefoon. Twee kampen staan op een heuvelland in de
 
 Live: https://bobvindt.nl/beleg/ (bron: GitHub Pages).
 
-## Spelen (2.0: de actiebeurt)
+## Spelen (3.0)
 
-- **Kamp (tussen de beurten):** je ziet je strijders en de winkel. Tik op een strijder om met hem te beginnen. Kopen: katapult 40, blijde 75, muur 20 (gaan in je voorraad, max. 2), strijder 60 (één per beurt).
-- **Actie (15 seconden):** links de stuurknop (schuiven = rennen, omhoog duwen = springen). Rechts de aanvalsknop met het echte wapen: tikken = aanvallen, het spel mikt vanzelf op de dichtstbijzijnde vijand (vóór je); vasthouden en schuiven = zelf mikken (richting en kracht, je ziet het begin van de baan). Extra knoppen: genezen (magiër), katapult, blijde, muur. Een ring op de knop laat de wachttijd zien, het getal hoeveel je er nog hebt.
-- **Strijders:** ridder (zwaard, onbeperkt, korte wachttijd), schutter (5 pijlen), barbaar (3 vuurpotten), magiër (4 toverbollen, 2× genezen).
-- **De ander:** ridders en barbaren slaan terug als je te dichtbij komt, iedereen kan wegduiken voor een schot of een slag blokken. Torens schieten pijlen op vijanden binnen 300 eenheden.
-- **Goud:** 10 per beurt, 15 extra bij de bron, de helft van je schade en 20 per verslagen strijder.
-- **Winnen:** alle strijders van de ander verslagen, of zijn toren (250 punten) neergehaald.
-- Tegen de computer (makkelijk, normaal, moeilijk) of samen op één telefoon. Het spel wordt aan het begin van elke beurt en na elke aankoop bewaard.
+- **Wapens kiezen (vóór het spel):** het pistool heb je altijd. Kies er één of twee bij: granaat, bazooka of kanon. Grijze wapens (kruisboog, vuurpot, geweer, kruitvat) komen later.
+- **Een beurt:** één strijder, één minuut (klok bovenin, wind eronder). Om de beurt per team de volgende strijder.
+- **Lopen:** tik op de grond; je strijder loopt erheen en springt vanzelf over een randje.
+- **Mikken:** zet je vinger op je strijder en trek naar achteren, zoals een katapult. Je ziet de band, de pijl, het vizier en het begin van de baan. Verder trekken = harder. Loslaten = schieten. Eén schot per beurt.
+- **Wapens:** pistool (3 kogels kort na elkaar, recht), granaat (stuitert, ontploft na 3 s, geen wind), bazooka (raket, wind telt), kanon (zware kogel, grootste krater).
+- **Na het schot:** de camera volgt het projectiel tot de inslag. Bij 40 schade of meer, of als er iemand valt, komt een vertraagde herhaling (filmstroken boven en onder).
+- **Schuilen:** op het veld staan gemetselde blokken; die zijn taaier dan aarde.
+- **Winnen:** alle strijders van de ander verslagen. Water is dodelijk.
+- Tegen de computer (makkelijk, normaal, moeilijk) of samen op één telefoon (na elke beurt de kleur van wie aan zet is: tik en geef door). Het spel wordt aan het begin van elke beurt bewaard.
 
 ## Bouwen en testen
 
@@ -22,7 +24,7 @@ Alles is gewone JavaScript (ES-modules), zonder bouwstap.
 |---|---|
 | Lokaal spelen | `python3 -m http.server 8790 --bind 127.0.0.1` en open http://127.0.0.1:8790/ |
 | Regels en computer testen | `node tools/test.mjs` (ook drie hele potjes computer tegen computer) |
-| In de browser spelen | `node tools/speel.cjs` (kamp, sturen, springen, aanvallen, zelf mikken, computerbeurt, kopen, muur, katapult, herladen) |
+| In de browser spelen | `node tools/speel.cjs` (wapenkeuze, tik-lopen, spannen en schieten, computerbeurt, herhaling, herladen) |
 | Schermafbeeldingen | `node tools/kijk.cjs` (staand/liggend), `node tools/dichtbij.cjs` (close-ups, donker menu) |
 | Versie en cache | `node tools/versie.mjs` (draait vóór elke commit via `.git/hooks/pre-commit`) |
 | Icoon | `node tools/icoon.cjs` (de echte blijde uit de Castle Kit) |
@@ -35,7 +37,7 @@ Alles is gewone JavaScript (ES-modules), zonder bouwstap.
 
 - `src/wereld.js`: het veld (raster van 2000 × 900, lucht/aarde/steen/toren), kraters, opslaan.
 - `src/regels.js`: spelregels en natuurkunde (wind, zwaarte, schade, goud, beurten). Puur rekenwerk, ook in Node te testen.
-- `src/ai.js`: de computerspeler (kamp: kopen en kiezen; actie: live sturen en aanvallen).
+- `src/ai.js`: de computerspeler (kiest plek en schot, loopt, mikt zichtbaar, schiet één keer).
 - `src/beeld.js`: three.js: veld (vooraf uitgerekende textuur, achterwand), lucht, heuvels, figuren, torens, stof en vuur.
 - `src/main.js`: knoppen, aanraken, beurten, opslaan, updates.
 - `src/versies.js`: versienummer en "Wat is er nieuw".
@@ -50,8 +52,10 @@ Alles is gewone JavaScript (ES-modules), zonder bouwstap.
 | Lucht | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 |
 | Aarde | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Poly Haven | CC0 |
 | Steen | [Rocks Ground 05](https://polyhaven.com/a/rocks_ground_05) | Poly Haven | CC0 |
-| Iconen (menu, munt) | [game-icons.net](https://game-icons.net) | Delapouite | CC BY 3.0 |
-| Knopplaatjes | gerenderd uit de modellen hierboven (zwaard, kruisboog, vuurpot, staf, katapult, blijde, muur) | | |
+| Menusymbool | [game-icons.net](https://game-icons.net) | Delapouite | CC BY 3.0 |
+| Wapens (pistool, bazooka, granaat, raket) | [Blaster Kit](https://kenney.nl/assets/blaster-kit) | Kenney | CC0 |
+| Kanon, kanonskogel, kruitvat | [Pirate Kit](https://kenney.nl/assets/pirate-kit) | Kenney | CC0 |
+| Knopplaatjes | gerenderd uit de modellen hierboven | | |
 | Munten, kraak, stappen, steen, doek | [RPG Audio](https://kenney.nl/assets/rpg-audio), [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 |
 | three.js, meshoptimizer | | | MIT |
 

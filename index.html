@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=2.0.0-5ebd8d8c">
+<link rel="stylesheet" href="src/stijl.css?v=3.0.0-231d0633">
 </head>
 <body>
 <div id="spel"></div>
@@ -20,25 +20,19 @@
 <!-- Bovenbalk -->
 <div id="boven" class="verborgen">
   <button id="menuKnop" class="rond" aria-label="Menu"></button>
-  <div class="team" id="team0"><span class="stip"></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="leven"><i class="hp"></i><i class="toren"></i></span></div>
-  <div class="team" id="team1"><span class="leven"><i class="hp"></i><i class="toren"></i></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="stip"></span></div>
-</div>
-<div id="tijd" class="verborgen"><i></i></div>
-
-<!-- Bediening tijdens de actie: links sturen, rechts aanvallen -->
-<div id="stuurVlak" class="verborgen"><div id="stuur"><div id="knop"></div></div></div>
-<div id="knoppen" class="verborgen">
-  <div id="extra"></div>
-  <button id="aanval" class="aanvalKnop" aria-label="Aanvallen"><img alt=""><span class="laden"></span><span class="aantal"></span></button>
+  <div class="team" id="team0"><span class="stip"></span><span class="leven"><i class="hp"></i></span></div>
+  <div id="klok"><b>60</b><div id="wind"><i></i></div></div>
+  <div class="team" id="team1"><span class="leven"><i class="hp"></i></span><span class="stip"></span></div>
 </div>
 
-<!-- Kamp: tussen de beurten strijder kiezen en kopen -->
-<div id="kamp" class="blad verborgen">
-  <div class="bladKop"><span class="stip groot"></span><span class="munt groot"></span><b id="kampGoud">0</b></div>
-  <div id="kampStrijders"></div>
-  <div id="kampWinkel"></div>
-  <div id="kampWerven" class="verborgen"></div>
-</div>
+<!-- Wapens onderin -->
+<div id="wapenbalk" class="verborgen"></div>
+
+<!-- Doorgeven bij samen spelen -->
+<div id="doorgeven" class="scherm verborgen"><div class="beurtStip"></div><div class="tik"></div></div>
+
+<!-- Herhaling: filmstroken -->
+<div id="film" class="verborgen"><i></i><i></i></div>
 
 <!-- Begin -->
 <div id="begin" class="scherm">
@@ -56,6 +50,16 @@
       <button class="knop" id="samen">Samen op één telefoon</button>
     </div>
     <button class="versie" id="versieKnop"></button>
+  </div>
+</div>
+
+<!-- Wapens kiezen -->
+<div id="keuze" class="scherm verborgen">
+  <div class="beginKaart">
+    <h2 class="keuzeKop">Kies je wapens</h2>
+    <div id="keuzeWapens"></div>
+    <button class="knop hoofd" id="keuzeStart">Beginnen</button>
+    <button class="knop" id="keuzeTerug">Terug</button>
   </div>
 </div>
 
@@ -90,8 +94,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=2.0.0-5ebd8d8c","./src/beeld.js":"./src/beeld.js?v=2.0.0-5ebd8d8c","./src/geluid.js":"./src/geluid.js?v=2.0.0-5ebd8d8c","./src/iconen.js":"./src/iconen.js?v=2.0.0-5ebd8d8c","./src/main.js":"./src/main.js?v=2.0.0-5ebd8d8c","./src/regels.js":"./src/regels.js?v=2.0.0-5ebd8d8c","./src/versies.js":"./src/versies.js?v=2.0.0-5ebd8d8c","./src/wereld.js":"./src/wereld.js?v=2.0.0-5ebd8d8c","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=2.0.0-5ebd8d8c","./lib/three-addons.js":"./lib/three-addons.js?v=2.0.0-5ebd8d8c","./lib/three.module.js":"./lib/three.module.js?v=2.0.0-5ebd8d8c"}}</script>
-<script type="module" src="./src/main.js?v=2.0.0-5ebd8d8c"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=3.0.0-231d0633","./src/beeld.js":"./src/beeld.js?v=3.0.0-231d0633","./src/geluid.js":"./src/geluid.js?v=3.0.0-231d0633","./src/iconen.js":"./src/iconen.js?v=3.0.0-231d0633","./src/main.js":"./src/main.js?v=3.0.0-231d0633","./src/regels.js":"./src/regels.js?v=3.0.0-231d0633","./src/versies.js":"./src/versies.js?v=3.0.0-231d0633","./src/wereld.js":"./src/wereld.js?v=3.0.0-231d0633","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=3.0.0-231d0633","./lib/three-addons.js":"./lib/three-addons.js?v=3.0.0-231d0633","./lib/three.module.js":"./lib/three.module.js?v=3.0.0-231d0633"}}</script>
+<script type="module" src="./src/main.js?v=3.0.0-231d0633"></script>
 <!-- /versie -->
 </body>
 </html>

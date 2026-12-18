@@ -1,5 +1,11 @@
 # Changelog Beleg
 
+## 3.0.0 · 18 december 2026
+- Op aanwijzing van Bob: geen geld/winkel; wapens kiezen vóór het spel (pistool altijd + 1–2 uit granaat, bazooka, kanon; vier uitgegrijsd voor later); beurten van 1 minuut met één schot; tik op de grond om te lopen; mikken door je strijder te spannen (band, pijl, vizier, begin van de baan); camera volgt het schot en blijft bij de inslag; vertraagde herhaling bij ≥ 40 schade of een verslagen strijder; gemetselde schuilblokken op het veld.
+- Computer: kiest plek en schot, loopt (hooguit 2 sprongen), mikt zichtbaar, schiet één keer. Rent niet meer terug, springt niet meer de hele beurt.
+- Wapens van Kenney (Blaster Kit, Pirate Kit).
+- Getest: tools/test.mjs (o.a. herhaling eindigt precies zo, computer springt ≤ 2×), stresstest 12 potjes, tools/speel.cjs, schermafbeeldingen.
+
 ## 2.0.0 · 18 december 2026
 - De actiebeurt (op verzoek van Bob: besturing onbegrijpelijk, iconen verwarrend, te weinig actie, te veel een kloon). Elke beurt 15 seconden zelf sturen; stuurknop links, één aanvalsknop rechts met het echte wapen, vanzelf mikken of zelf mikken.
 - Vijanden slaan terug, duiken weg en blokken; torens schieten zelf. Kamp tussen de beurten voor kiezen en kopen; voorraad voor katapult, blijde en muur.

@@ -8,8 +8,8 @@ const url = process.argv[2] || 'http://127.0.0.1:8790/'; const uit = process.arg
     p.on('pageerror', e => fouten.push(e.message)); p.on('console', m => { if (m.type() === 'error') fouten.push(m.text()); });
     await p.goto(url); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 60000 });
     await p.waitForTimeout(1500); await p.screenshot({ path: `${uit}/${naam}-begin.png` });
-    await p.click('[data-niveau="2"]'); await p.waitForTimeout(1500); await p.screenshot({ path: `${uit}/${naam}-kamp.png` });
-    await p.click('#kampStrijders .strijder >> nth=2'); await p.waitForTimeout(1800); await p.screenshot({ path: `${uit}/${naam}-spel.png` });
+    await p.click('[data-niveau="2"]'); await p.waitForTimeout(500); await p.screenshot({ path: `${uit}/${naam}-keuze.png` });
+    await p.click('#keuzeStart'); await p.waitForTimeout(2500); await p.screenshot({ path: `${uit}/${naam}-spel.png` });
     console.log(naam, 'fouten:', fouten.length ? fouten : 'geen');
     await ctx.close();
   }

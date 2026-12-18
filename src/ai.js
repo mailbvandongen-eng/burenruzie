@@ -1,108 +1,84 @@
-// De computerspeler. Rekent schoten vooruit met dezelfde natuurkunde als het spel en kiest de beste zet.
-// Moeilijkheid: 1 = makkelijk (mikt slordig, koopt weinig), 2 = normaal, 3 = moeilijk (mikt scherp, koopt slim).
-import { WAPENS, SOORTEN, LIJF, MAX_FIGUREN, TOREN, TOREN_SCHADE, VOLGORDE } from './regels.js';
+// De computerspeler. Rekent schoten vooruit met dezelfde natuurkunde als het spel.
+// Per beurt: kijk vanaf een paar plekken wat het beste schot is, loop daarheen, mik zichtbaar en schiet. Niet meer.
+// Moeilijkheid: 1 = makkelijk (mikt slordig), 2 = normaal, 3 = moeilijk (mikt scherp).
+import { WAPENS, LIJF } from './regels.js';
+import { grondOnder, vast } from './wereld.js';
 
-const RUIS = { 1: { hoek: 0.11, kracht: 0.09 }, 2: { hoek: 0.04, kracht: 0.035 }, 3: { hoek: 0.012, kracht: 0.012 } };
+export const RUIS = { 1: { hoek: 0.1, kracht: 0.08 }, 2: { hoek: 0.035, kracht: 0.03 }, 3: { hoek: 0.012, kracht: 0.012 } };
 
-// Geschatte waarde van een inslag op (x, y)
-function waarde(spel, team, wapen, p) {
+// Geschatte waarde van een inslag op p
+function waarde(spel, team, wapen, p, vanaf) {
   const w = WAPENS[wapen]; let s = 0;
   if (p.water || p.lucht) return -5;
-  const R = w.straal * 1.45 + 12;
+  const R = w.straal * 1.45 + 12, keer = w.kogels ? 2.2 : 1;
   for (const u of spel.levend()) {
-    const d = Math.hypot(u.x - p.x, u.y + LIJF / 2 - p.y);
-    let dmg = u === p.eenheid ? (w.voltreffer || w.schade) : d < R ? w.schade * Math.pow(1 - d / R, 0.7) : 0;
+    const ux = u === vanaf.e ? vanaf.x : u.x, uy = u === vanaf.e ? vanaf.y : u.y;
+    const d = Math.hypot(ux - p.x, uy + LIJF / 2 - p.y);
+    let dmg = (u === p.eenheid ? (w.voltreffer || w.schade) : d < R ? w.schade * Math.pow(1 - d / R, 0.7) : 0) * keer;
     if (dmg < 1) continue;
     dmg = Math.min(dmg, u.hp);
-    if (u.team === team) s -= dmg * 1.6 + (dmg >= u.hp ? 50 : 0);
-    else s += dmg + (dmg >= u.hp ? 35 : 0) + (u.y < 120 ? dmg * 0.2 : 0);
-  }
-  for (const t of spel.teams) {
-    const tw = t.kamp.toren, cx = tw.x, cy = tw.y + TOREN.h / 2;
-    const dx = Math.max(0, Math.abs(p.x - cx) - TOREN.b / 2), dy = Math.max(0, Math.abs(p.y - cy) - TOREN.h / 2), d = Math.hypot(dx, dy);
-    if (d >= R) continue;
-    const dmg = Math.min(t.vlag, w.schade * TOREN_SCHADE * Math.pow(1 - d / R, 0.6));
-    s += t.nr === team ? -dmg * 1.5 : dmg * 0.9 + (dmg >= t.vlag ? 200 : 0);
+    if (u.team === team) s -= dmg * 1.8 + (dmg >= u.hp ? 60 : 0);
+    else s += dmg + (dmg >= u.hp ? 40 : 0) + (uy < 120 ? dmg * 0.3 : 0);
   }
   return s;
 }
 
-export function besteSchot(spel, e, wapen, fijn = true, grof = false) {
-  const sx = e.x, sy = e.y + 18; let beste = null;
+export function besteSchot(spel, e, wapen, vanaf = { e, x: e.x, y: e.y }) {
+  const sx = vanaf.x, sy = vanaf.y + 18; let beste = null;
+  const ox = e.x, oy = e.y; e.x = vanaf.x; e.y = vanaf.y; // even daar zetten, zodat de baan klopt
   const doel = (h, k) => {
-    const p = spel.baan(sx + Math.cos(h) * 14, sy + Math.sin(h) * 14, h, k, wapen, grof ? 3.5 : 6, e.id);
-    const v = waarde(spel, e.team, wapen, p);
+    const p = spel.baan(sx, sy, h, k, wapen, 5, e.id);
+    const v = waarde(spel, e.team, wapen, p, vanaf);
     if (!beste || v > beste.v) beste = { v, hoek: h, kracht: k, wapen, p };
   };
-  for (let h = 0.05; h < Math.PI - 0.04; h += grof ? 0.11 : 0.07) for (let k = 0.2; k <= 1.001; k += grof ? 0.1 : 0.065) doel(h, k);
-  if (fijn && beste && beste.v > 0) {
-    const b0 = { ...beste };
-    for (let dh = -0.06; dh <= 0.06; dh += 0.015) for (let dk = -0.05; dk <= 0.05; dk += 0.0125) { const k = b0.kracht + dk; if (k > 0.1 && k <= 1) doel(b0.hoek + dh, k); }
-  }
+  const recht = !!WAPENS[wapen].kogels;
+  for (let h = -0.5; h < Math.PI + 0.5; h += recht ? 0.03 : 0.09) for (let k = recht ? 1 : 0.2; k <= 1.001; k += 0.09) doel(h, k);
+  if (beste && beste.v > 0) { const b0 = { ...beste }; for (let dh = -0.05; dh <= 0.051; dh += 0.0125) for (let dk = recht ? 0 : -0.05; dk <= (recht ? 0 : 0.051); dk += 0.0125) { const k = b0.kracht + dk; if (k > 0.1 && k <= 1) doel(b0.hoek + dh, k); } }
+  e.x = ox; e.y = oy;
   return beste;
 }
 
-// De computer tijdens zijn beurt: eerst kopen en een strijder kiezen, dan 15 seconden live spelen.
 export class Computer {
-  constructor(spel) { this.spel = spel; this.denk = 0; this.vast = 0; this.vorigeX = null; this.loopTot = 0; this.richting = 0; }
+  constructor(spel) { this.spel = spel; this.plan = null; }
 
-  // Kamp: kopen en de beste strijder kiezen. Geeft het id van de strijder.
-  kamp() {
-    const s = this.spel, team = s.beurt.team, t = s.teams[team], niveau = s.moeilijk, eigen = s.levend(team);
-    if (eigen.length < Math.min(MAX_FIGUREN, niveau + 2) && t.goud >= 70) s.koop('strijder', VOLGORDE[Math.floor(Math.random() * 4)]);
-    if (niveau >= 2 && t.goud >= 80) s.koop('katapult');
-    if (niveau >= 3 && t.goud >= 120) s.koop('blijde');
-    let beste = null;
-    for (const e of s.levend(team)) {
-      let v;
-      const vijand = s.levend(1 - team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
-      const afstand = vijand ? Math.abs(vijand.x - e.x) : 999;
-      if (e.soort === 'ridder' || e.soort === 'barbaar' && afstand < 120) v = 60 - afstand * 0.12;
-      else { const z = besteSchot(s, e, SOORTEN[e.soort].wapens[0], false, true); v = z ? z.v : 0; }
-      if (e.soort === 'magier' && s.levend(team).some(u => u.hp < u.max * 0.6 && Math.hypot(u.x - e.x, u.y - e.y) < 150)) v += 25;
-      v += Math.random() * 8;
-      if (!beste || v > beste.v) beste = { v, id: e.id };
+  // Aan het begin van de beurt: waar heen en welk schot
+  bedenk() {
+    const s = this.spel, e = s.actief(); let beste = null;
+    const plekken = [0, -90, 90, -170, 170].map(d => e.x + d).filter(x => x > 20 && x < 1980);
+    for (const x of plekken) {
+      let y = e.y; if (x !== e.x) { y = grondOnder(s.m, x, e.y + 45); if (y < 0 || Math.abs(y - e.y) > 45 || !this.bereikbaar(e, x)) continue; }
+      for (const wp of s.wapens) {
+        const z = besteSchot(s, e, wp, { e, x, y }); if (!z) continue;
+        z.v -= Math.abs(x - e.x) * 0.03; // liever niet ver lopen
+        if (!beste || z.v > beste.v) beste = { ...z, x };
+      }
     }
-    return beste.id;
+    if (!beste) beste = { x: e.x, wapen: 'pistool', hoek: e.kijk > 0 ? 0.3 : Math.PI - 0.3, kracht: 1, v: 0 };
+    // Niets te raken van hier: een flink stuk naar de dichtstbijzijnde vijand lopen (schieten gebeurt vanaf waar hij uitkomt)
+    if (beste.v < 8) {
+      const v = s.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
+      if (v && Math.abs(v.x - e.x) > 120) beste = { ...beste, x: e.x + Math.sign(v.x - e.x) * Math.min(300, Math.abs(v.x - e.x) - 90), ver: true };
+    }
+    const r = RUIS[s.moeilijk] || RUIS[2], g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    this.plan = { ...beste, hoek: beste.hoek + g() * r.hoek, kracht: Math.min(1, Math.max(0.1, beste.kracht + g() * r.kracht)), gesprongen: 0, vastTijd: 0, vorigeX: e.x };
+    return this.plan;
   }
-
-  // Eén stap tijdens de actie. Geeft { lopen: -1|0|1 } terug en doet zelf de aanvallen.
-  stap(dt) {
-    const s = this.spel, e = s.actief(); if (!e || !s.inActie()) return { lopen: 0 };
-    const team = e.team, b = s.beurt, niveau = s.moeilijk;
-    const vijanden = s.levend(1 - team), dichtst = vijanden.sort((a, c) => Math.abs(a.x - e.x) - Math.abs(c.x - e.x))[0];
-    // vastgelopen tegen een wand? springen
-    if (this.richting && !e.vliegt) { if (this.vorigeX !== null && Math.abs(e.x - this.vorigeX) < 0.05) this.vast += dt; else this.vast = 0; if (this.vast > 0.35) { s.spring(); this.vast = 0; } }
-    this.vorigeX = e.x;
-    // laatste seconden: wegwezen bij de vijand
-    if (b.tijd < 2.2 && dichtst && Math.abs(dichtst.x - e.x) < 120) { this.richting = -Math.sign(dichtst.x - e.x) || 1; return { lopen: this.richting }; }
-    this.denk -= dt; if (this.loopTot > 0) { this.loopTot -= dt; if (this.denk > 0) return { lopen: this.richting }; }
-    if (this.denk > 0) return { lopen: this.richting };
-    this.denk = 0.25; this.richting = 0;
-    const r = { 1: { hoek: 0.1, kracht: 0.08 }, 2: { hoek: 0.04, kracht: 0.035 }, 3: { hoek: 0.015, kracht: 0.015 } }[niveau] || { hoek: 0.04, kracht: 0.035 };
-    const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    // zware wapens uit de voorraad eerst
-    for (const w of ['blijde', 'katapult']) if (s.klaarVoor(w) === 1) {
-      const z = besteSchot(s, e, w, false, true);
-      if (z && z.v > 25) { this.schiet(w, z, r, g); this.denk = 0.8; return { lopen: 0 }; }
+  // Ruwe controle of je er lopend kunt komen (geen hoge wand ertussen)
+  bereikbaar(e, doelX) {
+    const m = this.spel.m, r = Math.sign(doelX - e.x); let y = e.y;
+    for (let x = e.x; Math.abs(x - doelX) > 2; x += r * 2) {
+      const ny = grondOnder(m, x, y + 30); if (ny < 0 || ny - y > 22 || y - ny > 60) return false;
+      if (vast(m, x, ny + LIJF)) return false; y = ny;
     }
-    if (e.soort === 'ridder') {
-      const doel = dichtst; const toren = s.teams[1 - team].kamp.toren;
-      const naarToren = !doel || Math.abs(toren.x - e.x) < Math.abs(doel.x - e.x) - 40;
-      const tx = naarToren ? toren.x : doel.x;
-      if (Math.abs(tx - e.x) < (naarToren ? 30 : 26) && (naarToren || Math.abs(doel.y - e.y) < 24)) { e.kijk = Math.sign(tx - e.x) || e.kijk; s.slaan(); this.denk = 0.15; return { lopen: 0 }; }
-      this.richting = Math.sign(tx - e.x); this.denk = 0.1; return { lopen: this.richting };
-    }
-    if (e.soort === 'magier' && s.klaarVoor('genezen') === 1 && s.levend(team).some(u => u.hp < u.max * 0.6 && Math.hypot(u.x - e.x, u.y - e.y) <= WAPENS.genezen.bereik)) { s.genees(); this.denk = 0.6; return { lopen: 0 }; }
-    const wapen = SOORTEN[e.soort].wapens[0];
-    if (s.klaarVoor(wapen) === 1) {
-      const z = besteSchot(s, e, wapen, false, true);
-      if (z && z.v > 6) { this.schiet(wapen, z, r, g); this.denk = 0.45; return { lopen: 0 }; }
-      // niets te raken van hier: een stuk lopen
-      if (dichtst) { this.richting = Math.abs(dichtst.x - e.x) < 70 ? -Math.sign(dichtst.x - e.x) : Math.sign(dichtst.x - e.x); this.loopTot = 0.9; this.denk = 0.9; return { lopen: this.richting }; }
-    }
-    if (s.klaarVoor(wapen) < 0 && dichtst) { this.richting = -Math.sign(dichtst.x - e.x) || 1; this.denk = 0.5; return { lopen: this.richting }; } // op: terugtrekken
-    return { lopen: 0 };
+    return true;
   }
-  schiet(w, z, r, g) { this.spel.vuur(z.hoek + g() * r.hoek, Math.min(1, Math.max(0.1, z.kracht + g() * r.kracht)), w); }
+  // Tijdens het lopen: richting, of 0 als hij er is. Springt hooguit twee keer over een randje, daarna blijft hij staan.
+  lopen(dt) {
+    const s = this.spel, e = s.actief(), p = this.plan; if (!p || !e) return 0;
+    if (Math.abs(p.x - e.x) < 3) return 0;
+    if (!e.vliegt && Math.abs(e.x - p.vorigeX) < 0.05) p.vastTijd += dt; else p.vastTijd = 0;
+    p.vorigeX = e.x;
+    if (p.vastTijd > 0.3) { if (p.gesprongen < 2) { s.spring(); p.gesprongen++; p.vastTijd = 0; } else { p.x = e.x; return 0; } }
+    return Math.sign(p.x - e.x);
+  }
 }

@@ -1,6 +1,19 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '3.0.0', datum: '18 december 2026',
+    tekst: [
+      'Vóór het spel kies je je wapens: het pistool heb je altijd, daar kies je er één of twee bij (granaat, bazooka of kanon). Grijze wapens komen later.',
+      'Het pistool schiet drie kogels kort na elkaar.',
+      'Geen geld en geen winkel meer.',
+      'Elke beurt duurt een minuut. Tik op de grond om daarheen te lopen; over een randje springt je strijder vanzelf.',
+      'Mikken: zet je vinger op je strijder en trek naar achteren, zoals een katapult. Je ziet de band, de richting en het vizier. Loslaten is schieten.',
+      'De camera volgt het schot tot de inslag. Na een flinke treffer zie je een vertraagde herhaling.',
+      'Op het veld staan stenen blokken om achter te schuilen.',
+      'De computer rent niet meer terug en springt niet meer de hele beurt.',
+    ],
+  },
+  {
     versie: '2.0.0', datum: '18 december 2026',
     tekst: [
       'Nieuw: de actiebeurt. Je bestuurt je strijder 15 seconden lang zelf: rennen, springen, slaan en schieten.',

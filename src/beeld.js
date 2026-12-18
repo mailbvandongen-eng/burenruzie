@@ -8,7 +8,7 @@ import { SOORTEN, LIJF, WAPENS } from './regels.js';
 export const KLEUR = [0x2f6fd6, 0xd23c32];          // blauw, rood
 export const KLEUR_CSS = ['#2f6fd6', '#d23c32'];
 const SCHAAL_FIGUUR = 15.5;
-const SOORT_G = [0, 0, 128, 255];
+const SOORT_G = [0, 0, 128, 255, 190];
 const RAND = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2], [3, 0], [-3, 0], [0, 3], [0, -3]];                          // KayKit-figuur → ca. 30 eenheden hoog
 
 const laadModel = (() => {
@@ -83,7 +83,7 @@ export class Beeld {
   async laad(voortgang = () => {}) {
     const namen = ['bewegingen', 'knight', 'rogue', 'barbarian', 'mage', 'arrow', 'smokebomb', 'rocks-small', 'siege-catapult', 'siege-trebuchet',
       'tower-square-base', 'tower-square-mid-windows', 'tower-square-mid', 'tower-square-top-roof-high', 'flag-wide', 'stad-fountain-round-detail',
-      'tree-large', 'tree-small', 'stad-tree-high', 'stad-tree-crooked', 'stad-tree', 'tower-hexagon-base', 'tower-hexagon-mid', 'tower-hexagon-roof', 'wall', 'stad-fence', 'stad-cart', 'rocks-large', 'sword_1handed', 'crossbow_2handed', 'staff', 'wall-half'];
+      'tree-large', 'tree-small', 'stad-tree-high', 'stad-tree-crooked', 'stad-tree', 'tower-hexagon-base', 'tower-hexagon-mid', 'tower-hexagon-roof', 'wall', 'stad-fence', 'stad-cart', 'rocks-large', 'sword_1handed', 'crossbow_2handed', 'staff', 'wall-half', 'blaster-a', 'blaster-h', 'blaster-p', 'grenade-b', 'piraat-cannon-mobile', 'piraat-cannon-ball', 'piraat-barrel', 'bullet-foam-tip-thick'];
     let klaar = 0; const tel = (p) => p.then(x => { voortgang(++klaar / (namen.length + 3)); return x; });
     const [mods, aarde, rots] = await Promise.all([
       Promise.all(namen.map(n => tel(laadModel(n)))),
@@ -147,7 +147,7 @@ export class Beeld {
     tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     // Origineel: R = de heuvel zoals hij was (achterwand), G = diepte onder de oude bovenkant (x8)
     const org = new Uint8Array(W * H * 2);
-    for (let x = 0; x < W; x++) { let top = 0; for (let y = H - 1; y >= 0; y--) if (m[y * W + x] && m[y * W + x] !== 3) { top = y; break; } for (let y = 0; y <= top; y++) { org[(y * W + x) * 2] = 255; org[(y * W + x) * 2 + 1] = Math.min(31, top - y) * 8; } }
+    for (let x = 0; x < W; x++) { let top = 0; for (let y = H - 1; y >= 0; y--) if (m[y * W + x] && m[y * W + x] !== 3 && m[y * W + x] !== 4) { top = y; break; } for (let y = 0; y <= top; y++) { org[(y * W + x) * 2] = 255; org[(y * W + x) * 2 + 1] = Math.min(31, top - y) * 8; } }
     const atex = new THREE.DataTexture(org, W, H, THREE.RGFormat, THREE.UnsignedByteType); atex.magFilter = atex.minFilter = THREE.LinearFilter; atex.generateMipmaps = false; atex.needsUpdate = true;
     this.veldTex = tex;
     const uni = { origineel: { value: atex }, masker: { value: tex }, aarde: { value: this.tex.aarde }, rots: { value: this.tex.rots }, maat: { value: new THREE.Vector2(W, H) } };
@@ -160,7 +160,7 @@ export class Beeld {
       void main(){
         vec2 p = vUv * maat;
         vec4 inf = texture2D(masker, vUv);
-        if (inf.g > 0.6) discard;
+        if (inf.g > 0.87) discard;
         float v = 0.25 * (m1(p + vec2(0.55, 0.55)) + m1(p + vec2(-0.55, 0.55)) + m1(p + vec2(0.55, -0.55)) + m1(p + vec2(-0.55, -0.55)));
         float a = smoothstep(0.3, 0.6, v); if (a < 0.02) discard;
         float diep = inf.b * 31.875, rand = inf.a, g = inf.g;
@@ -169,12 +169,17 @@ export class Beeld {
         ar = mix(vec3(0.47, 0.30, 0.17), ar * vec3(1.15, 0.98, 0.85), 0.6);
         ar *= mix(0.62, 1.0, clamp((p.y - 40.0) / 420.0, 0.0, 1.0));
         vec3 st = texture2D(rots, p / 110.0).rgb * vec3(0.92, 0.88, 0.82); st = mix(vec3(0.42, 0.40, 0.37), st, 0.85);
-        float steen = smoothstep(0.3, 0.45, g);
-        vec3 kl = mix(ar, st, steen);
+        float steen = smoothstep(0.3, 0.45, g) * (1.0 - smoothstep(0.62, 0.7, g));
+        // schuilblokken: gemetseld, met voegen
+        float blok = smoothstep(0.66, 0.72, g);
+        vec2 bp = vec2(p.x + (mod(floor(p.y / 9.0), 2.0) * 8.0), p.y);
+        float voeg = max(1.0 - smoothstep(0.0, 1.2, mod(bp.y, 9.0)), 1.0 - smoothstep(0.0, 1.2, mod(bp.x, 16.0)));
+        vec3 sb = mix(vec3(0.70, 0.64, 0.55), texture2D(rots, p / 70.0).rgb * vec3(1.05, 0.98, 0.88), 0.45) * (1.0 - voeg * 0.45);
+        vec3 kl = mix(mix(ar, st, steen), sb, blok);
         float gras = 7.5 + golf(p.x * 0.07) * 3.5 + golf(p.x * 0.45) * 1.2;
         float bijOud = 1.0 - smoothstep(gras + 2.0, gras + 9.0, diepO);
-        float gr = (1.0 - smoothstep(gras - 1.2, gras + 0.4, diep)) * bijOud * (1.0 - steen);
-        float zode = (1.0 - smoothstep(gras + 4.0, gras + 8.0, diep)) * bijOud * (1.0 - steen);
+        float gr = (1.0 - smoothstep(gras - 1.2, gras + 0.4, diep)) * bijOud * (1.0 - steen) * (1.0 - blok);
+        float zode = (1.0 - smoothstep(gras + 4.0, gras + 8.0, diep)) * bijOud * (1.0 - steen) * (1.0 - blok);
         kl *= 1.0 - zode * 0.3;
         vec3 g1 = vec3(0.42, 0.66, 0.20), g2 = vec3(0.27, 0.48, 0.14);
         vec3 grasKl = mix(g1, g2, clamp(diep / gras, 0.0, 1.0)) * (0.92 + 0.16 * golf(p.x * 1.3 + p.y * 0.7));
@@ -189,7 +194,7 @@ export class Beeld {
     this.veldMesh = new THREE.Mesh(geo, mat); this.veldMesh.renderOrder = 1; this.scene.add(this.veldMesh);
     // zachte schaduw achter het veld voor diepte
     const smat = new THREE.ShaderMaterial({ uniforms: uni, vertexShader: vert, transparent: true, depthWrite: false,
-      fragmentShader: `uniform sampler2D masker; varying vec2 vUv; void main(){ vec2 v = texture2D(masker, vUv).rg; if (v.g > 0.6) discard; gl_FragColor = vec4(0.05,0.08,0.12, smoothstep(0.35,0.55,v.r) * 0.28); }` });
+      fragmentShader: `uniform sampler2D masker; varying vec2 vUv; void main(){ vec2 v = texture2D(masker, vUv).rg; if (v.g > 0.87) discard; gl_FragColor = vec4(0.05,0.08,0.12, smoothstep(0.35,0.55,v.r) * 0.28); }` });
     this.schaduwMesh = new THREE.Mesh(geo, smat); this.schaduwMesh.position.set(7, -6, -14); this.scene.add(this.schaduwMesh);
     // Achterwand: de heuvel zoals hij was, donker. Zo zie je in kraters en grotten de aarde erachter.
     const amat = new THREE.ShaderMaterial({ uniforms: { masker: { value: atex }, aarde: { value: this.tex.aarde }, maat: uni.maat }, vertexShader: vert, transparent: true,
@@ -324,8 +329,8 @@ export class Beeld {
       const h = Math.random() * Math.PI * 2, v = Math.random() * straal * 1.6;
       this.stof.zet({ x: x + Math.cos(h) * straal * 0.3, y: y + Math.sin(h) * straal * 0.3, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 25, wrijving: 1.5, maat: straal * (0.45 + Math.random() * 0.4), groei: 1.3, vervaag: true, duur: 1.4 + Math.random(), r: 0.72, g: 0.66, b: 0.58, z: 6 });
     }
-    if (wapen === 'vuurpot' || wapen === 'toverbol') {
-      const vuur = wapen === 'vuurpot';
+    if (wapen === 'vuurpot' || wapen === 'toverbol' || wapen === 'bazooka' || wapen === 'granaat' || wapen === 'kanon') {
+      const vuur = wapen !== 'toverbol';
       for (let i = 0; i < (vuur ? 26 : 30); i++) {
         const h = Math.random() * Math.PI * 2, v = Math.random() * straal * 3;
         this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 30, wrijving: 2.5, maat: straal * (0.3 + Math.random() * 0.4), krimp: true, duur: 0.5 + Math.random() * 0.5, helder: true, r: vuur ? 1 : 0.65, g: vuur ? 0.55 : 0.35, b: vuur ? 0.15 : 1, z: 8 });
@@ -339,7 +344,7 @@ export class Beeld {
   plons({ x, groot }) {
     for (let i = 0; i < (groot ? 40 : 16); i++) {
       const v = 120 + Math.random() * (groot ? 340 : 200), h = Math.PI / 2 + (Math.random() - 0.5) * 1.1;
-      this.stof.zet({ x: x + (Math.random() - 0.5) * 10, y: WATER, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 650, maat: 3 + Math.random() * 4, duur: 0.9 + Math.random() * 0.4, r: 0.85, g: 0.95, b: 1, z: 16 });
+      this.stof.zet({ x: x + (Math.random() - 0.5) * 10, y: this.spel?.water ?? WATER, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 650, maat: 3 + Math.random() * 4, duur: 0.9 + Math.random() * 0.4, r: 0.85, g: 0.95, b: 1, z: 16 });
     }
   }
   genezing(doel) {
@@ -351,12 +356,38 @@ export class Beeld {
 
   maakSchot(s) {
     let o;
-    if (s.wapen === 'kruisboog' || s.wapen === 'torenpijl') { o = this.mod.arrow.scene.clone(); o.scale.setScalar(16); }
-    else if (s.wapen === 'vuurpot') { o = this.mod.smokebomb.scene.clone(); o.scale.setScalar(13); }
-    else if (s.wapen === 'toverbol') { o = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xd9b8ff })); }
-    else { o = this.mod['rocks-small'].scene.clone(); o.scale.setScalar(s.wapen === 'blijde' ? 34 : 24); }
-    const g = new THREE.Group(); g.add(o); g.userData.binnen = o; g.position.set(s.x, s.y, 4); this.scene.add(g); this.schoten.set(s, g);
+    if (s.wapen === 'pistool') { o = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 7, 2, 6), new THREE.MeshBasicMaterial({ color: 0xfff1a8 })); o.rotation.z = Math.PI / 2; }
+    else if (s.wapen === 'granaat') { o = this.mod['grenade-b'].scene.clone(); o.scale.setScalar(26); }
+    else if (s.wapen === 'bazooka') { o = this.mod['bullet-foam-tip-thick'].scene.clone(); o.scale.setScalar(70); o.rotation.y = Math.PI / 2; }
+    else if (s.wapen === 'kanon') { o = this.mod['piraat-cannon-ball'].scene.clone(); o.scale.setScalar(13); }
+    else { o = this.mod['rocks-small'].scene.clone(); o.scale.setScalar(20); }
+    const g = new THREE.Group(); g.add(o); g.userData.binnen = o; g.position.set(s.x, s.y, 4); g.visible = !(s.wacht > 0); this.scene.add(g); this.schoten.set(s, g);
     return g;
+  }
+
+  // Wapen in de hand van de actieve strijder (en het kanon naast hem)
+  geefWapen(e, wapen) {
+    for (const f of this.figuren.values()) if (f.wapenObj) { f.wapenObj.parent?.remove(f.wapenObj); f.wapenObj = null; }
+    if (this.kanonObj) { this.scene.remove(this.kanonObj); this.kanonObj = null; }
+    const f = e && this.figuren.get(e.id); if (!f || !wapen) return;
+    if (wapen === 'kanon') {
+      const o = verfModel(this.mod['piraat-cannon-mobile'].scene.clone(), e.team); o.scale.setScalar(16);
+      const g = new THREE.Group(); g.add(o); g.userData.e = e; this.kanonObj = g; this.scene.add(g); return;
+    }
+    const naam = { pistool: 'blaster-a', bazooka: 'blaster-h', granaat: 'grenade-b' }[wapen]; if (!naam) return;
+    const hand = f.model.getObjectByName('handslot.r'); if (!hand) return;
+    const o = this.mod[naam].scene.clone();
+    const sc = { pistool: 0.55, bazooka: 0.75, granaat: 0.45 }[wapen]; o.scale.setScalar(sc);
+    o.rotation.set(0, wapen === 'granaat' ? 0 : -Math.PI / 2, 0);
+    hand.add(o); f.wapenObj = o;
+  }
+  // Na terugspoelen voor de herhaling: figuren weer zoals ze waren
+  herstelFiguren() {
+    for (const f of this.figuren.values()) {
+      const e = f.e; f.groep.position.set(e.x, e.y, 0);
+      if (!e.dood && f.doodGezet) { f.doodGezet = false; f.groep.visible = true; f.eenmaal = null; f.huidig = null; this.speel(f, 'Idle'); }
+    }
+    if (this.spel) this.werkVeldBij(this.spel.m, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 });
   }
 
   belegeringstuig(e, soort) {
@@ -368,24 +399,29 @@ export class Beeld {
     this.scene.add(g); this.belegering = g;
   }
 
-  // Richtpijl + een stukje van de baan (niet de hele baan: dat zou te makkelijk zijn)
-  toonRichten(e, hoek, kracht, punten) {
+  // Mikken: spanband van de strijder naar je vinger, pijl en vizier in de schietrichting, en het begin van de baan
+  toonRichten(e, hoek, kracht, punten, vinger = null) {
     if (!this.richtlijn) {
-      const g = new THREE.Group();
-      const pijl = new THREE.Mesh(new THREE.PlaneGeometry(1, 3.2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false }));
-      pijl.geometry.translate(0.5, 0, 0); g.add(pijl);
-      const punt = new THREE.Mesh(new THREE.CircleGeometry(4.5, 3), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })); g.add(punt);
-      const stip = new THREE.InstancedMesh(new THREE.CircleGeometry(1.7, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false }), 40);
-      stip.frustumCulled = false; g.add(stip); g.renderOrder = 11; pijl.renderOrder = punt.renderOrder = stip.renderOrder = 11;
-      this.richtlijn = { g, pijl, punt, stip }; this.scene.add(g);
+      const g = new THREE.Group(), mat = (kl, op = 1) => new THREE.MeshBasicMaterial({ color: kl, transparent: true, opacity: op, depthTest: false });
+      const pijl = new THREE.Mesh(new THREE.PlaneGeometry(1, 3.4), mat(0xffffff, 0.95)); pijl.geometry.translate(0.5, 0, 0);
+      const punt = new THREE.Mesh(new THREE.CircleGeometry(5, 3), mat(0xffffff));
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2), mat(0x3a2a1a, 0.85)); band.geometry.translate(0.5, 0, 0);
+      const vizier = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.RingGeometry(7, 8.6, 32), mat(0xffffff)); vizier.add(ring);
+      for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.6), mat(0xffffff)); const h = i * Math.PI / 2; st.position.set(Math.cos(h) * 11, Math.sin(h) * 11, 0); st.rotation.z = h; vizier.add(st); }
+      const stip = new THREE.InstancedMesh(new THREE.CircleGeometry(1.6, 10), mat(0xffffff, 0.8), 60); stip.frustumCulled = false;
+      g.add(band, pijl, punt, vizier, stip); g.traverse(o => o.renderOrder = 11);
+      this.richtlijn = { g, pijl, punt, band, vizier, stip }; this.scene.add(g);
     }
     const r = this.richtlijn; r.g.visible = true;
-    const lengte = 18 + kracht * 70, kl = new THREE.Color().setHSL(0.16 - kracht * 0.16, 0.95, 0.55);
-    r.pijl.material.color.copy(kl); r.punt.material.color.copy(kl);
-    r.pijl.scale.set(lengte, 1 + kracht * 1.4, 1); r.pijl.position.set(e.x, e.y + 18, 12); r.pijl.rotation.z = hoek;
-    r.punt.position.set(e.x + Math.cos(hoek) * lengte, e.y + 18 + Math.sin(hoek) * lengte, 12); r.punt.rotation.z = hoek;
+    const x0 = e.x, y0 = e.y + 18, lengte = 20 + kracht * 60, kl = new THREE.Color().setHSL(0.16 - kracht * 0.16, 0.95, 0.55);
+    r.pijl.material.color.copy(kl); r.punt.material.color.copy(kl); r.vizier.children.forEach(c => c.material.color.copy(kl));
+    r.pijl.scale.set(lengte, 1 + kracht * 1.2, 1); r.pijl.position.set(x0, y0, 12); r.pijl.rotation.z = hoek;
+    r.punt.position.set(x0 + Math.cos(hoek) * lengte, y0 + Math.sin(hoek) * lengte, 12); r.punt.rotation.z = hoek;
+    const vd = 95; r.vizier.position.set(x0 + Math.cos(hoek) * vd, y0 + Math.sin(hoek) * vd, 12);
+    if (vinger) { const dx = vinger.x - x0, dy = vinger.y - y0; r.band.visible = true; r.band.scale.set(Math.hypot(dx, dy), 1, 1); r.band.position.set(x0, y0, 11); r.band.rotation.z = Math.atan2(dy, dx); } else r.band.visible = false;
     const m4 = new THREE.Matrix4(); let n = 0;
-    for (let i = 0; i < punten.length / 2 && n < 40; i += 4) { m4.makeTranslation(punten[i * 2], punten[i * 2 + 1], 12); r.stip.setMatrixAt(n++, m4); }
+    for (let i = 0; i < punten.length / 2 && n < 60; i += 3) { m4.makeTranslation(punten[i * 2], punten[i * 2 + 1], 12); r.stip.setMatrixAt(n++, m4); }
     r.stip.count = n; r.stip.instanceMatrix.needsUpdate = true;
   }
   verbergRichten() { if (this.richtlijn) this.richtlijn.g.visible = false; }
@@ -417,10 +453,11 @@ export class Beeld {
       // schoten
       for (const [s, g] of this.schoten) {
         if (!sp.schoten.includes(s)) { this.scene.remove(g); this.schoten.delete(s); continue; }
-        g.position.set(s.x, s.y, 4); const hoek = Math.atan2(s.vy, s.vx);
-        if (s.wapen === 'kruisboog' || s.wapen === 'torenpijl') { g.rotation.set(0, 0, hoek - Math.PI / 2); }
-        else { g.userData.binnen.rotation.z -= dt * 9 * Math.sign(s.vx || 1); g.userData.binnen.rotation.x += dt * 4; }
-        if (s.wapen === 'vuurpot' && Math.random() < 0.8) this.gloed.zet({ x: s.x, y: s.y, vx: -s.vx * 0.05, vy: 10, maat: 5 + Math.random() * 3, krimp: true, duur: 0.35, helder: true, r: 1, g: 0.55, b: 0.15, z: 5 });
+        g.visible = !(s.wacht > 0); g.position.set(s.x, s.y, 4); const hoek = Math.atan2(s.vy, s.vx);
+        if (s.wapen === 'pistool' || s.wapen === 'bazooka') g.rotation.set(0, 0, hoek);
+        else if (!s.stil) { g.userData.binnen.rotation.z -= dt * 9 * Math.sign(s.vx || 1); g.userData.binnen.rotation.x += dt * 4; }
+        if (s.wapen === 'bazooka' && g.visible) { this.gloed.zet({ x: s.x - Math.cos(hoek) * 8, y: s.y - Math.sin(hoek) * 8, vx: 0, vy: 0, maat: 6 + Math.random() * 3, krimp: true, duur: 0.25, helder: true, r: 1, g: 0.6, b: 0.2, z: 5 }); this.stof.zet({ x: s.x - Math.cos(hoek) * 10, y: s.y - Math.sin(hoek) * 10, vx: 0, vy: 6, maat: 5, groei: 2.5, vervaag: true, duur: 0.9, r: 0.8, g: 0.78, b: 0.75, z: 3 }); }
+        if (s.wapen === 'granaat' && Math.random() < 0.5) this.gloed.zet({ x: s.x, y: s.y + 6, vx: 0, vy: 10, maat: 3, krimp: true, duur: 0.3, helder: true, r: 1, g: 0.8, b: 0.3, z: 5 });
         if (s.wapen === 'toverbol') this.gloed.zet({ x: s.x + (Math.random() - 0.5) * 4, y: s.y + (Math.random() - 0.5) * 4, vx: 0, vy: 0, maat: 6 + Math.random() * 6, krimp: true, duur: 0.45, helder: true, r: 0.6, g: 0.3, b: 1, z: 5 });
         if ((s.wapen === 'katapult' || s.wapen === 'blijde') && Math.random() < 0.4) this.stof.zet({ x: s.x, y: s.y, vx: 0, vy: 0, maat: 4, groei: 2, vervaag: true, duur: 0.6, r: 0.75, g: 0.7, b: 0.62, z: 3 });
       }
@@ -433,8 +470,10 @@ export class Beeld {
       });
       // losse voorwerpen die hun grond kwijt zijn vallen weg
       for (const o of this.losse) if (o.userData.valt) { o.userData.valt += dt; o.position.y -= o.userData.valt * 260 * dt; o.rotation.z += dt * 1.5; if (o.userData.valt > 2) o.visible = false; }
+      if (this.kanonObj) { const e = this.kanonObj.userData.e, f = this.figuren.get(e.id); this.kanonObj.position.set(e.x + e.kijk * 4, e.y, 6); this.kanonObj.children[0].rotation.y = e.kijk > 0 ? -0.35 : Math.PI + 0.35; this.kanonObj.visible = !e.dood; }
       if (this.belegering) { const u = this.belegering.userData; u.t += dt; if (u.schiet) { u.schiet += dt; this.belegering.rotation.z = Math.sin(Math.min(1, u.schiet * 4) * Math.PI) * 0.12 * -u.e.kijk; } if (u.weg !== undefined) { u.weg -= dt; if (u.weg < 0.4) this.belegering.position.y -= dt * 90; if (u.weg <= 0) { this.scene.remove(this.belegering); this.belegering = null; } } }
     }
+    if (this.water && sp) this.water.position.y += ((sp.water ?? WATER) - WATER - this.water.position.y) * Math.min(1, dt * 1.5);
     this.stof.stap(dt); this.gloed.stap(dt);
     if (this.waterUni) this.waterUni.tijd.value = this.klok;
     // camera

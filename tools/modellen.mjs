@@ -14,7 +14,7 @@ const UIT = new URL('../assets/modellen/', import.meta.url).pathname;
 const weg = (a) => { for (const c of a.listChannels()) c.dispose(); for (const sm of a.listSamplers()) { sm.dispose(); } a.dispose(); };
 const BEWEGINGEN = ['Idle', 'Walking_A', 'Jump_Start', 'Jump_Idle', 'Jump_Land', 'Hit_A', 'Hit_B', 'Death_A', 'Death_A_Pose',
   '2H_Ranged_Aiming', '2H_Ranged_Shoot', 'Throw', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', 'Spellcast_Raise', 'Spellcast_Shoot',
-  'Cheer', 'Block', 'Interact', 'Use_Item', '2H_Melee_Idle', 'Unarmed_Idle', 'PickUp', 'Running_A', 'Block_Hit', 'Dodge_Backward', '1H_Ranged_Shoot'];
+  'Cheer', 'Block', 'Interact', 'Use_Item', '2H_Melee_Idle', 'Unarmed_Idle', 'PickUp', 'Running_A', 'Block_Hit', 'Dodge_Backward', '1H_Ranged_Shoot', '1H_Ranged_Aiming'];
 // Alle vier figuren hebben hetzelfde skelet: de bewegingen staan één keer in bewegingen.glb.
 for (const naam of ['Knight', 'Rogue', 'Barbarian', 'Mage']) {
   const doc = await io.read(`${KAY}/Characters/gltf/${naam}.glb`);
@@ -48,5 +48,12 @@ for (const naam of ['fountain-round-detail', 'tree-high', 'tree-crooked', 'tree'
   const doc = await io.read(`${KEN2}/${naam}.glb`);
   await doc.transform(dedup(), prune());
   await io.write(UIT + 'stad-' + naam + '.glb', doc);
+}
+const KEN3 = '/tmp/beleg-dl/kenney/blaster-kit/Models/GLB format', KEN4 = '/tmp/beleg-dl/kenney/pirate-kit/Models/GLB format';
+for (const naam of [...'abcdefghijklmnopqr'].map(l => 'blaster-' + l).concat(['grenade-a', 'grenade-b', 'crate-medium', 'crate-small', 'bullet-foam-tip-thick', 'smoke'])) {
+  const doc = await io.read(`${KEN3}/${naam}.glb`); await doc.transform(dedup(), prune()); await io.write(UIT + naam + '.glb', doc);
+}
+for (const naam of ['cannon', 'cannon-ball', 'cannon-mobile', 'crate', 'barrel']) {
+  const doc = await io.read(`${KEN4}/${naam}.glb`); await doc.transform(dedup(), prune()); await io.write(UIT + 'piraat-' + naam + '.glb', doc);
 }
 for (const f of fs.readdirSync(UIT)) console.log(f, (fs.statSync(UIT + f).size / 1024).toFixed(0) + ' kB');

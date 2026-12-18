@@ -52,54 +52,49 @@ button { font: inherit; color: inherit; }
 .windBalk i { position: absolute; top: 0; height: 100%; background: #cfe9ff; border-radius: 3px; transition: all .4s; }
 .windBalk::after { content: ""; position: absolute; left: 50%; top: -2px; width: 2px; height: 10px; background: #fff; margin-left: -1px; }
 
-/* Tijd */
-#tijd { position: fixed; top: calc(60px + var(--veilig-b)); left: 50%; transform: translateX(-50%); width: min(340px, 56vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); overflow: hidden; z-index: 5; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); }
-#tijd i { display: block; height: 100%; width: 100%; border-radius: 5px; }
-#tijd.bijna { animation: knipper .5s infinite alternate; }
-@keyframes knipper { to { box-shadow: 0 0 0 3px #fff; } }
+/* Klok en wind */
+#klok { flex: none; width: 92px; height: 52px; border-radius: 26px; background: var(--balk); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#klok b { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+#klok.bijna b { color: #ffb347; }
+#wind { position: relative; width: 64px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); }
+#wind i { position: absolute; top: 0; height: 100%; background: #cfe9ff; border-radius: 3px; transition: all .4s; }
+#wind::after { content: ""; position: absolute; left: 50%; top: -2px; width: 2px; height: 10px; background: #fff; margin-left: -1px; }
 .stip { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 2px solid #fff; }
-.stip.groot { width: 26px; height: 26px; }
 #team0 .stip { background: var(--blauw); } #team1 .stip { background: var(--rood); }
+.team { height: 52px; border-radius: 26px; }
+.leven { flex: 1; min-width: 24px; display: flex; }
+.leven i { display: block; height: 10px; width: 100%; border-radius: 5px; transition: width .5s; box-shadow: 0 0 0 1px rgba(255,255,255,0.2); }
+#team0 .leven i.hp { background: #5a95f5; } #team1 .leven i.hp { background: #f0645a; } #team1 .leven { justify-content: flex-end; }
 
-/* Sturen (links) */
-#stuurVlak { position: fixed; left: 0; bottom: 0; width: 50vw; height: 62vh; z-index: 4; touch-action: none; }
-#stuur { position: absolute; left: calc(24px + var(--veilig-l)); bottom: calc(24px + var(--veilig-o)); width: 124px; height: 124px; border-radius: 50%; background: rgba(20, 16, 12, 0.28); border: 3px solid rgba(255, 255, 255, 0.6); pointer-events: none; transition: opacity .2s; }
-#knop { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
-#stuur.los { opacity: 0.55; }
+/* Wapenbalk */
+#wapenbalk { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--veilig-o)); display: flex; gap: 12px; z-index: 5; padding: 8px 12px; border-radius: 40px; background: var(--balk); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wapenKnop { width: 68px; height: 68px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.12); padding: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.wapenKnop img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)); }
+.wapenKnop.aan { background: #fff; border-color: #fff; box-shadow: 0 0 0 4px var(--goud); }
+#wapenbalk.wacht { opacity: 0.4; pointer-events: none; }
 
-/* Aanvallen (rechts) */
-#knoppen { position: fixed; right: calc(18px + var(--veilig-r)); bottom: calc(20px + var(--veilig-o)); display: flex; align-items: flex-end; gap: 12px; z-index: 5; }
-#extra { display: flex; flex-direction: column-reverse; gap: 10px; }
-.aanvalKnop, .extraKnop { position: relative; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); padding: 0; display: flex; align-items: center; justify-content: center; overflow: visible; touch-action: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
-.aanvalKnop { width: 96px; height: 96px; background: radial-gradient(circle at 35% 30%, #e0645a, #a8261d); }
-.extraKnop { width: 62px; height: 62px; background: radial-gradient(circle at 35% 30%, #b98a5a, #7a5230); }
-.extraKnop.groen { background: radial-gradient(circle at 35% 30%, #6fcf6a, #2f8a33); }
-.extraKnop.grijs { background: radial-gradient(circle at 35% 30%, #b8b4ac, #77736b); }
-.aanvalKnop img, .extraKnop img { width: 86%; height: 86%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
-.laden { position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; }
-.aantal { position: absolute; right: -4px; top: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #fff; color: #2b2118; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.aantal:empty { display: none; }
-.aanvalKnop:active, .extraKnop:active { transform: scale(0.94); }
-.op { filter: grayscale(1) brightness(0.8); opacity: 0.55; }
+/* Doorgeven */
+#doorgeven { flex-direction: column; background: rgba(20, 30, 45, 0.55); cursor: pointer; gap: 24px; }
+.beurtStip { width: 120px; height: 120px; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+#doorgeven .tik { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #fff; animation: tik 1.4s infinite; }
+@keyframes tik { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
 
-/* Kamp */
-.blad { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--veilig-o)); width: min(460px, calc(100vw - 20px)); max-height: calc(100vh - 90px); overflow: auto; background: var(--kaart); border-radius: 22px; padding: 12px; z-index: 8; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
-.bladKop { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; padding: 0 4px 8px; }
-#kampStrijders { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; }
-.strijder { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 8px; border-radius: 16px; border: 3px solid var(--rand); background: var(--knop); cursor: pointer; }
-.strijder img { width: 72px; height: 72px; object-fit: contain; }
-.strijder .hpBalk { width: 64px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.15); overflow: hidden; }
-.strijder .hpBalk i { display: block; height: 100%; }
-.strijder.voorstel { border-color: var(--goud); animation: wenk 1.2s infinite alternate; }
-@keyframes wenk { to { box-shadow: 0 0 0 4px rgba(242, 182, 50, 0.45); } }
-#kampWinkel, #kampWerven { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border-top: 2px solid var(--rand); padding-top: 10px; }
-.waar { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; border-radius: 14px; border: 2px solid var(--rand); background: var(--knop); cursor: pointer; min-height: 88px; }
-.waar img { width: 58px; height: 58px; object-fit: contain; }
-.waar .prijs { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; font-size: 15px; }
-.waar .prijs .munt { width: 16px; height: 16px; }
-.waar .aantal { right: 4px; top: 4px; background: var(--goud); }
-.waar:disabled { opacity: 0.38; }
-.waar:active, .strijder:active { transform: scale(0.95); }
+/* Herhaling */
+#film { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+#film i { position: absolute; left: 0; right: 0; height: 11vh; background: #000; animation: film .4s ease-out; }
+#film i:first-child { top: 0; } #film i:last-child { bottom: 0; }
+@keyframes film { from { height: 0; } }
+
+/* Wapens kiezen */
+.keuzeKop { margin: 0; text-align: center; font-size: 22px; }
+#keuzeWapens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.keuzeWapen { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; border-radius: 16px; border: 3px solid var(--rand); background: var(--knop); cursor: pointer; color: var(--tekst); font-weight: 700; font-size: 13px; }
+.keuzeWapen img { width: 64px; height: 64px; object-fit: contain; }
+.keuzeWapen.aan { border-color: var(--goud); box-shadow: 0 0 0 3px rgba(242, 182, 50, 0.35); }
+.keuzeWapen.vast { border-color: var(--goud); opacity: 0.9; cursor: default; }
+.keuzeWapen.later { opacity: 0.35; filter: grayscale(1); cursor: default; }
+.keuzeWapen.aan::after, .keuzeWapen.vast::after { content: "✓"; position: absolute; right: 6px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--goud); color: #2b2118; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.knop.hoofd { background: var(--goud); border-color: #c99520; color: #2b2118; }
 
 /* Schermen */
 .scherm { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--veilig-b)) 16px calc(16px + var(--veilig-o)); background: rgba(20, 30, 45, 0.25); }
@@ -127,8 +122,12 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 .nietMeer input { width: 22px; height: 22px; }
 
 /* Liggend op een telefoon: alles iets compacter */
+@media (orientation: landscape) and (max-height: 600px) {
+  #wapenbalk { left: auto; right: calc(10px + var(--veilig-r)); top: 50%; bottom: auto; transform: translateY(-40%); flex-direction: column; padding: 10px 8px; }
+}
 @media (max-height: 460px) {
-  .aanvalKnop { width: 84px; height: 84px; } .extraKnop { width: 54px; height: 54px; } #stuur { width: 108px; height: 108px; } #tijd { top: calc(58px + var(--veilig-b)); }
-  .strijder img { width: 56px; height: 56px; } .strijder { width: 70px; } .waar img { width: 44px; height: 44px; } .waar { min-height: 72px; }
+  .keuzeWapen img { width: 40px; height: 40px; } .keuzeWapen { padding: 4px 2px; font-size: 12px; } .keuzeKop { font-size: 18px; } #keuzeWapens { gap: 6px; }
+  .wapenKnop { width: 56px; height: 56px; }
+  .wapenKnop { width: 58px; height: 58px; } .keuzeWapen img { width: 48px; height: 48px; }
   h1 { font-size: 34px; } .beginKaart { padding: 14px; gap: 8px; } .knop { min-height: 44px; }
 }
