@@ -14,7 +14,7 @@ const UIT = new URL('../assets/modellen/', import.meta.url).pathname;
 const weg = (a) => { for (const c of a.listChannels()) c.dispose(); for (const sm of a.listSamplers()) { sm.dispose(); } a.dispose(); };
 const BEWEGINGEN = ['Idle', 'Walking_A', 'Jump_Start', 'Jump_Idle', 'Jump_Land', 'Hit_A', 'Hit_B', 'Death_A', 'Death_A_Pose',
   '2H_Ranged_Aiming', '2H_Ranged_Shoot', 'Throw', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', 'Spellcast_Raise', 'Spellcast_Shoot',
-  'Cheer', 'Block', 'Interact', 'Use_Item', '2H_Melee_Idle', 'Unarmed_Idle', 'PickUp'];
+  'Cheer', 'Block', 'Interact', 'Use_Item', '2H_Melee_Idle', 'Unarmed_Idle', 'PickUp', 'Running_A', 'Block_Hit', 'Dodge_Backward', '1H_Ranged_Shoot'];
 // Alle vier figuren hebben hetzelfde skelet: de bewegingen staan één keer in bewegingen.glb.
 for (const naam of ['Knight', 'Rogue', 'Barbarian', 'Mage']) {
   const doc = await io.read(`${KAY}/Characters/gltf/${naam}.glb`);
@@ -34,7 +34,7 @@ for (const naam of ['Knight', 'Rogue', 'Barbarian', 'Mage']) {
   await doc.transform(resample({ tolerance: 1e-3 }), dedup(), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(UIT + 'bewegingen.glb', doc);
 }
-for (const naam of ['smokebomb', 'arrow', 'axe_1handed']) {
+for (const naam of ['smokebomb', 'arrow', 'axe_1handed', 'sword_1handed', 'crossbow_2handed', 'staff', 'shield_round_color']) {
   const doc = await io.read(`${KAY}/Assets/gltf/${naam}.gltf`);
   await doc.transform(dedup(), prune());
   await io.write(UIT + naam + '.glb', doc);

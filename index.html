@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=1.0.0-34972f3c">
+<link rel="stylesheet" href="src/stijl.css?v=2.0.0-5ebd8d8c">
 </head>
 <body>
 <div id="spel"></div>
@@ -20,36 +20,25 @@
 <!-- Bovenbalk -->
 <div id="boven" class="verborgen">
   <button id="menuKnop" class="rond" aria-label="Menu"></button>
-  <div class="team" id="team0"><span class="schild"></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="leven"><i class="hp"></i><i class="toren"></i></span></div>
-  <div id="wind" aria-label="Wind"><span class="windIc"></span><div class="windBalk"><i></i></div></div>
-  <div class="team" id="team1"><span class="leven"><i class="hp"></i><i class="toren"></i></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="schild"></span></div>
+  <div class="team" id="team0"><span class="stip"></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="leven"><i class="hp"></i><i class="toren"></i></span></div>
+  <div class="team" id="team1"><span class="leven"><i class="hp"></i><i class="toren"></i></span><span class="goud"><span class="munt"></span><b>0</b></span><span class="stip"></span></div>
+</div>
+<div id="tijd" class="verborgen"><i></i></div>
+
+<!-- Bediening tijdens de actie: links sturen, rechts aanvallen -->
+<div id="stuurVlak" class="verborgen"><div id="stuur"><div id="knop"></div></div></div>
+<div id="knoppen" class="verborgen">
+  <div id="extra"></div>
+  <button id="aanval" class="aanvalKnop" aria-label="Aanvallen"><img alt=""><span class="laden"></span><span class="aantal"></span></button>
 </div>
 
-<!-- Onderbalk -->
-<div id="onder" class="verborgen">
-  <div id="lopen">
-    <button class="rond groot" id="links" aria-label="Naar links"></button>
-    <button class="rond" id="spring" aria-label="Springen"></button>
-    <button class="rond groot" id="rechts" aria-label="Naar rechts"></button>
-    <div id="budget"><i></i></div>
-  </div>
-  <div id="acties">
-    <button class="rond" id="wissel" aria-label="Volgende strijder"></button>
-    <div id="wapens"></div>
-    <button class="rond goudKnop" id="winkelKnop" aria-label="Kopen"></button>
-    <button class="rond" id="klaar" aria-label="Beurt overslaan"></button>
-  </div>
+<!-- Kamp: tussen de beurten strijder kiezen en kopen -->
+<div id="kamp" class="blad verborgen">
+  <div class="bladKop"><span class="stip groot"></span><span class="munt groot"></span><b id="kampGoud">0</b></div>
+  <div id="kampStrijders"></div>
+  <div id="kampWinkel"></div>
+  <div id="kampWerven" class="verborgen"></div>
 </div>
-
-<!-- Winkel -->
-<div id="winkel" class="blad verborgen">
-  <div class="bladKop"><span class="munt groot"></span><b id="winkelGoud">0</b><button class="rond klein" id="winkelDicht" aria-label="Sluiten"></button></div>
-  <div id="waren"></div>
-  <div id="werven" class="verborgen"></div>
-</div>
-
-<!-- Doorgeven (samen op één telefoon) -->
-<div id="doorgeven" class="scherm verborgen"><div class="groteSchild"></div><div class="tik"></div></div>
 
 <!-- Begin -->
 <div id="begin" class="scherm">
@@ -101,8 +90,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=1.0.0-34972f3c","./src/beeld.js":"./src/beeld.js?v=1.0.0-34972f3c","./src/geluid.js":"./src/geluid.js?v=1.0.0-34972f3c","./src/iconen.js":"./src/iconen.js?v=1.0.0-34972f3c","./src/main.js":"./src/main.js?v=1.0.0-34972f3c","./src/regels.js":"./src/regels.js?v=1.0.0-34972f3c","./src/versies.js":"./src/versies.js?v=1.0.0-34972f3c","./src/wereld.js":"./src/wereld.js?v=1.0.0-34972f3c","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=1.0.0-34972f3c","./lib/three-addons.js":"./lib/three-addons.js?v=1.0.0-34972f3c","./lib/three.module.js":"./lib/three.module.js?v=1.0.0-34972f3c"}}</script>
-<script type="module" src="./src/main.js?v=1.0.0-34972f3c"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=2.0.0-5ebd8d8c","./src/beeld.js":"./src/beeld.js?v=2.0.0-5ebd8d8c","./src/geluid.js":"./src/geluid.js?v=2.0.0-5ebd8d8c","./src/iconen.js":"./src/iconen.js?v=2.0.0-5ebd8d8c","./src/main.js":"./src/main.js?v=2.0.0-5ebd8d8c","./src/regels.js":"./src/regels.js?v=2.0.0-5ebd8d8c","./src/versies.js":"./src/versies.js?v=2.0.0-5ebd8d8c","./src/wereld.js":"./src/wereld.js?v=2.0.0-5ebd8d8c","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=2.0.0-5ebd8d8c","./lib/three-addons.js":"./lib/three-addons.js?v=2.0.0-5ebd8d8c","./lib/three.module.js":"./lib/three.module.js?v=2.0.0-5ebd8d8c"}}</script>
+<script type="module" src="./src/main.js?v=2.0.0-5ebd8d8c"></script>
 <!-- /versie -->
 </body>
 </html>

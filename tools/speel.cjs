@@ -1,5 +1,5 @@
-// Speelt een stukje echt in de browser (iPhone-formaat): richten met de vinger, schieten, computerbeurt, kopen, opslaan/herladen.
-// node tools/speel.cjs [url]   → schermafbeeldingen in /tmp/beleg-test
+// Speelt echt in de browser (iPhone liggend): kamp, strijder kiezen, sturen, aanvallen (vanzelf en zelf mikken),
+// computerbeurt, kopen, katapult en muur gebruiken, herladen. node tools/speel.cjs [url] → beelden in /tmp/beleg-test
 const { chromium, devices } = require('/root/tools/pw/node_modules/playwright-core');
 const url = process.argv[2] || 'http://127.0.0.1:8790/', uit = '/tmp/beleg-test';
 let fout = 0; const zeker = (v, wat) => { console.log((v ? 'goed ' : 'FOUT ') + wat); if (!v) fout++; };
@@ -7,58 +7,64 @@ let fout = 0; const zeker = (v, wat) => { console.log((v ? 'goed ' : 'FOUT ') + 
   const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ ...devices['iPhone 13 landscape'], deviceScaleFactor: 1 }); const p = await ctx.newPage(); const fouten = [];
   p.on('pageerror', e => fouten.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) fouten.push(m.text()); });
-  await p.goto(url); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 60000 });
-  await p.click('[data-niveau="2"]'); await p.waitForTimeout(1500);
-  const st = () => p.evaluate(() => { const s = __beleg.spel; return { team: s.beurt.team, actie: s.beurt.actie, nr: s.beurtNr, goud: s.teams.map(t => t.goud), hp: s.eenheden.map(e => e.hp), winnaar: s.winnaar, schoten: s.schoten.length, wapen: s.beurt.wapen }; });
-  let s = await st(); zeker(s.team === 0, 'speler begint');
-  // lopen
-  const x0 = await p.evaluate(() => __beleg.spel.actief().x);
-  const r = await p.locator('#rechts').boundingBox();
-  await p.touchscreen.tap(r.x + 10, r.y + 10);
-  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(1200); await p.mouse.up();
-  const x1 = await p.evaluate(() => __beleg.spel.actief().x); zeker(x1 !== x0, `strijder loopt (${x0.toFixed(0)} → ${x1.toFixed(0)})`);
-  await p.screenshot({ path: `${uit}/speel-1-lopen.png` });
-  // wissel naar de barbaar is na lopen niet meer mogelijk: we schieten met wat er is; kies via de wereld een schot-wapen
-  await p.evaluate(() => { const s = __beleg.spel; s.beurt.budget = 230; const b = s.levend(0).find(e => e.soort === 'barbaar'); s.kiesEenheid(b.id); });
-  await p.waitForTimeout(1200); s = await st(); zeker(s.wapen === 'vuurpot', 'barbaar met vuurpot gekozen');
-  // richten: slepen vanaf de strijder
-  const pos = await p.evaluate(() => { const e = __beleg.spel.actief(); return __beleg.beeld.naarScherm(e.x, e.y + 18); });
-  await p.mouse.move(pos.x, pos.y); await p.mouse.down(); await p.mouse.move(pos.x + 60, pos.y - 70, { steps: 8 }); await p.waitForTimeout(300);
-  await p.screenshot({ path: `${uit}/speel-2-richten.png` });
-  const richt = await p.evaluate(() => __beleg.stand.richten); zeker(richt && richt.kracht > 0.4, 'richten werkt (kracht ' + richt?.kracht?.toFixed(2) + ')');
-  await p.mouse.up(); await p.waitForTimeout(700);
-  await p.screenshot({ path: `${uit}/speel-3-vlucht.png` });
-  s = await st(); zeker(s.actie, 'schot gelost');
-  // wachten op de computer
-  let t0 = Date.now(); while ((await st()).team !== 1 && Date.now() - t0 < 30000) await p.waitForTimeout(300);
-  zeker((await st()).team === 1, 'computer aan zet');
-  await p.waitForTimeout(2600); await p.screenshot({ path: `${uit}/speel-4-computer-richt.png` });
-  t0 = Date.now(); while ((await st()).team !== 0 && Date.now() - t0 < 60000) await p.waitForTimeout(300);
-  zeker((await st()).team === 0, 'weer de speler aan zet');
-  await p.screenshot({ path: `${uit}/speel-5-terug.png` });
-  // kopen: geef goud, open winkel, koop katapult
-  await p.evaluate(() => { __beleg.spel.teams[0].goud = 300; }); await p.evaluate(() => document.getElementById('winkelKnop').disabled = false);
-  await p.click('#winkelKnop'); await p.waitForTimeout(300); await p.screenshot({ path: `${uit}/speel-6-winkel.png` });
-  await p.click('[data-waar="katapult"]'); await p.waitForTimeout(500);
-  s = await st(); zeker(s.wapen === 'katapult' && s.goud[0] === 260, 'katapult gekocht');
-  await p.screenshot({ path: `${uit}/speel-7-katapult.png` });
-  // strijder werven
-  const voor = await p.evaluate(() => __beleg.spel.levend(0).length);
-  await p.click('#winkelKnop'); await p.click('[data-waar="strijder"]'); await p.waitForTimeout(300); await p.screenshot({ path: `${uit}/speel-8-werven.png` });
-  await p.click('[data-soort="magier"]'); await p.waitForTimeout(600);
-  zeker(await p.evaluate(() => __beleg.spel.levend(0).length) === voor + 1, 'magiër geworven');
-  // muur: winkel → muur → tik in de wereld
-  await p.waitForTimeout(2500); await p.click('#winkelKnop'); await p.click('[data-waar="muur"]'); await p.waitForTimeout(1500);
-  const mp = await p.evaluate(() => { const s = __beleg.spel, e = s.actief(); const x = [70, -70, 110, -110, 140, -140].map(d => e.x + d).find(x => !s.levend().some(u => Math.abs(u.x - x) < 30)); let y = 0; for (let yy = 899; yy > 0; yy--) if (s.m[yy * 2000 + Math.round(x)]) { y = yy + 1; break; } return __beleg.beeld.naarScherm(x, y + 10); });
-  await p.mouse.click(mp.x, mp.y); await p.waitForTimeout(500);
-  zeker(await p.evaluate(() => __beleg.spel.beurt.gekocht.muur === 1), 'muur gebouwd');
-  await p.screenshot({ path: `${uit}/speel-9-muur.png` });
-  // opslaan en herladen
-  await p.reload(); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 60000 });
-  zeker(await p.isVisible('#verder'), 'verder spelen zichtbaar na herladen');
-  await p.click('#verder'); await p.waitForTimeout(1200);
-  zeker(await p.evaluate(() => __beleg.spel.eenheden.length >= 8 && !!__beleg.spel.actief()), 'spel hervat');
-  await p.screenshot({ path: `${uit}/speel-10-hervat.png` });
-  zeker(fouten.length === 0, 'geen fouten in de console ' + (fouten.length ? JSON.stringify(fouten).slice(0, 500) : ''));
+  await p.goto(url); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 90000 });
+  await p.click('[data-niveau="2"]'); await p.waitForTimeout(800);
+  const st = () => p.evaluate(() => { const s = __beleg.spel, e = s.actief(); return { team: s.beurt.team, fase: s.beurt.fase, tijd: s.beurt.tijd, soort: e?.soort, x: e?.x, goud: s.teams.map(t => t.goud), schoten: s.schoten.length, winnaar: s.winnaar, munitie: s.beurt.munitie }; });
+  zeker(await p.isVisible('#kamp'), 'kampscherm open bij de start');
+  await p.screenshot({ path: `${uit}/a1-kamp.png` });
+  // strijder kiezen: de schutter
+  await p.click('#kampStrijders [aria-label="schutter"]'); await p.waitForTimeout(400);
+  let s = await st(); zeker(s.fase === 'actie' && s.soort === 'schutter', 'schutter begint de actie');
+  zeker(await p.isVisible('#stuur') && await p.isVisible('#aanval'), 'stuurknop en aanvalsknop zichtbaar');
+  // sturen: duim op de stuurknop, naar rechts schuiven
+  const sk = await p.locator('#stuur').boundingBox(); const cx = sk.x + sk.width / 2, cy = sk.y + sk.height / 2;
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 40, cy, { steps: 4 }); await p.waitForTimeout(900);
+  await p.screenshot({ path: `${uit}/a2-rennen.png` });
+  await p.mouse.up(); const x1 = (await st()).x; zeker(x1 - s.x > 20, `strijder rent (${s.x.toFixed(0)} → ${x1.toFixed(0)})`);
+  // springen: stuurknop omhoog
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx, cy - 45, { steps: 3 });
+  const sprong = await p.evaluate(() => __beleg.spel.actief().vliegt); await p.mouse.up(); zeker(sprong, 'omhoog duwen = springen');
+  await p.waitForTimeout(700);
+  // aanvallen: tik = vanzelf mikken
+  const ak = await p.locator('#aanval').boundingBox(); const ax = ak.x + ak.width / 2, ay = ak.y + ak.height / 2;
+  const m0 = (await st()).munitie.kruisboog;
+  await p.mouse.click(ax, ay); await p.waitForTimeout(250);
+  await p.screenshot({ path: `${uit}/a3-schot.png` });
+  zeker((await st()).munitie.kruisboog === m0 - 1, 'tik op aanvalsknop schiet');
+  // zelf mikken: vasthouden en schuiven
+  await p.waitForTimeout(900);
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax - 60, ay - 60, { steps: 6 }); await p.waitForTimeout(200);
+  await p.screenshot({ path: `${uit}/a4-mikken.png` });
+  const richt = await p.evaluate(() => __beleg.stand.richten); zeker(richt && richt.kracht > 0.4, 'zelf mikken toont richting en kracht');
+  await p.mouse.up(); await p.waitForTimeout(200); zeker((await st()).munitie.kruisboog === m0 - 2, 'loslaten schiet');
+  // tijd laten aflopen → computer
+  let t0 = Date.now(); while ((await st()).team !== 1 && Date.now() - t0 < 40000) await p.waitForTimeout(300);
+  zeker((await st()).team === 1, 'na de tijd is de computer aan zet');
+  zeker(!(await p.isVisible('#kamp')), 'geen kampscherm tijdens de computerbeurt');
+  await p.waitForTimeout(3500); await p.screenshot({ path: `${uit}/a5-computer.png` });
+  const cs = await st(); zeker(cs.fase === 'actie', 'computer speelt live');
+  t0 = Date.now(); while (!((await st()).team === 0 && (await st()).fase === 'kies') && Date.now() - t0 < 45000) await p.waitForTimeout(300);
+  zeker((await st()).fase === 'kies' && (await st()).team === 0, 'weer in het kamp');
+  // kopen
+  await p.evaluate(() => { __beleg.spel.teams[0].goud = 300; }); await p.evaluate(() => __beleg.spel.zend('goud', { team: 0, d: 0 }));
+  await p.click('[data-waar="katapult"]'); await p.click('[data-waar="muur"]'); await p.waitForTimeout(300);
+  await p.click('[data-waar="strijder"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${uit}/a6-kopen.png` });
+  await p.click('#kampWerven [data-soort="magier"]'); await p.waitForTimeout(300);
+  zeker(await p.evaluate(() => { const t = __beleg.spel.teams[0]; return t.voorraad.katapult === 1 && t.voorraad.muur === 1 && t.goud === 300 - 40 - 20 - 60; }), 'katapult, muur en magiër gekocht');
+  await p.click('#kampStrijders [aria-label="magier"]'); await p.waitForTimeout(400);
+  zeker(await p.locator('#extra [data-wapen]').count() === 3, 'magiër heeft knoppen voor genezen, katapult en muur');
+  await p.screenshot({ path: `${uit}/a7-knoppen.png` });
+  await p.click('#extra [data-wapen="muur"]'); await p.waitForTimeout(300);
+  zeker(await p.evaluate(() => __beleg.spel.teams[0].voorraad.muur === 0), 'muur gebouwd');
+  await p.click('#extra [data-wapen="katapult"]'); await p.waitForTimeout(500);
+  zeker(await p.evaluate(() => __beleg.spel.teams[0].voorraad.katapult === 0), 'katapult afgevuurd');
+  await p.screenshot({ path: `${uit}/a8-katapult.png` });
+  await p.waitForTimeout(1500); await p.screenshot({ path: `${uit}/a9-inslag.png` });
+  // herladen en verder
+  await p.reload(); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 90000 });
+  zeker(await p.isVisible('#verder'), 'verder spelen na herladen');
+  await p.click('#verder'); await p.waitForTimeout(300);
+  zeker(await p.evaluate(() => { const s = __beleg.spel; return s.eenheden.length >= 9 && (s.beurt.fase === 'kies' || s.teams[s.beurt.team].ai); }), 'hervat aan het begin van een beurt');
+  zeker(fouten.length === 0, 'geen fouten in de console ' + (fouten.length ? JSON.stringify(fouten).slice(0, 600) : ''));
   await b.close(); console.log(fout ? `${fout} FOUT` : 'alles goed'); process.exit(fout ? 1 : 0);
 })();

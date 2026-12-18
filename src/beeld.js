@@ -83,7 +83,7 @@ export class Beeld {
   async laad(voortgang = () => {}) {
     const namen = ['bewegingen', 'knight', 'rogue', 'barbarian', 'mage', 'arrow', 'smokebomb', 'rocks-small', 'siege-catapult', 'siege-trebuchet',
       'tower-square-base', 'tower-square-mid-windows', 'tower-square-mid', 'tower-square-top-roof-high', 'flag-wide', 'stad-fountain-round-detail',
-      'tree-large', 'tree-small', 'stad-tree-high', 'stad-tree-crooked', 'stad-tree', 'tower-hexagon-base', 'tower-hexagon-mid', 'tower-hexagon-roof', 'wall', 'stad-fence', 'stad-cart', 'rocks-large'];
+      'tree-large', 'tree-small', 'stad-tree-high', 'stad-tree-crooked', 'stad-tree', 'tower-hexagon-base', 'tower-hexagon-mid', 'tower-hexagon-roof', 'wall', 'stad-fence', 'stad-cart', 'rocks-large', 'sword_1handed', 'crossbow_2handed', 'staff', 'wall-half'];
     let klaar = 0; const tel = (p) => p.then(x => { voortgang(++klaar / (namen.length + 3)); return x; });
     const [mods, aarde, rots] = await Promise.all([
       Promise.all(namen.map(n => tel(laadModel(n)))),
@@ -100,7 +100,7 @@ export class Beeld {
     this.renderer.setSize(b, h, false); this.renderer.domElement.style.width = b + 'px'; this.renderer.domElement.style.height = h + 'px';
     this.camera.aspect = b / h; this.camera.updateProjectionMatrix(); this.b = b; this.h = h;
     // portret: minder breed zicht
-    this.standaardZicht = b < h ? 430 : 820;
+    this.standaardZicht = b < h ? 380 : 640;
   }
 
   // ---------- het spel koppelen ----------
@@ -168,7 +168,7 @@ export class Beeld {
         vec3 ar = texture2D(aarde, p / 230.0).rgb;
         ar = mix(vec3(0.47, 0.30, 0.17), ar * vec3(1.15, 0.98, 0.85), 0.6);
         ar *= mix(0.62, 1.0, clamp((p.y - 40.0) / 420.0, 0.0, 1.0));
-        vec3 st = texture2D(rots, p / 150.0).rgb; st = mix(vec3(0.56, 0.55, 0.53), st, 0.55);
+        vec3 st = texture2D(rots, p / 110.0).rgb * vec3(0.92, 0.88, 0.82); st = mix(vec3(0.42, 0.40, 0.37), st, 0.85);
         float steen = smoothstep(0.3, 0.45, g);
         vec3 kl = mix(ar, st, steen);
         float gras = 7.5 + golf(p.x * 0.07) * 3.5 + golf(p.x * 0.45) * 1.2;
@@ -351,7 +351,7 @@ export class Beeld {
 
   maakSchot(s) {
     let o;
-    if (s.wapen === 'kruisboog') { o = this.mod.arrow.scene.clone(); o.scale.setScalar(16); }
+    if (s.wapen === 'kruisboog' || s.wapen === 'torenpijl') { o = this.mod.arrow.scene.clone(); o.scale.setScalar(16); }
     else if (s.wapen === 'vuurpot') { o = this.mod.smokebomb.scene.clone(); o.scale.setScalar(13); }
     else if (s.wapen === 'toverbol') { o = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xd9b8ff })); }
     else { o = this.mod['rocks-small'].scene.clone(); o.scale.setScalar(s.wapen === 'blijde' ? 34 : 24); }
@@ -404,7 +404,7 @@ export class Beeld {
         if (e.dood) { if (!f.doodGezet) { f.doodGezet = true; if (e.verdronken) f.groep.visible = false; else this.speel(f, 'Death_A', { eenmaal: true, terug: 'Death_A_Pose' }); } continue; }
         if (e.vliegt) { if (f.huidig !== f.acties.Jump_Idle) this.speel(f, 'Jump_Idle', { vervaag: 0.12 }); f.inLucht = true; }
         else if (f.inLucht) { f.inLucht = false; this.speel(f, 'Jump_Land', { eenmaal: true, snel: 1.4 }); }
-        else if (f.loopt) { if (!f.eenmaal && f.huidig !== f.acties.Walking_A) this.speel(f, 'Walking_A', { snel: 1.25 }); }
+        else if (f.loopt) { if (!f.eenmaal && f.huidig !== f.acties.Running_A) this.speel(f, 'Running_A', { snel: 1.05, vervaag: 0.12 }); }
         else if (!f.eenmaal && f.huidig !== f.acties[f.rust || 'Idle']) this.speel(f, f.rust || 'Idle');
       }
       // actieve figuur: pijltje erboven
@@ -418,7 +418,7 @@ export class Beeld {
       for (const [s, g] of this.schoten) {
         if (!sp.schoten.includes(s)) { this.scene.remove(g); this.schoten.delete(s); continue; }
         g.position.set(s.x, s.y, 4); const hoek = Math.atan2(s.vy, s.vx);
-        if (s.wapen === 'kruisboog') { g.rotation.set(0, 0, hoek - Math.PI / 2); }
+        if (s.wapen === 'kruisboog' || s.wapen === 'torenpijl') { g.rotation.set(0, 0, hoek - Math.PI / 2); }
         else { g.userData.binnen.rotation.z -= dt * 9 * Math.sign(s.vx || 1); g.userData.binnen.rotation.x += dt * 4; }
         if (s.wapen === 'vuurpot' && Math.random() < 0.8) this.gloed.zet({ x: s.x, y: s.y, vx: -s.vx * 0.05, vy: 10, maat: 5 + Math.random() * 3, krimp: true, duur: 0.35, helder: true, r: 1, g: 0.55, b: 0.15, z: 5 });
         if (s.wapen === 'toverbol') this.gloed.zet({ x: s.x + (Math.random() - 0.5) * 4, y: s.y + (Math.random() - 0.5) * 4, vx: 0, vy: 0, maat: 6 + Math.random() * 6, krimp: true, duur: 0.45, helder: true, r: 0.6, g: 0.3, b: 1, z: 5 });
@@ -433,7 +433,7 @@ export class Beeld {
       });
       // losse voorwerpen die hun grond kwijt zijn vallen weg
       for (const o of this.losse) if (o.userData.valt) { o.userData.valt += dt; o.position.y -= o.userData.valt * 260 * dt; o.rotation.z += dt * 1.5; if (o.userData.valt > 2) o.visible = false; }
-      if (this.belegering) { const u = this.belegering.userData; u.t += dt; if (u.schiet) { u.schiet += dt; this.belegering.rotation.z = Math.sin(Math.min(1, u.schiet * 4) * Math.PI) * 0.12 * -u.e.kijk; } }
+      if (this.belegering) { const u = this.belegering.userData; u.t += dt; if (u.schiet) { u.schiet += dt; this.belegering.rotation.z = Math.sin(Math.min(1, u.schiet * 4) * Math.PI) * 0.12 * -u.e.kijk; } if (u.weg !== undefined) { u.weg -= dt; if (u.weg < 0.4) this.belegering.position.y -= dt * 90; if (u.weg <= 0) { this.scene.remove(this.belegering); this.belegering = null; } } }
     }
     this.stof.stap(dt); this.gloed.stap(dt);
     if (this.waterUni) this.waterUni.tijd.value = this.klok;
@@ -459,6 +459,18 @@ export class Beeld {
     return { x: this.camera.position.x + d.x * t, y: this.camera.position.y + d.y * t };
   }
   naarScherm(x, y) { const v = new THREE.Vector3(x, y, 0).project(this.camera); return { x: (v.x + 1) / 2 * this.b, y: (1 - v.y) / 2 * this.h }; }
+
+  // Een plaatje van een echt model (voor knoppen): automatisch in beeld gezet
+  plaatje(naam, { draai = [0.35, -0.6, 0], team = 0, maat = 192 } = {}) {
+    const r = this.plaatjeR ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setSize(maat, maat); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x887766, 2.4)); const zon = new THREE.DirectionalLight(0xffffff, 1.8); zon.position.set(1, 2, 3); sc.add(zon);
+    const o = verfModel(this.mod[naam].scene.clone(), team); o.rotation.set(...draai); sc.add(o);
+    const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), z = box.getSize(new THREE.Vector3());
+    o.position.sub(c); const m = Math.max(z.x, z.y) * 0.55;
+    const cam = new THREE.OrthographicCamera(-m, m, m, -m, -100, 100); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+    r.render(sc, cam); return r.domElement.toDataURL('image/png');
+  }
 
   // Een klein portret van een figuur (voor knoppen)
   async portret(soort, team = 0) {

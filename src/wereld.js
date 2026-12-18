@@ -32,8 +32,8 @@ export function maakVeld(zaad) {
   }
   for (let x = 0; x < W; x++) { const top = Math.round(h[x]); for (let y = 0; y < top && y < H; y++) m[y * W + x] = 1; }
   // Stenen lagen diep in de grond
-  for (let i = 0; i < 9; i++) {
-    const cx = 120 + r() * (W - 240), cy = 40 + r() * 160, rx = 40 + r() * 90, ry = 18 + r() * 34;
+  for (let i = 0; i < 6; i++) {
+    const cx = 120 + r() * (W - 240), cy = 40 + r() * 130, rx = 30 + r() * 60, ry = 14 + r() * 24;
     vulEllips(m, cx, cy, rx, ry, 2, true, r() * 7);
   }
   // Grotten: alleen onder de grond, niet bij kampen of bron
