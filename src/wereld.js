@@ -2,7 +2,7 @@
 // Van links naar rechts: sloot · stoep · huis Blauw · tuin met schuurtje · schutting · tuin met schuurtje · huis Rood · stoep · sloot.
 // Puur rekenwerk, zonder beeld: ook bruikbaar in tests en voor de computerspeler.
 
-export const W = 2000, H = 900, WATER = 46;
+export const W = 1500, H = 900, WATER = 46;
 export const GROND = 140;          // hoogte van de tuinen en de stoep
 export const M = { LUCHT: 0, AARDE: 1, BAKSTEEN: 2, KZS: 3, HOUT: 4, GLAS: 5, DAKPAN: 6, KARTON: 7, TEGEL: 8 };
 // Hoe taai: een krater is in dit materiaal zo veel kleiner (1 = gewoon, kleiner = taaier, groter = breekt makkelijk)
@@ -30,7 +30,7 @@ export function maakVeld(zaad) {
     const rand = Math.min(x, W - 1 - x);
     let y = GROND;
     const tuin = Math.sin(x * 0.011 + golf[0]) * 7 + Math.sin(x * 0.027 + golf[1]) * 3;
-    y += tuin * glad(470, 560, rand);
+    y += tuin * glad(300, 380, rand);
     y = y * glad(95, 135, rand) + 12 * (1 - glad(95, 135, rand)); // talud naar de sloot
     h[x] = y;
   }
@@ -40,13 +40,18 @@ export function maakVeld(zaad) {
   const veld = { m, zaad, huizen: [], schuurtjes: [], schutting: null, spawns: [[], []], hoogte: h };
   HUIS_X.forEach((x0, i) => veld.huizen.push(bouwHuis(m, x0, i === 1)));
   // Schuurtjes achter in de tuin, schutting precies in het midden
-  for (const [x, spiegel] of [[760, false], [W - 760 - 70, true]]) veld.schuurtjes.push(bouwSchuur(m, x, Math.round(h[x + 35]), spiegel));
+  for (const [x, spiegel] of [[560, false], [W - 560 - 70, true]]) veld.schuurtjes.push(bouwSchuur(m, x, Math.round(h[x + 35]), spiegel));
   const sy = Math.round(h[W / 2]);
   vulRechthoek(m, W / 2 - 4, sy - 6, 8, 66, M.HOUT); veld.schutting = { x: W / 2, y: sy, h: 60 };
-  // Beginplekken [vader, moeder, puber, opa]: vader in de kamer, moeder boven, puber op zolder, opa in de keuken
+  // Beginplekken: een mengeling van binnen (hooguit twee), de tuin, het schuurtje en het dak
   veld.huizen.forEach((hs, i) => {
-    const binnen = (d) => i === 0 ? hs.x0 + d : hs.x0 + HUIS.b - d;
-    veld.spawns[i] = [binnen(50), binnen(60), binnen(110), binnen(216)].map(x => Math.round(x));
+    const binnen = (d) => i === 0 ? hs.x0 + d : hs.x0 + HUIS.b - d, uit = i === 0 ? 1 : -1, achter = i === 0 ? hs.x0 + HUIS.b : hs.x0;
+    const sch = veld.schuurtjes[i];
+    const binnenPlek = [[binnen(50), GROND], [binnen(216), GROND], [binnen(60), GROND + HUIS.etage], [binnen(110), GROND + 2 * HUIS.etage]];
+    const buitenPlek = [[achter + uit * (40 + Math.round(r() * 30)), GROND], [achter + uit * (120 + Math.round(r() * 40)), GROND], [sch.x + 35, sch.y + sch.h + 30], [binnen(70 + Math.round(r() * 30)), H - 1], [binnen(170 + Math.round(r() * 20)), H - 1]];
+    const meng = (l) => { for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
+    const aantalBinnen = 1 + Math.floor(r() * 2);
+    veld.spawns[i] = meng([...meng(binnenPlek).slice(0, aantalBinnen), ...meng(buitenPlek).slice(0, 4 - aantalBinnen)]);
   });
   return veld;
 }
@@ -77,7 +82,7 @@ function bouwHuis(m, x0, spiegel) {
   // zolderluik: met een sprong naar boven
   R(150, top - vloer, 46, vloer, M.LUCHT);
   const voorX = spiegel ? x0 + b : x0; // buitenkant van de voorgevel
-  return { x0, spiegel, bordje: { x: spiegel ? voorX + 3 : voorX - 3, y: y0 + 2, b: 12, h: 46, beeldY: y0 + 42 }, deur: { x: voorX, y: y0 }, nok: top + dak };
+  return { x0, spiegel, bordje: { x: spiegel ? voorX + 3 : voorX - 3, y: y0 + 2, b: 12, h: 2 * etage - 4, beeldY: y0 + 42 }, deur: { x: voorX, y: y0 }, nok: top + dak };
 }
 
 function bouwSchuur(m, x0, y0, spiegel) {

@@ -134,5 +134,77 @@
   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://freesound.org/people/AndrewAlexander/sounds/369054/",
   "duration": 4.34404
+ },
+ "heli": {
+  "id": 420442,
+  "name": "HeloFlyby.aif",
+  "username": "TheNashvilleJason",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/TheNashvilleJason/sounds/420442/",
+  "duration": 6.70679
+ },
+ "drone": {
+  "id": 569665,
+  "name": "dron.wav",
+  "username": "monosfera",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/monosfera/sounds/569665/",
+  "duration": 66.48
+ },
+ "radio": {
+  "id": 320351,
+  "name": "Police Radio Chatter.wav",
+  "username": "Guardian2433",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Guardian2433/sounds/320351/",
+  "duration": 814.885
+ },
+ "klik": {
+  "id": 422845,
+  "name": "RadioClick2.wav",
+  "username": "ciaranm758",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/ciaranm758/sounds/422845/",
+  "duration": 0.0965208
+ },
+ "kliko": {
+  "id": 717566,
+  "name": "220517 metal garbage can banging falling crashing",
+  "username": "TRP",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/TRP/sounds/717566/",
+  "duration": 77.5253
+ },
+ "stofzuiger": {
+  "id": 792776,
+  "name": "Robot vacuum cleaner",
+  "username": "copyc4t",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://freesound.org/people/copyc4t/sounds/792776/",
+  "duration": 262.8
+ },
+ "sis": {
+  "id": 615667,
+  "name": "FOL-gas-leak-02.wav",
+  "username": "henrikcederblad",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/henrikcederblad/sounds/615667/",
+  "duration": 7.85905
+ },
+ "hoest": {
+  "id": 585440,
+  "name": "coughs_mixed.wav",
+  "username": "Leemuffin",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Leemuffin/sounds/585440/",
+  "duration": 24.28
+ },
+ "walkie": {
+  "id": 701327,
+  "name": "Walkie Talkie power on",
+  "username": "SEF7",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/SEF7/sounds/701327/",
+  "duration": 0.590658
  }
 }

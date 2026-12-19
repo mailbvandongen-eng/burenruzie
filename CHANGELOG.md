@@ -1,5 +1,12 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 4.1.0 · 19 december 2026
+- Op aanwijzing van Bob: één besturing voor alles (kaart kiezen, punt aanwijzen; laptop rechtermuisknop, telefoon lang drukken; lopen = klikken/tikken), hint zonder tekst; figuur mikt zelf op het punt (wind telt).
+- Walkietalkie-aanvallen met camera naar het toestel: afvalhelikopter (vuilnisbakken, stinkwolk maakt ziek), pakketdrone, wasmachine, sproeivliegtuigje. Nieuw: gasfles, robotstofzuiger. Weg: kabouter, stoeptegel.
+- Huizen dichter bij elkaar (veld 1500); gezinsleden beginnen gemengd (tuin, schuurtje, dak, hooguit twee binnen); worpen gaan door ramen.
+- Herhaling: snel door tot de eerste klap, dan vertraagd. Computerbeurt kan niet meer vastlopen (regressie: rijder zonder doel). Korte tik wordt gemeten met de echte tijd van de aanraking.
+- Nieuw icoon: koekenpan. Getest: tools/test.mjs (77), tools/speel.cjs (laptop + telefoon, lokaal en live).
+
 ## 4.0.0 · 19 december 2026
 - Nieuw spel Burenruzie (fase 1 uit ONTWERP.md): twee huizen in doorsnede met materialen en instorting, sloten, schuurtjes, schutting; gezinnen van 4 met eigen eigenschappen (Kenney Mini Characters); kaarten (3 per beurt uit een stapel van 20): tuinkabouter, stoeptegel, frikandel speciaal, vuurwerk, koekenpan, verhuisdoos, knokploeg, sproeivliegtuigje; vuur, gladde plekken, ambulance, naambordje, sudden death (sluizen open).
 - Alle middeleeuwse onderdelen weg.

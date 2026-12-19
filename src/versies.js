@@ -1,6 +1,17 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '4.1.0', datum: '19 december 2026',
+    tekst: [
+      'Nieuwe besturing voor alles: kies een kaart en wijs een plek aan. Laptop: rechtermuisknop is aanvallen. Telefoon: lang drukken, vizier schuiven, loslaten. Lopen: gewoon klikken of tikken.',
+      'Je figuur mikt nu zelf op de plek die je aanwijst; alleen de wind kan het nog verpesten.',
+      'Walkietalkie: roep een helikopter met vuilnisbakken (stank maakt ziek), een pakketdrone, een wasmachine of het sproeivliegtuigje op. De camera volgt wat er aankomt.',
+      'Nieuw: gasfles en robotstofzuiger. De kabouter en de stoeptegel zijn weg.',
+      'De huizen staan dichter bij elkaar. Gezinsleden beginnen ook in de tuin, op het schuurtje of op het dak.',
+      'Ramen breken als je erdoorheen gooit, dus je kunt vanuit huis naar buiten aanvallen.',
+    ],
+  },
+  {
     versie: '4.0.0', datum: '19 december 2026',
     tekst: [
       'Nieuw spel: Burenruzie. Twee gezinnen in twee huizen naast elkaar, met een schutting ertussen.',

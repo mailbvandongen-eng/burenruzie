@@ -1,7 +1,7 @@
 // De computerspeler. Rekent kaarten vooruit met dezelfde natuurkunde als het spel en kiest de beste uit zijn hand.
 // Per beurt: kies kaart, plek en doel; loop daarheen; speel de kaart. Moeilijkheid 1 (slordig) – 3 (scherp).
 import { KAARTEN, LIJF, GEZIN } from './regels.js';
-import { grondOnder, vast, GROND, W, HUIS } from './wereld.js';
+import { grondOnder, vast, GROND, W, H, HUIS } from './wereld.js';
 
 export const RUIS = { 1: { hoek: 0.1, kracht: 0.08 }, 2: { hoek: 0.035, kracht: 0.03 }, 3: { hoek: 0.012, kracht: 0.012 } };
 
@@ -63,10 +63,17 @@ export class Computer {
         for (const u of s.gezin()) { const d = Math.abs(u.x - x0); if (d < 420) v += (u.team === team ? -12 : 14) * (1 - d / 420); }
         kandidaat({ kaart: k, x: e.x, kant, v: v + 8 });
       }
-      if (w.soort === 'lijn') for (const u of vijanden) {
-        const y = Math.max(u.y + 110, GROND + 120); let v = 0;
-        for (const p of s.gezin()) if (Math.abs(p.x - u.x) < 130) v += p.team === team ? -14 : 16;
-        kandidaat({ kaart: k, x: e.x, lijn: { x1: u.x - 140, y1: y, x2: u.x + 140, y2: y }, v: v + 4 });
+      if (w.soort === 'lucht') for (const u of vijanden) {
+        // lading valt van boven: waar komt hij neer (dak en vloeren vangen hem op)?
+        const x = u.x, iy = grondOnder(s.m, x, H - 1);
+        let v;
+        if (k === 'vliegtuig') { v = 0; for (const p of s.gezin()) if (Math.abs(p.x - x) < 150 && grondOnder(s.m, p.x, H - 1) - p.y < 30) v += p.team === team ? -18 : 18; }
+        else { const lading = KAARTEN[w.lading === 'wasmachine' ? 'machine' : w.lading]; v = schadeBij(s, team, x, iy, lading.straal, lading.schade, null) * (w.aantal > 1 ? 1.6 : 1) + (lading.stank ? 10 : 0); }
+        kandidaat({ kaart: k, x: e.x, doelPunt: { x, y: u.y + 10 }, v: v * 0.85 });
+      }
+      if (w.soort === 'rijder') for (const kant of [-1, 1]) {
+        const doel = vijanden.find(u => Math.sign(u.x - e.x) === kant && Math.abs(u.x - e.x) < 360 && Math.abs(u.y - e.y) < 30);
+        if (doel) kandidaat({ kaart: k, x: e.x, doelPunt: { x: e.x + kant * 100, y: e.y }, v: 26 });
       }
     }
     // niets goeds: een stuk naar de vijand lopen en met de eerste pijnkaart gooien
@@ -109,7 +116,8 @@ export class Computer {
     if (w.soort === 'gooi') { let z = besteSchot(s, e, k); if (!z || z.v <= 0) { const v = s.gezin(1 - e.team)[0]; z = { hoek: v && v.x < e.x ? Math.PI - 0.8 : 0.8, kracht: 0.75 }; } return { hoek: (z?.hoek ?? (e.kijk > 0 ? 0.8 : Math.PI - 0.8)) + g() * r.hoek, kracht: Math.min(1, Math.max(0.12, (z?.kracht ?? 0.6) + g() * r.kracht)) }; }
     if (w.soort === 'tik') { const u = s.gezin(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return { doel: u?.id }; }
     if (w.soort === 'plek') return { x: e.x + e.kijk * 40, y: e.y + 10 };
+    if (w.soort === 'kant' && p.kant === undefined) return { kant: e.x < W / 2 ? 1 : -1 };
     if (w.soort === 'kant') return { kant: p.kant };
-    if (w.soort === 'lijn') return p.lijn;
+    if (w.soort === 'lucht' || w.soort === 'rijder') { if (p.doelPunt) return p.doelPunt; const v = s.gezin(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return v ? { x: v.x, y: v.y + 10 } : { x: e.x + e.kijk * 100, y: e.y }; }
   }
 }

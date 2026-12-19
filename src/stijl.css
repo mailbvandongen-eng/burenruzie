@@ -86,6 +86,12 @@ button { font: inherit; color: inherit; }
 #kantL::after { border-left-color: transparent; border-right-color: #2b2118; margin-left: -33px; }
 @keyframes wenk2 { to { box-shadow: 0 0 0 6px var(--goud), 0 6px 20px rgba(0,0,0,0.35); } }
 
+/* Hint */
+#hint { position: fixed; left: calc(14px + var(--veilig-l)); bottom: calc(16px + var(--veilig-o)); width: 58px; height: 58px; border-radius: 16px; background: var(--balk); z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#hint svg { width: 40px; height: 40px; }
+#hint .vasthouden { transform-origin: 20px 14px; animation: houd 1.6s infinite; }
+@keyframes houd { 0%, 20% { r: 4; opacity: 1; } 70% { r: 13; opacity: 0.2; } 100% { r: 13; opacity: 0; } }
+
 /* Doorgeven */
 #doorgeven { flex-direction: column; background: rgba(20, 30, 45, 0.55); cursor: pointer; gap: 24px; }
 .beurtStip { width: 120px; height: 120px; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }

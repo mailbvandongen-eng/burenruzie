@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=4.0.0-ca7224bd">
+<link rel="stylesheet" href="src/stijl.css?v=4.1.0-57284748">
 </head>
 <body>
 <div id="spel"></div>
@@ -25,10 +25,12 @@
   <div class="team" id="team1"><span class="leven"><i class="hp"></i></span><span class="stip"></span></div>
 </div>
 
+<!-- Hint zonder tekst: muis met rechterknop of vinger die vasthoudt -->
+<div id="hint" class="verborgen"></div>
 <!-- Hand met kaarten onderin -->
 <div id="hand" class="verborgen"></div>
 <!-- Knokploeg: kies een kant -->
-<button id="kantL" class="kantKnop verborgen" aria-label="Links"></button><button id="kantR" class="kantKnop verborgen" aria-label="Rechts"></button>
+
 
 <!-- Doorgeven bij samen spelen -->
 <div id="doorgeven" class="scherm verborgen"><div class="beurtStip"></div><div class="tik"></div></div>
@@ -86,8 +88,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=4.0.0-ca7224bd","./src/beeld.js":"./src/beeld.js?v=4.0.0-ca7224bd","./src/geluid.js":"./src/geluid.js?v=4.0.0-ca7224bd","./src/iconen.js":"./src/iconen.js?v=4.0.0-ca7224bd","./src/main.js":"./src/main.js?v=4.0.0-ca7224bd","./src/regels.js":"./src/regels.js?v=4.0.0-ca7224bd","./src/versies.js":"./src/versies.js?v=4.0.0-ca7224bd","./src/wereld.js":"./src/wereld.js?v=4.0.0-ca7224bd","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=4.0.0-ca7224bd","./lib/three-addons.js":"./lib/three-addons.js?v=4.0.0-ca7224bd","./lib/three.module.js":"./lib/three.module.js?v=4.0.0-ca7224bd"}}</script>
-<script type="module" src="./src/main.js?v=4.0.0-ca7224bd"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=4.1.0-57284748","./src/beeld.js":"./src/beeld.js?v=4.1.0-57284748","./src/geluid.js":"./src/geluid.js?v=4.1.0-57284748","./src/iconen.js":"./src/iconen.js?v=4.1.0-57284748","./src/main.js":"./src/main.js?v=4.1.0-57284748","./src/regels.js":"./src/regels.js?v=4.1.0-57284748","./src/versies.js":"./src/versies.js?v=4.1.0-57284748","./src/wereld.js":"./src/wereld.js?v=4.1.0-57284748","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=4.1.0-57284748","./lib/three-addons.js":"./lib/three-addons.js?v=4.1.0-57284748","./lib/three.module.js":"./lib/three.module.js?v=4.1.0-57284748"}}</script>
+<script type="module" src="./src/main.js?v=4.1.0-57284748"></script>
 <!-- /versie -->
 </body>
 </html>

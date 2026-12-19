@@ -1,6 +1,6 @@
 // Tests voor Burenruzie (zonder browser): node tools/test.mjs
 import { Spel, KAARTEN, DT, BEURT_TIJD, HAND, STAPEL, GEZIN } from '../src/regels.js';
-import { W, H, WATER, GROND, M, maakVeld, vast, graaf, inpakken, uitpakken, losseBrokken, vulRechthoek } from '../src/wereld.js';
+import { W, H, WATER, GROND, M, HUIS, maakVeld, vast, graaf, inpakken, uitpakken, losseBrokken, vulRechthoek } from '../src/wereld.js';
 import { Computer, RUIS } from '../src/ai.js';
 let fout = 0, ok = 0;
 const zeker = (v, wat) => { if (v) ok++; else { fout++; console.log('FOUT:', wat); } };
@@ -37,38 +37,55 @@ for (const zaad of [1, 2, 42]) {
 
 // Een beurt: wacht → actie → kaart → ander
 { const s = new Spel({ zaad: 5, modus: 'computer' }); zeker(s.beurt.fase === 'wacht' && !s.loop(1, DT), 'eerst wachten');
-  s.begin(); s.beurt.hand = ['stoeptegel', 'kabouter', 'koekenpan'];
-  const e = s.actief(); zeker(s.speel('stoeptegel', { hoek: 0.9, kracht: 0.7 }), 'stoeptegel gooien');
-  zeker(!s.speel('kabouter', { hoek: 0.9, kracht: 0.7 }), 'maar één kaart per beurt');
+  s.begin(); s.beurt.hand = ['vuurwerk', 'frikandel', 'koekenpan'];
+  const e = s.actief(); zeker(s.speel('vuurwerk', { hoek: 0.9, kracht: 0.7 }), 'vuurpijl gooien');
+  zeker(!s.speel('frikandel', { hoek: 0.9, kracht: 0.7 }), 'maar één kaart per beurt');
   zeker(loopTot(s, () => s.beurt.team === 1), 'daarna is de ander'); void e; }
 { const s = new Spel({ zaad: 6, modus: 'computer' }); s.begin(); for (let i = 0; i < 120 * (BEURT_TIJD + 4); i++) s.stap(); zeker(s.beurt.team === 1, 'na een minuut is de ander'); }
 
 // Koekenpan: alleen naast een vijand
-{ const s = new Spel({ zaad: 7, modus: 'samen' }); s.begin(); s.beurt.hand = ['koekenpan', 'stoeptegel', 'kabouter'];
+{ const s = new Spel({ zaad: 7, modus: 'samen' }); s.begin(); s.beurt.hand = ['koekenpan', 'vuurwerk', 'gasfles'];
   const e = s.actief(), v = s.gezin(1 - e.team)[0];
   zeker(!s.speel('koekenpan', { doel: v.id }), 'koekenpan: te ver weg');
   v.x = e.x + 25; v.y = e.y; v.vliegt = false; const hp = v.hp;
   zeker(s.speel('koekenpan', { doel: v.id }), 'koekenpan naast de vijand'); zeker(v.hp < hp && v.vliegt, 'klap en wegvliegen'); }
 
-// Verhuisdoos, kabouter stuitert, frikandel maakt glad, vuurwerk geeft vuur
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['verhuisdoos', 'stoeptegel', 'kabouter']; const e = s.actief();
+// Verhuisdoos, gasfles stuitert, frikandel maakt glad, vuurwerk geeft vuur
+{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['verhuisdoos', 'vuurwerk', 'gasfles']; const e = s.actief();
   zeker(s.speel('verhuisdoos', { x: e.x + e.kijk * 50, y: e.y + 5 }), 'doos neerzetten'); zeker(s.m[(e.y + 10) * W + Math.round(e.x + e.kijk * 50)] === M.KARTON, 'doos van karton'); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['kabouter', 'stoeptegel', 'kabouter']; const e = s.actief();
+{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['gasfles', 'vuurwerk', 'frikandel']; const e = s.actief();
   let stuit = 0, knal = null; s.op('stuiter', () => stuit++); s.op('ontploffing', d => knal = d);
-  s.speel('kabouter', { hoek: e.kijk > 0 ? 0.6 : Math.PI - 0.6, kracht: 0.7 }); loopTot(s, () => knal); zeker(knal && stuit > 0, `kabouter stuitert (${stuit}) en ontploft`); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['frikandel', 'vuurwerk', 'kabouter']; const e = s.actief();
+  s.speel('gasfles', { hoek: e.kijk > 0 ? 0.6 : Math.PI - 0.6, kracht: 0.7 }); loopTot(s, () => knal); zeker(knal && stuit > 0, `gasfles stuitert (${stuit}) en ontploft`); }
+{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['frikandel', 'vuurwerk', 'gasfles']; const e = s.actief();
   s.speel('frikandel', { hoek: e.kijk > 0 ? 0.7 : Math.PI - 0.7, kracht: 0.6 }); loopTot(s, () => s.gladde.length > 0); zeker(s.gladde.length === 1, 'frikandel: gladde plek'); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['vuurwerk', 'vuurwerk', 'kabouter']; const e = s.actief();
+{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['vuurwerk', 'vuurwerk', 'gasfles']; const e = s.actief(); e.x = 480; e.y = 141; e.vliegt = false; e.kijk = 1;
   s.speel('vuurwerk', { hoek: e.kijk > 0 ? 0.5 : Math.PI - 0.5, kracht: 0.7 }); loopTot(s, () => s.beurt.klaar); zeker(s.vuren.length > 0, `vuurwerk: vonken geven vuur (${s.vuren.length})`); }
 
 // Knokploeg en vliegtuigje
-{ const s = new Spel({ zaad: 10, modus: 'samen' }); s.begin(); s.beurt.hand = ['knokploeg', 'kabouter', 'kabouter'];
+{ const s = new Spel({ zaad: 10, modus: 'samen' }); s.begin(); s.beurt.hand = ['knokploeg', 'vuurwerk', 'gasfles'];
   let klappen = 0; s.op('klap', () => klappen++);
   zeker(s.speel('knokploeg', { kant: 1 }) && s.levend(-1).length === 3, 'knokploeg: drie man');
   loopTot(s, () => !s.levend(-1).length, 120 * 12); zeker(!s.levend(-1).length, 'knokploeg gaat weer weg'); zeker(klappen > 0, `knokploeg deelt klappen uit (${klappen})`); }
-{ const s = new Spel({ zaad: 11, modus: 'samen' }); s.begin(); s.beurt.hand = ['vliegtuig', 'kabouter', 'kabouter']; const v = s.gezin(1 - s.beurt.team)[0];
-  zeker(s.speel('vliegtuig', { x1: v.x - 150, y1: v.y + 120, x2: v.x + 150, y2: v.y + 120 }), 'vliegtuigje vertrekt');
-  loopTot(s, () => s.beurt.klaar, 120 * 20); zeker(s.vuren.length >= 3, `vliegtuigje laat vuur vallen (${s.vuren.length})`); }
+{ const s = new Spel({ zaad: 11, modus: 'samen' }); s.begin(); s.beurt.hand = ['vliegtuig', 'vuurwerk', 'gasfles']; const v = s.gezin(1 - s.beurt.team)[0]; let roep = 0; s.op('roep', () => roep++);
+  zeker(s.speel('vliegtuig', { x: v.x, y: v.y }) && roep === 1, 'walkietalkie: vliegtuigje opgeroepen');
+  loopTot(s, () => s.beurt.klaar, 120 * 25); zeker(s.vuren.length >= 3, `vliegtuigje laat vuur vallen (${s.vuren.length})`); }
+for (const [k, wat] of [['afvalheli', 'helikopter met vuilnisbakken'], ['pakketdrone', 'drone met pakketjes'], ['wasmachine', 'wasmachine uit de lucht']]) {
+  const s = new Spel({ zaad: 16, modus: 'samen' }); s.begin(); s.beurt.hand = [k, 'vuurwerk', 'gasfles']; const x = 650; let drops = 0, knal = 0; s.op('drop', () => drops++); s.op('ontploffing', () => knal++);
+  zeker(s.speel(k, { x, y: 140 }), wat + ' opgeroepen'); loopTot(s, () => s.beurt.klaar, 120 * 25);
+  zeker(drops === KAARTEN[k].aantal && knal >= drops, `${wat}: ${drops} keer lading, ${knal} inslagen`);
+  if (k === 'afvalheli') zeker(s.wolken.length >= 1, 'vuilnisbak: stinkwolk'); }
+{ const s = new Spel({ zaad: 17, modus: 'samen' }); s.begin(); s.beurt.hand = ['afvalheli', 'vuurwerk', 'gasfles']; const v = s.gezin(1)[0]; v.x = 650; v.y = s.m ? 140 : 140;
+  s.wolken.push({ x: 650, y: 150, r: 55, beurten: 3, team: 0 }); const hp = v.hp; s.tijdVoorbij(); zeker(v.hp < hp, 'in de stank word je ziek'); }
+{ const s = new Spel({ zaad: 18, modus: 'samen' }); s.begin(); s.beurt.hand = ['stofzuiger', 'vuurwerk', 'gasfles']; const e = s.actief(); let knal = null; s.op('ontploffing', d => knal = d);
+  zeker(s.speel('stofzuiger', { x: e.x + 100, y: e.y }) && s.levend(-2).length === 1, 'robotstofzuiger rijdt weg'); loopTot(s, () => knal, 120 * 10); zeker(knal && knal.wapen === 'stofzuiger', 'robotstofzuiger ontploft'); }
+// Mikken op een punt: zonder wind landt de worp daar
+{ const s = new Spel({ zaad: 19, modus: 'samen' }); s.begin(); const e = s.actief(); e.x = 480; e.y = s.m ? 141 : 141; e.vliegt = false; s.wind = 0; for (const u of s.levend()) if (u !== e && Math.abs(u.x - 600) < 200) u.x = 100;
+  for (const [tx, k] of [[660, 'vuurwerk'], [520, 'frikandel'], [680, 'gasfles']]) { let ty = 0; for (let y = 899; y > 0; y--) if (s.m[y * W + tx]) { ty = y + 1; break; } const m = s.mikOp(e, k, tx, ty); zeker(m && m.d < 20, `mikken met ${k} op ${tx}: ${m ? Math.round(m.d) : '-'} ernaast`); } }
+// Glas: een worp gaat door het raam en breekt het
+{ const s = new Spel({ zaad: 20, modus: 'samen' }); const h = s.huizen[0], rx = h.x0 + 235, ry = GROND + HUIS.etage + 20;
+  zeker(s.m[ry * W + rx] === M.GLAS, 'raam aan de tuinkant'); const p = s.baan(rx - 40, ry, 0, 0.6, 'vuurwerk', 1, -1); zeker(p.x > rx + 5, 'worp gaat door het glas'); }
+// Beginplekken: hooguit twee binnen
+for (const zaad of [1, 2, 3, 4, 5]) { const s = new Spel({ zaad }); for (const t of [0, 1]) { const h = s.huizen[t]; const binnen = s.gezin(t).filter(e => e.x > h.x0 && e.x < h.x0 + HUIS.b && e.y < GROND + 2 * HUIS.etage + 4).length; zeker(binnen <= 2, `zaad ${zaad} team ${t}: ${binnen} binnen`); } }
 
 // Vuur brandt hout weg (zolder en vloeren)
 { const s = new Spel({ zaad: 12, modus: 'samen' }); const h = s.huizen[0], y = 140 + 100 - 6, x = h.x0 + 60;
@@ -79,8 +96,8 @@ for (const zaad of [1, 2, 42]) {
   vulRechthoek(s.m, h.x0, h.bordje.y, 10, h.bordje.h, 0); s.kijkBordjes(); s.afronden(); zeker(eind && eind.winnaar === 1, 'bordje valt: de ander wint'); }
 
 // Herhaling: terug en precies hetzelfde
-{ const s = new Spel({ zaad: 14, modus: 'samen' }); s.begin(); s.beurt.hand = ['kabouter', 'vuurwerk', 'frikandel']; const e = s.actief();
-  s.speel('kabouter', { hoek: e.kijk > 0 ? 0.5 : Math.PI - 0.5, kracht: 0.8 }); const o = s.momentopname;
+{ const s = new Spel({ zaad: 14, modus: 'samen' }); s.begin(); s.beurt.hand = ['gasfles', 'vuurwerk', 'frikandel']; const e = s.actief();
+  s.speel('gasfles', { hoek: e.kijk > 0 ? 0.5 : Math.PI - 0.5, kracht: 0.8 }); const o = s.momentopname;
   let vrij = false; s.voorAfronden = () => !vrij ? (vrij = true, true) : false;
   loopTot(s, () => vrij); const na = JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp, e.dood])), mNa = s.m.slice();
   s.terugNaar(o); s.speel(o.k, o.arg); let klaar = false; s.voorAfronden = () => { klaar = true; return true; }; loopTot(s, () => klaar);

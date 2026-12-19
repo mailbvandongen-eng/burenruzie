@@ -21,21 +21,30 @@ export const GEZIN = {
 };
 export const VOLGORDE = ['vader', 'moeder', 'puber', 'opa'];
 
-// Kaarten. soort: gooi (katapultband), tik (vijand naast je), plek (tik een plek), kant (tik links of rechts), lijn (trek een lijn).
+// Kaarten. Gebaar voor alles: kies de kaart, wijs een punt aan, rechtermuisknop (of lang drukken) = aanvallen.
+// soort: gooi (figuur gooit zelf naar het punt), tik (vijand naast je), plek (iets neerzetten), kant (knokploeg komt van die kant),
+// lucht (walkietalkie: iets komt uit de lucht), rijder (rijdt die kant op en ontploft).
 export const KAARTEN = {
-  kabouter:   { naam: 'Tuinkabouter', soort: 'gooi', model: 'kabouter', v: 700, zwaarte: 1, wind: 0, straal: 40, schade: 42, duw: 500, lont: 3, stuiter: 0.45, pijn: true },
-  stoeptegel: { naam: 'Stoeptegel', soort: 'gooi', model: 'stoeptegel', v: 760, zwaarte: 1.25, wind: 0, straal: 16, schade: 30, voltreffer: 38, duw: 700, pijn: true },
-  frikandel:  { naam: 'Frikandel speciaal', soort: 'gooi', model: 'frikandel-speciaal', v: 820, zwaarte: 0.8, wind: 1.3, straal: 10, schade: 14, voltreffer: 20, duw: 220, glad: true, pijn: true },
-  vuurwerk:   { naam: 'Vuurwerk', soort: 'gooi', model: 'vuurwerk', v: 980, zwaarte: 0.45, wind: 1, straal: 30, schade: 30, duw: 380, vonken: 3, pijn: true },
+  vuurwerk:   { naam: 'Vuurpijl', soort: 'gooi', model: 'vuurwerk', v: 980, zwaarte: 0.45, wind: 1, straal: 30, schade: 30, duw: 380, vonken: 3, pijn: true },
+  frikandel:  { naam: 'Frikandel speciaal', soort: 'gooi', model: 'frikandel-speciaal', v: 820, zwaarte: 0.8, wind: 1.3, straal: 10, schade: 16, voltreffer: 22, duw: 220, glad: true, pijn: true },
+  gasfles:    { naam: 'Gasfles', soort: 'gooi', model: 'gasfles', v: 640, zwaarte: 1, wind: 0.2, straal: 56, schade: 52, duw: 620, lont: 2.5, stuiter: 0.3, vonken: 4, pijn: true },
   koekenpan:  { naam: 'Koekenpan', soort: 'tik', model: 'frying-pan', bereik: 40, schade: 28, duw: 560, pijn: true },
   verhuisdoos:{ naam: 'Verhuisdoos', soort: 'plek', model: 'cardboardBoxClosed', bereik: 170 },
   knokploeg:  { naam: 'Knokploeg', soort: 'kant', model: 'knokploeg', pijn: true },
-  vliegtuig:  { naam: 'Sproeivliegtuigje', soort: 'lijn', model: 'vliegtuig', pijn: true },
-  // geen kaart, wel een projectiel: brandende barbecueklodder
+  stofzuiger: { naam: 'Robotstofzuiger', soort: 'rijder', model: 'stofzuiger', straal: 40, schade: 44, duw: 520, pijn: true },
+  vliegtuig:  { naam: 'Sproeivliegtuigje', soort: 'lucht', model: 'vliegtuig', toestel: 'vliegtuig', pijn: true },
+  afvalheli:  { naam: 'Afvalhelikopter', soort: 'lucht', model: 'vuilnisbak', toestel: 'heli', lading: 'vuilnisbak', aantal: 3, pijn: true },
+  pakketdrone:{ naam: 'Pakketdrone', soort: 'lucht', model: 'drone', toestel: 'drone', lading: 'pakket', aantal: 4, pijn: true },
+  wasmachine: { naam: 'Wasmachine', soort: 'lucht', model: 'wasmachine', toestel: 'heli', lading: 'wasmachine', aantal: 1, pijn: true },
+  // geen kaarten, wel projectielen
   klodder:    { v: 0, zwaarte: 1, wind: 0.4, straal: 0, schade: 8, duw: 60, vuur: true },
+  vuilnisbak: { v: 0, zwaarte: 1, wind: 0.5, straal: 16, schade: 14, duw: 260, stank: true },
+  pakket:     { v: 0, zwaarte: 1, wind: 0.6, straal: 26, schade: 26, duw: 380 },
+  machine:    { v: 0, zwaarte: 1.4, wind: 0.15, straal: 34, schade: 50, voltreffer: 70, duw: 700 },
 };
 // Stapel van 20 per speler
-export const STAPEL = { kabouter: 4, stoeptegel: 4, frikandel: 3, koekenpan: 3, verhuisdoos: 2, vuurwerk: 2, knokploeg: 1, vliegtuig: 1 };
+export const STAPEL = { vuurwerk: 3, frikandel: 2, gasfles: 2, koekenpan: 2, verhuisdoos: 2, stofzuiger: 2, knokploeg: 1, vliegtuig: 2, afvalheli: 2, pakketdrone: 1, wasmachine: 1 };
+export const STINK = { r: 55, beurten: 3, pijn: 6 };
 export const WAPENS = KAARTEN; // de computer rekent met dezelfde lijst
 
 export class Spel {
@@ -43,7 +52,8 @@ export class Spel {
     this.luisteraars = {}; this.schoten = [];
     if (bewaard) {
       if (!bewaard.burenruzie) throw new Error('oud spel');
-      Object.assign(this, bewaard, { m: uitpakken(bewaard.m) }); this.luisteraars = {}; this.schoten = []; this.brokken = []; this.vliegers = []; this.rust = 0;
+      Object.assign(this, bewaard, { m: uitpakken(bewaard.m) }); this.luisteraars = {}; this.schoten = []; this.brokken = []; this.vliegers = []; this.rust = 0; this.wolken ||= [];
+      if (this.beurt.hand.some(k => !KAARTEN[k]?.soort)) this.beurt.hand = this.trek(this.beurt.team); // kaarten uit een oudere versie
       this.startBeurt(this.beurt.team, true); return;
     }
     this.burenruzie = 1;
@@ -55,8 +65,8 @@ export class Spel {
     this.teams = veld.huizen.map((h, i) => ({ nr: i, huis: h, ai: this.modus === 'computer' && i === 1, beurtIdx: 0, stapel: [], afleg: [], bordje: true }));
     for (const t of this.teams) for (const [k, n] of Object.entries(STAPEL)) for (let j = 0; j < n; j++) t.afleg.push(k);
     this.eenheden = []; this.volgId = 1;
-    this.teams.forEach((t, i) => VOLGORDE.forEach((s, j) => this.nieuweEenheid(i, s, veld.spawns[i][j], [GROND, GROND + HUIS.etage, GROND + 2 * HUIS.etage, GROND][j])));
-    this.vuren = []; this.gladde = []; this.brokken = []; this.vliegers = [];
+    this.teams.forEach((t, i) => VOLGORDE.forEach((s, j) => this.nieuweEenheid(i, s, veld.spawns[i][j][0], veld.spawns[i][j][1])));
+    this.vuren = []; this.gladde = []; this.wolken = []; this.brokken = []; this.vliegers = [];
     this.wind = 0; this.beurtNr = 0; this.winnaar = null; this.rust = 0; this.water = WATER;
     this.beurt = null; this.startBeurt(this.modus === 'computer' || Math.random() < 0.5 ? 0 : 1);
   }
@@ -85,7 +95,7 @@ export class Spel {
       hand.push(t.stapel.pop());
     }
     // altijd minstens één kaart die pijn doet
-    if (!hand.some(k => KAARTEN[k].pijn)) { const i = t.stapel.findIndex(k => KAARTEN[k].pijn); if (i >= 0) { t.afleg.push(hand.pop()); hand.push(t.stapel.splice(i, 1)[0]); } else hand[2] = 'stoeptegel'; }
+    if (!hand.some(k => KAARTEN[k].pijn)) { const i = t.stapel.findIndex(k => KAARTEN[k].pijn); if (i >= 0) { t.afleg.push(hand.pop()); hand.push(t.stapel.splice(i, 1)[0]); } else hand[2] = 'vuurwerk'; }
     return hand;
   }
 
@@ -118,6 +128,8 @@ export class Spel {
     }
     this.vuren = this.vuren.filter(v => v.beurten > 0).concat(nieuw.slice(0, 6));
     for (const g of this.gladde) g.beurten--; this.gladde = this.gladde.filter(g => g.beurten > 0);
+    for (const w of this.wolken) { for (const e of this.gezin()) if (Math.hypot(e.x - w.x, e.y + 12 - w.y) < w.r) { this.raak(e, STINK.pijn, w.team); this.zend('ziek', { eenheid: e }); } w.beurten--; }
+    this.wolken = this.wolken.filter(w => w.beurten > 0); this.zend('wolken', this.wolken);
     this.zend('vuren', this.vuren);
   }
 
@@ -152,13 +164,36 @@ export class Spel {
   opGlad(e) { return this.gladde.some(g => Math.abs(e.x - g.x) < g.r && Math.abs(e.y - g.y) < 14); }
 
   // ---------- een kaart spelen ----------
-  // arg: gooi {hoek, kracht} · tik {doel} · plek {x, y} · kant {kant: -1|1} · lijn {x1, y1, x2, y2}
+  // arg: {x, y} = het aangewezen punt (voor alle kaarten). Voor gooien mag ook {hoek, kracht} (de computer).
+  // Gooien: zoek een worp die zonder wind op het punt landt (de wind maakt het spannend). Geeft null als het te ver is.
+  mikOp(e, k, tx, ty) {
+    const w = KAARTEN[k], worp = GEZIN[e.soort]?.worp || 1, g = ZWAARTE * w.zwaarte, sx = e.x, sy = e.y + 18;
+    const wind = this.wind; this.wind = 0; const opties = [];
+    for (let h = -1.2; h <= 1.45; h += 0.025) {
+      const th = tx >= sx ? h : Math.PI - h, c = Math.cos(th), si = Math.sin(th), x0 = sx + c * 16, y0 = sy + si * 16, dx = tx - x0, dy = ty - y0;
+      const noemer = 2 * c * c * (dx * (si / c) - dy); if (noemer <= 0 || Math.abs(c) < 0.02) continue;
+      const v = Math.sqrt(g * dx * dx / noemer), kr = v / (w.v * worp); if (kr > 1 || kr < 0.06) continue;
+      opties.push({ hoek: th, kracht: kr, hoogte: h });
+    }
+    let beste = null;
+    for (const o of opties.sort((a, b) => a.hoogte - b.hoogte).filter((o, i, l) => i % 3 === 0 || i === l.length - 1)) {
+      const p = this.baan(sx, sy, o.hoek, o.kracht * worp, k, 4, e.id, null, true); const d = Math.hypot(p.x - tx, p.y - ty);
+      if (!beste || d < beste.d - 4) beste = { ...o, d, p };
+      if (d < 12) break;
+    }
+    this.wind = wind;
+    return beste && beste.d < 60 ? beste : null;
+  }
   kanSpelen(k, arg) {
     const e = this.actief(), kt = KAARTEN[k];
-    if (!this.inActie() || !e || !this.beurt.hand.includes(k)) return null;
-    if (kt.soort === 'tik') { const u = this.eenheden.find(x => x.id === arg.doel); if (!u || u.dood || u.team === e.team || Math.abs(u.x - e.x) > kt.bereik || Math.abs(u.y - e.y) > 26) return null; }
+    if (!this.inActie() || !e || !this.beurt.hand.includes(k) || !arg) return null;
+    if (kt.soort === 'gooi') { if (arg.hoek !== undefined) return arg; const m = this.mikOp(e, k, arg.x, arg.y); return m ? { hoek: m.hoek, kracht: m.kracht } : null; }
+    if (kt.soort === 'tik') { const u = arg.doel !== undefined ? this.eenheden.find(x => x.id === arg.doel) : this.gezin(1 - e.team).sort((a, b) => Math.hypot(a.x - arg.x, a.y + 13 - arg.y) - Math.hypot(b.x - arg.x, b.y + 13 - arg.y))[0]; if (!u || u.dood || u.team === e.team || Math.abs(u.x - e.x) > kt.bereik || Math.abs(u.y - e.y) > 26) return null; return { doel: u.id }; }
     if (kt.soort === 'plek') { if (Math.hypot(arg.x - e.x, arg.y - e.y) > kt.bereik) return null; const y = grondOnder(this.m, arg.x, arg.y + 20); if (y < this.water || this.levend().some(u => Math.abs(u.x - arg.x) < 24 && Math.abs(u.y - y) < 30)) return null; return { x: Math.round(arg.x), y }; }
-    return arg;
+    if (kt.soort === 'kant') return { kant: arg.kant ?? (arg.x < W / 2 ? -1 : 1) };
+    if (kt.soort === 'rijder') return { richting: Math.sign(arg.x - e.x) || e.kijk };
+    if (kt.soort === 'lucht') return { x: Math.round(Math.max(40, Math.min(W - 40, arg.x))), y: Math.round(arg.y) };
+    return null;
   }
   speel(k, arg0) {
     const arg = this.kanSpelen(k, arg0); if (!arg) return false;
@@ -178,10 +213,14 @@ export class Spel {
     } else if (kt.soort === 'kant') {
       const x0 = arg.kant < 0 ? 150 : W - 150;
       for (let i = 0; i < 3; i++) { const u = this.nieuweEenheid(-1, 'knokker', x0 - arg.kant * i * 18, GROND); u.tijd = KNOKTIJD; u.cd = 0.3 * i; u.kijk = -arg.kant; u.van = b.team; this.zend('nieuw', u); }
-    } else if (kt.soort === 'lijn') {
-      let { x1, y1, x2, y2 } = arg; y1 = Math.max(y1, GROND + 70); y2 = Math.max(y2, GROND + 70);
-      const l = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l, uy = (y2 - y1) / l;
-      this.vliegers.push({ x: x1 - ux * 260, y: y1 - uy * 260, ux, uy, v: 330, lengte: l, gevlogen: -260, gedropt: 0, team: b.team });
+    } else if (kt.soort === 'rijder') {
+      e.kijk = arg.richting; const u = this.nieuweEenheid(-2, 'stofzuiger', e.x + arg.richting * 14, e.y + 10); u.tijd = 7; u.kijk = arg.richting; u.van = b.team; u.hp = u.max = 20; this.zend('nieuw', u);
+    } else if (kt.soort === 'lucht') {
+      // de walkietalkie: het toestel komt van de kant van de speler binnen en vliegt over het doel
+      const van = e.x < arg.x ? -1 : 1, hoog = Math.max(arg.y + 150, GROND + 2 * HUIS.etage + HUIS.dak + 60);
+      const tv = { toestel: kt.toestel, kaart: k, team: b.team, doelX: arg.x, y: hoog, x: arg.x + van * 760, ux: -van, v: kt.toestel === 'drone' ? 260 : kt.toestel === 'heli' ? 300 : 340, wacht: 1.1, gedropt: 0, hang: 0 };
+      if (kt.toestel === 'vliegtuig') { tv.x = arg.x + van * 700; tv.vanX = arg.x + van * 150; tv.totX = arg.x - van * 150; }
+      this.vliegers.push(tv); this.zend('roep', { eenheid: e, kaart: k });
     }
     this.zend('gespeeld', { eenheid: e, kaart: k, arg });
     return true;
@@ -223,6 +262,7 @@ export class Spel {
       const dx = (cx - x) / (d || 1), dy = (cy - y) / (d || 1) + 0.6, n = Math.hypot(dx, dy) || 1, kr = w.duw * (dmg / w.schade);
       u.vliegt = true; u.vx += dx / n * kr; u.vy += Math.max(80, dy / n * kr); u.y += 1; u.glij = 0;
     }
+    if (w.stank) { this.wolken.push({ x: Math.round(x), y: Math.round(y) + 10, r: STINK.r, beurten: STINK.beurten, team: s?.team }); for (const e of this.gezin()) if (Math.hypot(e.x - x, e.y + 12 - y) < STINK.r) { this.raak(e, 4, s?.team); this.zend('ziek', { eenheid: e }); } this.zend('wolken', this.wolken); }
     if (w.glad) { const gy = grondOnder(this.m, x, y + 10); this.gladde.push({ x: Math.round(x), y: gy, r: 36, beurten: 3 }); this.zend('glad', { x, y: gy }); }
     if (w.vonken) for (let i = 0; i < w.vonken; i++) { const h = Math.PI * (0.2 + 0.6 * this.rnd()); this.schoten.push({ wapen: 'klodder', x, y: y + 4, vx: Math.cos(h) * 160, vy: Math.sin(h) * 260, t: 0, van: -1, team: s?.team, wacht: 0, stil: false }); }
     if (w.vuur) { const gy = grondOnder(this.m, x, y + 6); if (gy > this.water) { this.vuren.push({ x: Math.round(x), y: gy, r: 12, beurten: 2, team: s?.team }); this.zend('vuren', this.vuren); } }
@@ -274,7 +314,7 @@ export class Spel {
       const bd = t.huis.bordje, x0 = t.huis.spiegel ? t.huis.x0 + HUIS.b - HUIS.muur : t.huis.x0;
       let n = 0, tot = 0;
       for (let y = bd.y; y < bd.y + bd.h; y++) for (let x = x0; x < x0 + HUIS.muur; x++) { tot++; if (this.m[y * W + x]) n++; }
-      if (n < tot * 0.25) { t.bordje = false; this.zend('bordje', { team: t.nr }); }
+      if (n < tot * 0.2) { t.bordje = false; this.zend('bordje', { team: t.nr }); }
     }
   }
   kijkWinnaar() {
@@ -290,6 +330,7 @@ export class Spel {
     this.stapVliegers(dt);
     this.stapBrokken(dt);
     this.stapKnokkers(dt);
+    this.stapRijders(dt);
     this.stapEenheden(dt);
     const b = this.beurt; if (!b) return;
     if (this.rust > 0) this.rust -= dt;
@@ -298,7 +339,7 @@ export class Spel {
       const e = this.actief();
       if (b.tijd <= 0 || !e || e.dood) this.stopBeurt();
     } else if (b.fase === 'na') {
-      const stil = !this.schoten.length && !this.vliegers.length && !this.brokken.length && !this.levend(-1).length && this.eenheden.every(e => (!e.vliegt && !e.glij) || e.dood);
+      const stil = !this.schoten.length && !this.vliegers.length && !this.brokken.length && !this.levend(-1).length && !this.levend(-2).length && this.eenheden.every(e => (!e.vliegt && !e.glij) || e.dood);
       if (!b.klaar && stil && this.rust <= 0) {
         if (this.voorAfronden && this.voorAfronden()) return; // ruimte voor een herhaling
         b.klaar = true; this.rust = 0.9; this.afronden();
@@ -322,6 +363,7 @@ export class Spel {
       const u = w.stuiter ? null : lev.find(u => (u.id !== s.van || s.t > 0.25) && Math.abs(u.x - x) < 12 && Math.hypot(u.x - x, u.y + LIJF / 2 - y) < 12);
       if (u) return { soort: 'knal', x, y, eenheid: u };
       if (vast(this.m, x, y)) {
+        if (this.m[Math.round(y) * W + Math.round(x)] === M.GLAS) { if (echt) { const vak = graaf(this.m, x, y, 9, v => v === M.GLAS); if (vak.weg) { this.zend('veld', vak); this.zend('glas', { x, y }); } } continue; }
         if (!w.stuiter) return { soort: 'knal', x, y };
         let gx = 0, gy = 0;
         for (let a = 0; a < 8; a++) { const h = a * Math.PI / 4; if (!vast(this.m, x + Math.cos(h) * 4, y + Math.sin(h) * 4)) { gx += Math.cos(h); gy += Math.sin(h); } }
@@ -344,14 +386,34 @@ export class Spel {
     else if (r.soort === 'knal') this.ontplof(r.x, r.y, s.wapen, r.eenheid, s);
   }
 
-  // Het sproeivliegtuigje vliegt zijn lijn en laat onderweg barbecuevuur vallen
+  // Toestellen uit de lucht: vliegtuigje (vuur over een strook), helikopter en drone (hangen even boven het doel en laten lading vallen)
   stapVliegers(dt) {
     for (const v of [...this.vliegers]) {
-      const d = v.v * dt; v.x += v.ux * d; v.y += v.uy * d; v.gevlogen += d;
-      while (v.gevlogen > v.gedropt * 30 && v.gevlogen <= v.lengte && v.gedropt < 14) {
-        v.gedropt++; this.schoten.push({ wapen: 'klodder', x: v.x, y: v.y - 8, vx: v.ux * v.v * 0.5, vy: v.uy * v.v * 0.5 - 20, t: 0, van: -1, team: v.team, wacht: 0, stil: false });
+      if (v.wacht > 0) { v.wacht -= dt; continue; } // de walkietalkie kraakt nog
+      const kt = KAARTEN[v.kaart];
+      if (v.toestel === 'vliegtuig') {
+        v.x += v.ux * v.v * dt;
+        const binnen = (v.x - v.vanX) * v.ux >= 0 && (v.totX - v.x) * v.ux >= 0;
+        if (binnen && Math.abs(v.x - (v.laatst ?? -1e9)) >= 30) { v.laatst = v.x; this.schoten.push({ wapen: 'klodder', x: v.x, y: v.y - 8, vx: v.ux * v.v * 0.5, vy: -20, t: 0, van: -1, team: v.team, wacht: 0, stil: false }); }
+        if ((v.x - v.doelX) * v.ux > 900) this.vliegers.splice(this.vliegers.indexOf(v), 1);
+        continue;
       }
-      if (v.gevlogen > v.lengte + 400) this.vliegers.splice(this.vliegers.indexOf(v), 1);
+      const tot = v.doelX - v.x;
+      if (v.gedropt < kt.aantal) {
+        if (Math.abs(tot) > 4) { v.x += Math.sign(tot) * Math.min(Math.abs(tot), v.v * dt * Math.min(1, Math.abs(tot) / 120 + 0.25)); }
+        else { v.hang += dt; if (v.hang > 0.35 + v.gedropt * 0.22) { const spreid = kt.aantal > 1 ? (v.gedropt - (kt.aantal - 1) / 2) * 26 : 0; this.schoten.push({ wapen: kt.lading === 'wasmachine' ? 'machine' : kt.lading, x: v.x + spreid, y: v.y - 14, vx: spreid * 1.2, vy: -10, t: 0, van: -1, team: v.team, wacht: 0, stil: false }); v.gedropt++; this.zend('drop', { x: v.x, y: v.y, lading: kt.lading }); } }
+      } else { v.x += v.ux * -1 * v.v * dt * 1.4; v.y += 40 * dt; if (Math.abs(v.x - v.doelX) > 900) this.vliegers.splice(this.vliegers.indexOf(v), 1); }
+    }
+  }
+
+  // Robotstofzuiger: rijdt zijn kant op, ook trappen op, en ontploft na zijn tijd of tegen iemand aan
+  stapRijders(dt) {
+    for (const r of this.levend(-2)) {
+      r.tijd -= dt;
+      const raak = this.gezin().find(u => Math.abs(u.x - r.x) < 14 && Math.abs(u.y - r.y) < 20);
+      if (r.tijd <= 0 || raak || r.hp <= 0) { r.dood = true; r.weg = true; this.zend('weg', { eenheid: r }); this.ontplof(r.x, r.y + 6, 'stofzuiger', raak, { team: r.van }); continue; }
+      if (r.vliegt) continue;
+      if (!this.stapNaast(r, r.kijk, dt, 70)) { r.cd = (r.cd || 0) + dt; if (r.cd > 0.5) { r.kijk = -r.kijk; r.cd = 0; } }
     }
   }
 
@@ -428,13 +490,15 @@ export class Spel {
   }
 
   // Rekent een worp door zonder iets te veranderen (voor de computer en de richtlijn)
-  baan(x, y, hoek, kracht, k, maxT = 6, vanId = -1, stappen = null) {
+  baan(x, y, hoek, kracht, k, maxT = 6, vanId = -1, stappen = null, eersteRaak = false) {
     const w = KAARTEN[k];
     const s = { wapen: k, x: x + Math.cos(hoek) * 16, y: y + Math.sin(hoek) * 16, vx: Math.cos(hoek) * w.v * kracht, vy: Math.sin(hoek) * w.v * kracht, t: 0, van: vanId, wacht: 0, stil: false };
     const lev = this.levend();
     for (let t = 0; t < maxT; t += DT) {
+      const vx = s.vx, vy = s.vy;
       const r = this.beweeg(s, DT, lev, false);
       if (stappen) stappen.push(s.x, s.y);
+      if (eersteRaak && w.stuiter && !r && (s.stil || Math.sign(vy) !== Math.sign(s.vy) && Math.abs(vy - s.vy) > 30 || Math.sign(vx) !== Math.sign(s.vx) && Math.abs(vx - s.vx) > 30)) return { x: s.x, y: s.y, t };
       if (r) return { x: r.x ?? s.x, y: r.y ?? s.y, eenheid: r.eenheid, water: r.soort === 'plons' || r.soort === 'weg', t };
     }
     return { x: s.x, y: s.y, lucht: !w.lont, t: maxT };

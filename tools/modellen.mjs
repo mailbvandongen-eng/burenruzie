@@ -25,7 +25,7 @@ for (const [kit, namen] of Object.entries(LIJST)) for (const naam of namen) {
   await doc.transform(...(anims ? [resample({ tolerance: 1e-3 })] : []), dedup(), prune(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(UIT + naam + '.glb', doc);
 }
-for (const naam of ['kabouter', 'vliegtuig3', 'vuurwerk1', 'duif']) {
+for (const naam of ['vliegtuig3', 'vuurwerk1', 'duif', 'heli2', 'drone2', 'vuilnisbak1', 'gasfles', 'stofzuiger1', 'walkie1', 'wasmachine', 'vuilniszak']) {
   const doc = await io.read(B + 'pp/' + naam + '.glb');
   await doc.transform(dedup(), prune(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(UIT + naam.replace(/\d$/, '') + '.glb', doc);
