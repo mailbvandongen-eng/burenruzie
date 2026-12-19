@@ -2,7 +2,7 @@
 <canvas id="c" width="1024" height="1024"></canvas>
 <script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
 <script type="module">
-// App-icoon: de koekenpan (Kenney Food Kit, CC0) op een rustig grasgroene achtergrond
+// App-icoon: een handgranaat (CreativeTrio via Poly Pizza, CC0) op een rustig grasgroene achtergrond
 import * as THREE from '../lib/three.module.js';
 import { GLTFLoader } from '../lib/three-addons.js';
 import { MeshoptDecoder } from '../lib/meshopt_decoder.mjs';
@@ -13,8 +13,8 @@ sc.add(new THREE.HemisphereLight(0xeef6ff, 0x8a7a5a, 1.6));
 const zon = new THREE.DirectionalLight(0xfff1dc, 2.6); zon.position.set(-2, 5, 4); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); zon.shadow.radius = 8; zon.shadow.camera.left = zon.shadow.camera.bottom = -3; zon.shadow.camera.right = zon.shadow.camera.top = 3; sc.add(zon);
 const grond = new THREE.Mesh(new THREE.CircleGeometry(1.75, 64), new THREE.ShadowMaterial({ opacity: 0.22 })); grond.rotation.x = -Math.PI / 2; grond.receiveShadow = true; sc.add(grond);
 const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
-const g = await l.loadAsync('../assets/modellen/frying-pan.glb'); const m = g.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
-m.rotation.set(0.95, -0.55, 0.15); sc.add(m); { const b0 = new THREE.Box3().setFromObject(m), s0 = b0.getSize(new THREE.Vector3()); m.scale.setScalar(2.6 / Math.max(s0.x, s0.y)); }
+const g = await l.loadAsync('./icoonbron/granaat.glb'); const m = g.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+m.rotation.set(0.15, -0.6, -0.12); sc.add(m); { const b0 = new THREE.Box3().setFromObject(m), s0 = b0.getSize(new THREE.Vector3()); m.scale.setScalar(2.35 / Math.max(s0.x, s0.y)); }
 const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3());
 m.position.sub(c); m.position.y += 0.15; grond.position.y = box.min.y - c.y + 0.15 - 0.6;
 const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100); cam.position.set(0, 0.6, 6.2); cam.lookAt(0, 0.1, 0);

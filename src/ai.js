@@ -1,104 +1,93 @@
-// De computerspeler. Rekent kaarten vooruit met dezelfde natuurkunde als het spel en kiest de beste uit zijn hand.
-// Per beurt: kies kaart, plek en doel; loop daarheen; speel de kaart. Moeilijkheid 1 (slordig) – 3 (scherp).
-import { KAARTEN, LIJF, GEZIN } from './regels.js';
-import { grondOnder, vast, GROND, W, H, HUIS } from './wereld.js';
+// De computerspeler. Gebruikt precies dezelfde natuurkunde, wapens en informatie als de mens (wind is voor iedereen zichtbaar).
+// Hij rekent schoten vooruit, kiest de beste, en mikt daarna bewust onnauwkeurig naar zijn niveau:
+//   1 makkelijk: grote richtfouten, kiest vaak een minder goed wapen, denkt lang na.
+//   2 normaal: redelijk nauwkeurig, af en toe een fout.
+//   3 moeilijk: richt goed, gebruikt terrein (loopt naar een betere plek) en sterke wapens slim.
+import { WAPENS, LIJF } from './regels.js';
+import { grondOnder, vast, W, H } from './wereld.js';
 
-export const RUIS = { 1: { hoek: 0.1, kracht: 0.08 }, 2: { hoek: 0.035, kracht: 0.03 }, 3: { hoek: 0.012, kracht: 0.012 } };
+export const NIVEAU = {
+  1: { hoek: 0.34, kracht: 0.26, slordig: 0.4, denk: [2200, 3200], plekken: [0], sterk: 0.2 },
+  2: { hoek: 0.12, kracht: 0.1, slordig: 0.12, denk: [1300, 2000], plekken: [0, -60, 60], sterk: 0.6 },
+  3: { hoek: 0.03, kracht: 0.03, slordig: 0, denk: [900, 1400], plekken: [0, -60, 60, -130, 130], sterk: 1 },
+};
 
-function schadeBij(spel, team, x, y, straal, schade, direct, vanaf) {
-  let s = 0; const R = straal * 1.45 + 12;
+function waarde(spel, team, k, p, ik) {
+  const w = WAPENS[k]; if (!p || p.water || p.lucht) return -5;
+  let s = 0; const R = w.straal * 1.5 + 10;
   for (const u of spel.levend()) {
-    const ux = u === vanaf?.e ? vanaf.x : u.x, uy = u === vanaf?.e ? vanaf.y : u.y;
-    const d = Math.hypot(ux - x, uy + LIJF / 2 - y);
-    let dmg = u === direct ? schade * 1.25 : d < R ? schade * Math.pow(1 - d / R, 0.7) : 0;
+    const ux = u === ik.e ? ik.x : u.x, uy = u === ik.e ? ik.y : u.y, d = Math.hypot(ux - p.x, uy + LIJF / 2 - p.y);
+    let dmg = u === p.eenheid ? w.schade * 1.1 : d < R ? w.schade * Math.pow(1 - d / R, 0.65) : 0;
     if (dmg < 1) continue; dmg = Math.min(dmg, u.hp);
-    if (u.team === team) s -= dmg * 1.8 + (dmg >= u.hp ? 60 : 0);
-    else if (u.team >= 0) s += dmg + (dmg >= u.hp ? 40 : 0) + (uy < 100 ? dmg * 0.3 : 0);
+    if (u.team === team) s -= dmg * 2 + (dmg >= u.hp ? 60 : 0);
+    else s += dmg + (dmg >= u.hp ? 40 : 0) + (uy < spel.water + 60 ? dmg * 0.4 : 0);
   }
-  // het naambordje van de ander
-  for (const t of spel.teams) { if (t.nr === team || !t.bordje) continue; const b = t.huis.bordje; const d = Math.hypot(b.x - x, b.y + b.h / 2 - y); if (d < straal * 1.2) s += 20; }
   return s;
-}
-function waarde(spel, team, k, p, vanaf) {
-  const w = KAARTEN[k]; if (p.water || p.lucht) return -5;
-  return schadeBij(spel, team, p.x, p.y, w.straal, w.schade, p.eenheid, vanaf) + (w.glad ? 4 : 0) + (w.vonken ? 6 : 0);
-}
-
-export function besteSchot(spel, e, k, vanaf = { e, x: e.x, y: e.y }) {
-  const sx = vanaf.x, sy = vanaf.y + 18, worp = GEZIN[e.soort]?.worp || 1; let beste = null;
-  const ox = e.x, oy = e.y; e.x = vanaf.x; e.y = vanaf.y;
-  const doel = (h, kr) => {
-    const p = spel.baan(sx, sy, h, kr * worp, k, 5, e.id), v = waarde(spel, e.team, k, p, vanaf);
-    if (!beste || v > beste.v) beste = { v, hoek: h, kracht: kr, p };
-  };
-  for (let h = -0.4; h < Math.PI + 0.4; h += 0.09) for (let kr = 0.2; kr <= 1.001; kr += 0.09) doel(h, kr);
-  if (beste && beste.v > 0) { const b0 = { ...beste }; for (let dh = -0.05; dh <= 0.051; dh += 0.0125) for (let dk = -0.05; dk <= 0.051; dk += 0.0125) { const kr = b0.kracht + dk; if (kr > 0.1 && kr <= 1) doel(b0.hoek + dh, kr); } }
-  e.x = ox; e.y = oy;
-  return beste;
 }
 
 export class Computer {
   constructor(spel) { this.spel = spel; this.plan = null; }
+  get n() { return NIVEAU[this.spel.moeilijk] || NIVEAU[2]; }
 
+  // Zoek het beste schot vanaf een plek (zonder fouten); de fouten komen er pas bij het mikken bij
+  besteSchot(e, k, x, y) {
+    const s = this.spel, w = WAPENS[k], ik = { e, x, y }; let beste = null;
+    const ox = e.x, oy = e.y; e.x = x; e.y = y;
+    const probeer = (hoek, kracht, extra = {}) => {
+      let p;
+      if (w.soort === 'schot') p = this.lijn(e, hoek, w.bereik);
+      else p = s.baan(x, y + 16, hoek, kracht, k, 6, e.id, extra);
+      const v = waarde(s, e.team, k, p, ik) * (w.soort === 'schot' ? 1.6 : 1);
+      if (!beste || v > beste.v) beste = { v, hoek, kracht, k, ...extra };
+    };
+    if (w.soort === 'schot') for (let h = -1.4; h <= Math.PI + 1.4; h += 0.025) probeer(h, 1);
+    else if (w.soort === 'gooi') for (const lont of [2, 3, 4]) for (let h = -0.3; h < Math.PI + 0.3; h += 0.1) for (let kr = 0.25; kr <= 1.001; kr += 0.1) probeer(h, kr, { lont });
+    else if (w.doel) { const v = this.doelwit(e); if (v) for (let h = 0.6; h < Math.PI - 0.6; h += 0.3) probeer(h, 0.6, { doelX: v.x, doelY: v.y + 14 }); }
+    else for (let h = -0.3; h < Math.PI + 0.3; h += 0.07) for (let kr = 0.25; kr <= 1.001; kr += 0.075) probeer(h, kr);
+    if (beste && beste.v > 0 && w.soort !== 'schot' && !w.doel) { const b0 = { ...beste }; for (let dh = -0.06; dh <= 0.061; dh += 0.015) for (let dk = -0.05; dk <= 0.051; dk += 0.0125) { const kr = b0.kracht + dk; if (kr > 0.1 && kr <= 1) probeer(b0.hoek + dh, kr, b0.lont ? { lont: b0.lont } : {}); } }
+    e.x = ox; e.y = oy; return beste;
+  }
+  lijn(e, hoek, bereik) {
+    const s = this.spel, sx = e.x + Math.cos(hoek) * 14, sy = e.y + 16 + Math.sin(hoek) * 14;
+    for (let d = 0; d < bereik; d += 3) { const x = sx + Math.cos(hoek) * d, y = sy + Math.sin(hoek) * d; if (y < s.water) return { water: true }; const u = s.levend().find(u => u !== e && Math.abs(u.x - x) < 10 && y > u.y && y < u.y + LIJF); if (u) return { x, y, eenheid: u }; if (vast(s.m, x, y)) return { x, y }; }
+    return { lucht: true };
+  }
+  doelwit(e) { return this.spel.levend(1 - e.team).sort((a, b) => a.hp - b.hp || Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; }
+
+  // Aan het begin van de beurt: plek, wapen en schot kiezen
   bedenk() {
-    const s = this.spel, e = s.actief(), team = e.team, hand = s.beurt.hand; let beste = null;
-    const kandidaat = (z) => { if (z && (!beste || z.v > beste.v)) beste = z; };
-    const vijanden = s.gezin(1 - team), eigen = s.gezin(team);
-    const h = s.teams[team].huis, tuin = h.spiegel ? h.x0 - 1 : h.x0 + HUIS.b + 1, uit = h.spiegel ? -1 : 1;
-    const plekken = [...new Set([0, -80, 80, -160, 160].map(d => Math.round(e.x + d)).concat([tuin + uit * 40, tuin + uit * 130, tuin + uit * 230]))].filter(x => x > 20 && x < W - 20);
-    for (const k of new Set(hand)) {
-      const w = KAARTEN[k];
-      if (w.soort === 'gooi') for (const x of plekken) {
-        let y = e.y; if (x !== e.x) { y = this.aankomst(e, x); if (y === null) continue; }
-        const z = besteSchot(s, e, k, { e, x, y }); if (z) kandidaat({ ...z, kaart: k, x, v: z.v - Math.abs(x - e.x) * 0.03 });
-      }
-      if (w.soort === 'tik') for (const u of vijanden) {
-        const kant = Math.sign(e.x - u.x) || 1, x = u.x + kant * 22;
-        if (Math.abs(x - e.x) > 260 || this.aankomst(e, x) === null || Math.abs(this.aankomst(e, x) - u.y) > 20) continue;
-        kandidaat({ kaart: k, x, doel: u.id, v: Math.min(u.hp, w.schade) + (u.hp <= w.schade ? 40 : 0) + 6 - Math.abs(x - e.x) * 0.03 });
-      }
-      if (w.soort === 'plek') kandidaat({ kaart: k, x: e.x, plek: { x: e.x + e.kijk * 40, y: e.y + 10 }, v: 3 });
-      if (w.soort === 'kant') for (const kant of [-1, 1]) {
-        const x0 = kant < 0 ? 150 : W - 150; let v = 0;
-        for (const u of s.gezin()) { const d = Math.abs(u.x - x0); if (d < 420) v += (u.team === team ? -12 : 14) * (1 - d / 420); }
-        kandidaat({ kaart: k, x: e.x, kant, v: v + 8 });
-      }
-      if (w.soort === 'lucht') for (const u of vijanden) {
-        // lading valt van boven: waar komt hij neer (dak en vloeren vangen hem op)?
-        const x = u.x, iy = grondOnder(s.m, x, H - 1);
-        let v;
-        if (k === 'vliegtuig') { v = 0; for (const p of s.gezin()) if (Math.abs(p.x - x) < 150 && grondOnder(s.m, p.x, H - 1) - p.y < 30) v += p.team === team ? -18 : 18; }
-        else { const lading = KAARTEN[w.lading === 'wasmachine' ? 'machine' : w.lading]; v = schadeBij(s, team, x, iy, lading.straal, lading.schade, null) * (w.aantal > 1 ? 1.6 : 1) + (lading.stank ? 10 : 0); }
-        kandidaat({ kaart: k, x: e.x, doelPunt: { x, y: u.y + 10 }, v: v * 0.85 });
-      }
-      if (w.soort === 'rijder') for (const kant of [-1, 1]) {
-        const doel = vijanden.find(u => Math.sign(u.x - e.x) === kant && Math.abs(u.x - e.x) < 360 && Math.abs(u.y - e.y) < 30);
-        if (doel) kandidaat({ kaart: k, x: e.x, doelPunt: { x: e.x + kant * 100, y: e.y }, v: 26 });
+    const s = this.spel, e = s.actief(), n = this.n; let beste = null;
+    const kan = (k) => s.heeft(k);
+    const wapens = ['bazooka', 'granaat', 'shotgun'];
+    if (Math.random() < n.sterk) for (const k of ['homing', 'luchtaanval', 'dynamiet']) if (kan(k)) wapens.push(k);
+    for (const dx of n.plekken) {
+      const x = Math.round(e.x + dx); if (x < 20 || x > W - 20) continue;
+      const y = dx ? this.aankomst(e, x) : e.y; if (y === null) continue;
+      for (const k of wapens) {
+        const w = WAPENS[k]; let z = null;
+        if (w.soort === 'doel') { // luchtaanval: wie staat open en bloot?
+          const v = s.levend(1 - e.team).map(u => ({ u, open: grondOnder(s.m, u.x, H - 1) - u.y < 6 })).filter(a => a.open).sort((a, b) => a.u.hp - b.u.hp)[0];
+          if (v) z = { v: 45, k, doel: { x: v.u.x, y: v.u.y } };
+        } else if (w.soort === 'leg') { // dynamiet alleen als er een vijand pal naast staat
+          const v = s.levend(1 - e.team).find(u => Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 20);
+          if (v && !s.levend(e.team).some(u => u !== e && Math.abs(u.x - x) < 90)) z = { v: 55, k };
+        } else z = this.besteSchot(e, k, x, y);
+        if (z) { z.v -= Math.abs(dx) * 0.04 + (w.aantal ? 6 : 0); if (!beste || z.v > beste.v) beste = { ...z, x }; }
       }
     }
-    // niets goeds: een stuk naar de vijand lopen en met de eerste pijnkaart gooien
-    if (!beste || beste.v < 6) {
-      const v = vijanden.sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
-      const k = hand.find(k => KAARTEN[k].soort === 'gooi') || hand[0];
-      if (v) beste = { kaart: k, x: e.x + Math.sign(v.x - e.x) * Math.min(260, Math.max(0, Math.abs(v.x - e.x) - 120)), v: 0, ver: true };
-    }
-    // makkelijk speelt chaotischer: soms gewoon een andere kaart
-    if (s.moeilijk === 1 && Math.random() < 0.25) { const k = hand[Math.floor(Math.random() * hand.length)]; if (KAARTEN[k].soort === 'gooi') beste = { kaart: k, x: e.x, v: 0, ver: true }; }
+    if (!beste || beste.v < 4) beste = { k: 'bazooka', x: e.x, hoek: e.kijk > 0 ? 0.7 : Math.PI - 0.7, kracht: 0.7, v: 0 };
+    // makkelijk: soms gewoon een minder goed wapen
+    if (Math.random() < n.slordig) { const k = ['bazooka', 'granaat', 'shotgun'][Math.floor(Math.random() * 3)]; const z = this.besteSchot(e, k, e.x, e.y); if (z) beste = { ...z, x: e.x }; }
     this.plan = { ...beste, gesprongen: 0, vastTijd: 0, vorigeX: e.x };
     return this.plan;
   }
-  // Kan hij er lopend (met hooguit twee sprongen) komen? Geeft de hoogte waar hij uitkomt, of null.
   aankomst(e, doelX) {
     const m = this.spel.m, r = Math.sign(doelX - e.x); let y = e.y, sprongen = 0;
     for (let x = e.x; Math.abs(x - doelX) > 2; x += r * 2) {
-      let ny = grondOnder(m, x, y + 8);
-      if (ny < 0) return null;
-      if (vast(m, x, y + 8) || vast(m, x, y + 20)) { // iets hoogs in de weg: springen (tot ~60 hoog)
-        ny = grondOnder(m, x, y + 62); if (ny - y > 60 || ++sprongen > 2) return null;
-        for (let k = 4; k < LIJF; k += 4) if (vast(m, x, ny + k)) return null;
-      } else if (y - ny > 70) return null; // te diep naar beneden
-      if (vast(m, x, ny + LIJF - 2)) return null;
-      y = ny;
+      let ny = grondOnder(m, x, y + 8); if (ny < 0) return null;
+      if (vast(m, x, y + 8) || vast(m, x, y + 20)) { ny = grondOnder(m, x, y + 50); if (ny - y > 48 || ++sprongen > 1) return null; }
+      else if (y - ny > 60) return null;
+      if (vast(m, x, ny + LIJF - 2) || ny < this.spel.water + 10) return null; y = ny;
     }
     return y;
   }
@@ -107,17 +96,15 @@ export class Computer {
     if (Math.abs(p.x - e.x) < 3) return 0;
     if (!e.vliegt && Math.abs(e.x - p.vorigeX) < 0.05) p.vastTijd += dt; else p.vastTijd = 0;
     p.vorigeX = e.x;
-    if (p.vastTijd > 0.2) { if (p.gesprongen < 3) { s.spring(); p.gesprongen++; p.vastTijd = 0; } else { p.x = e.x; return 0; } }
+    if (p.vastTijd > 0.25) { if (p.gesprongen < 1) { s.spring(); p.gesprongen++; p.vastTijd = 0; } else { p.x = e.x; return 0; } }
     return Math.sign(p.x - e.x);
   }
-  // Na het lopen: de echte zet
-  zet() {
-    const s = this.spel, e = s.actief(), p = this.plan, k = p.kaart, w = KAARTEN[k], r = RUIS[s.moeilijk] || RUIS[2], g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    if (w.soort === 'gooi') { let z = besteSchot(s, e, k); if (!z || z.v <= 0) { const v = s.gezin(1 - e.team)[0]; z = { hoek: v && v.x < e.x ? Math.PI - 0.8 : 0.8, kracht: 0.75 }; } return { hoek: (z?.hoek ?? (e.kijk > 0 ? 0.8 : Math.PI - 0.8)) + g() * r.hoek, kracht: Math.min(1, Math.max(0.12, (z?.kracht ?? 0.6) + g() * r.kracht)) }; }
-    if (w.soort === 'tik') { const u = s.gezin(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return { doel: u?.id }; }
-    if (w.soort === 'plek') return { x: e.x + e.kijk * 40, y: e.y + 10 };
-    if (w.soort === 'kant' && p.kant === undefined) return { kant: e.x < W / 2 ? 1 : -1 };
-    if (w.soort === 'kant') return { kant: p.kant };
-    if (w.soort === 'lucht' || w.soort === 'rijder') { if (p.doelPunt) return p.doelPunt; const v = s.gezin(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return v ? { x: v.x, y: v.y + 10 } : { x: e.x + e.kijk * 100, y: e.y }; }
+  // Het echte schot: opnieuw rekenen vanaf de plek waar hij staat, en dan menselijke fouten erbij
+  mik() {
+    const s = this.spel, e = s.actief(), p = this.plan, w = WAPENS[p.k], n = this.n, g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    if (w.soort === 'doel') return { k: p.k, doel: p.doel ? { x: p.doel.x + g() * n.hoek * 400, y: p.doel.y } : null };
+    if (w.soort === 'leg' || w.soort === 'voertuig') return { k: p.k };
+    const z = this.besteSchot(e, p.k, e.x, e.y) || p;
+    return { k: p.k, hoek: z.hoek + g() * n.hoek, kracht: Math.min(1, Math.max(0.1, z.kracht + g() * n.kracht)), lont: z.lont, doel: z.doelX !== undefined ? { x: z.doelX + g() * n.hoek * 300, y: z.doelY } : null };
   }
 }

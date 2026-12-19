@@ -12,25 +12,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=4.1.0-57284748">
+<link rel="stylesheet" href="src/stijl.css?v=5.0.0-a465a725">
 </head>
 <body>
 <div id="spel"></div>
 
-<!-- Bovenbalk -->
+<!-- Bovenbalk: teams, klok en wind -->
 <div id="boven" class="verborgen">
   <button id="menuKnop" class="rond" aria-label="Menu"></button>
-  <div class="team" id="team0"><span class="stip"></span><span class="leven"><i class="hp"></i></span></div>
-  <div id="klok"><b>60</b><div id="wind"><i></i></div></div>
-  <div class="team" id="team1"><span class="leven"><i class="hp"></i></span><span class="stip"></span></div>
+  <div class="team" id="team0"><span class="teamNaam">Blauw</span><span class="leven"><i class="hp"></i></span></div>
+  <div id="klok"><b>45</b><div id="wind"><i></i></div></div>
+  <div class="team" id="team1"><span class="leven"><i class="hp"></i></span><span class="teamNaam">Rood</span></div>
 </div>
 
-<!-- Hint zonder tekst: muis met rechterknop of vinger die vasthoudt -->
-<div id="hint" class="verborgen"></div>
-<!-- Hand met kaarten onderin -->
-<div id="hand" class="verborgen"></div>
-<!-- Knokploeg: kies een kant -->
+<!-- Onder: lopen en springen (links), wapen en vuur (rechts) -->
+<div id="loopKnoppen" class="verborgen">
+  <button class="rond groot" id="kLinks" aria-label="Naar links"></button>
+  <button class="rond" id="kSpring" aria-label="Springen"></button>
+  <button class="rond groot" id="kRechts" aria-label="Naar rechts"></button>
+</div>
+<div id="vuurKnoppen" class="verborgen">
+  <button id="kWapen" aria-label="Wapen kiezen"><img alt=""><span class="lont"></span><span class="aantal"></span></button>
+  <button id="kVuur" aria-label="Vuur"><span class="laad"></span></button>
+</div>
 
+<!-- Wapenmenu -->
+<div id="wapenPaneel" class="blad verborgen"><div id="wapenLijst"></div><div id="lontRij"></div></div>
 
 <!-- Doorgeven bij samen spelen -->
 <div id="doorgeven" class="scherm verborgen"><div class="beurtStip"></div><div class="tik"></div></div>
@@ -88,8 +95,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=4.1.0-57284748","./src/beeld.js":"./src/beeld.js?v=4.1.0-57284748","./src/geluid.js":"./src/geluid.js?v=4.1.0-57284748","./src/iconen.js":"./src/iconen.js?v=4.1.0-57284748","./src/main.js":"./src/main.js?v=4.1.0-57284748","./src/regels.js":"./src/regels.js?v=4.1.0-57284748","./src/versies.js":"./src/versies.js?v=4.1.0-57284748","./src/wereld.js":"./src/wereld.js?v=4.1.0-57284748","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=4.1.0-57284748","./lib/three-addons.js":"./lib/three-addons.js?v=4.1.0-57284748","./lib/three.module.js":"./lib/three.module.js?v=4.1.0-57284748"}}</script>
-<script type="module" src="./src/main.js?v=4.1.0-57284748"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=5.0.0-a465a725","./src/beeld.js":"./src/beeld.js?v=5.0.0-a465a725","./src/geluid.js":"./src/geluid.js?v=5.0.0-a465a725","./src/iconen.js":"./src/iconen.js?v=5.0.0-a465a725","./src/main.js":"./src/main.js?v=5.0.0-a465a725","./src/regels.js":"./src/regels.js?v=5.0.0-a465a725","./src/versies.js":"./src/versies.js?v=5.0.0-a465a725","./src/wereld.js":"./src/wereld.js?v=5.0.0-a465a725","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=5.0.0-a465a725","./lib/three-addons.js":"./lib/three-addons.js?v=5.0.0-a465a725","./lib/three.module.js":"./lib/three.module.js?v=5.0.0-a465a725"}}</script>
+<script type="module" src="./src/main.js?v=5.0.0-a465a725"></script>
 <!-- /versie -->
 </body>
 </html>

@@ -9,4 +9,7 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [ ] **Fase 4:** gevoel: hit-stop, rondvliegend meubilair, tuimelen, reacties, eindscherm met instortend huis; instorten sneller (piek nu ~20 ms).
 - [ ] **Fase 5:** potje = zaad + lijst zetten, byte-voor-byte opnieuw af te spelen; basis voor online via een Cloudflare Worker.
 
+- [x] **5.0.0 (20-12):** op opdracht van Bob herontwikkeld naar een 2D-spel om de beurt (eiland, teams van 4, artilleriebesturing, 8 wapens, helikopter en luchtaanval, computer op 3 niveaus). Fasen 2–5 hierboven horen bij het oude huizenontwerp en liggen stil.
+- [ ] **Volgende (na Bobs oordeel op de iPhone):** online tegen vrienden; meer eilanden/thema's; extra wapens.
+
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.

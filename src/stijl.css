@@ -75,6 +75,8 @@ button { font: inherit; color: inherit; }
 
 /* Hand */
 #hand { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--veilig-o)); display: flex; gap: 10px; z-index: 5; align-items: flex-end; }
+body.aanraak #hand { bottom: calc(118px + var(--veilig-o)); left: auto; right: calc(10px + var(--veilig-r)); transform: none; }
+body.aanraak .kaart { width: 64px; height: 84px; }
 .kaart { position: relative; width: 84px; height: 112px; border-radius: 12px; border: 3px solid #fff; background: linear-gradient(160deg, #fffaf0, #f0e2c4); box-shadow: 0 6px 16px rgba(0,0,0,0.35); padding: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s; }
 .kaart img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3)); }
 .kaart.aan { transform: translateY(-16px) scale(1.06); border-color: var(--goud); box-shadow: 0 0 0 4px var(--goud), 0 10px 20px rgba(0,0,0,0.4); }
@@ -86,6 +88,16 @@ button { font: inherit; color: inherit; }
 #kantL::after { border-left-color: transparent; border-right-color: #2b2118; margin-left: -33px; }
 @keyframes wenk2 { to { box-shadow: 0 0 0 6px var(--goud), 0 6px 20px rgba(0,0,0,0.35); } }
 
+/* Knoppen zoals in Worms */
+#loopKnoppen { position: fixed; left: calc(12px + var(--veilig-l)); bottom: calc(14px + var(--veilig-o)); display: flex; align-items: flex-end; gap: 10px; z-index: 5; }
+#loopKnoppen .rond { touch-action: none; }
+#loopKnoppen svg { width: 55%; height: 55%; fill: #fff; pointer-events: none; }
+#kSpring { margin-bottom: 30px; }
+#kVuur { position: fixed; right: calc(14px + var(--veilig-r)); bottom: calc(14px + var(--veilig-o)); width: 92px; height: 92px; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(circle at 35% 30%, #e0645a, #a8261d); z-index: 6; touch-action: none; box-shadow: 0 6px 18px rgba(0,0,0,0.35); overflow: hidden; padding: 0; }
+#kVuur svg { position: relative; width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 3; pointer-events: none; }
+#kVuur .laad { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(255, 210, 74, 0.85); pointer-events: none; }
+#kVuur.klaar { animation: wenk2 0.8s infinite alternate; }
+#kVuur:disabled { opacity: 0.4; }
 /* Hint */
 #hint { position: fixed; left: calc(14px + var(--veilig-l)); bottom: calc(16px + var(--veilig-o)); width: 58px; height: 58px; border-radius: 16px; background: var(--balk); z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 #hint svg { width: 40px; height: 40px; }
@@ -142,8 +154,8 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 
 /* Liggend op een telefoon: alles iets compacter */
 @media (orientation: landscape) and (max-height: 600px) {
-  #hand { left: auto; right: calc(10px + var(--veilig-r)); top: 50%; bottom: auto; transform: translateY(-46%); flex-direction: column; }
-  .kaart.aan { transform: translateX(-16px) scale(1.06); }
+  body.aanraak #hand { right: calc(118px + var(--veilig-r)); bottom: calc(12px + var(--veilig-o)); }
+  body.aanraak .kaart { width: 58px; height: 76px; }
 }
 @media (max-height: 460px) {
   .keuzeWapen img { width: 40px; height: 40px; } .keuzeWapen { padding: 4px 2px; font-size: 12px; } .keuzeKop { font-size: 18px; } #keuzeWapens { gap: 6px; }
@@ -151,3 +163,41 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
   .wapenKnop { width: 58px; height: 58px; } .keuzeWapen img { width: 48px; height: 48px; }
   h1 { font-size: 34px; } .beginKaart { padding: 14px; gap: 8px; } .knop { min-height: 44px; }
 }
+
+/* ---------- 5.0: Worms-achtige bediening ---------- */
+#spel { background: linear-gradient(180deg, #6fb7f0 0%, #a9d8f7 55%, #d8eefc 100%); }
+.teamNaam { font-weight: 800; font-size: 15px; }
+#team0 .teamNaam { color: #9cc6ff; } #team1 .teamNaam { color: #ffaaa2; }
+#loopKnoppen { position: fixed; left: calc(12px + var(--veilig-l)); bottom: calc(14px + var(--veilig-o)); display: flex; align-items: flex-end; gap: 10px; z-index: 5; }
+#loopKnoppen .rond { touch-action: none; }
+#loopKnoppen svg { width: 55%; height: 55%; fill: #fff; pointer-events: none; }
+#kSpring { margin-bottom: 30px; }
+#vuurKnoppen { position: fixed; right: calc(14px + var(--veilig-r)); bottom: calc(14px + var(--veilig-o)); display: flex; align-items: flex-end; gap: 12px; z-index: 6; }
+#kWapen { position: relative; width: 64px; height: 64px; border-radius: 18px; border: 3px solid #fff; background: rgba(255, 250, 240, 0.92); padding: 6px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+#kWapen img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+#kWapen .lont, #kWapen .aantal { position: absolute; top: -8px; min-width: 22px; height: 22px; border-radius: 11px; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0 5px; pointer-events: none; }
+#kWapen .lont { left: -8px; background: #2b2118; color: #fff; } #kWapen .aantal { right: -8px; background: var(--goud); color: #2b2118; }
+#kWapen .lont:empty, #kWapen .aantal:empty { display: none; }
+#kVuur { position: relative; width: 92px; height: 92px; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(circle at 35% 30%, #e0645a, #a8261d); touch-action: none; box-shadow: 0 6px 18px rgba(0,0,0,0.35); overflow: hidden; padding: 0; display: flex; align-items: center; justify-content: center; }
+#kVuur svg { position: relative; width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 3; pointer-events: none; }
+#kVuur .laad { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(255, 210, 74, 0.9); pointer-events: none; }
+#wapenPaneel { position: fixed; z-index: 8; right: calc(10px + var(--veilig-r)); left: auto; top: auto; bottom: calc(118px + var(--veilig-o)); width: min(440px, calc(100vw - 20px)); max-height: calc(100vh - 190px); overflow-y: auto; }
+#wapenLijst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wapen { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 6px; border-radius: 14px; border: 3px solid var(--rand); background: var(--knop); color: var(--tekst); font-weight: 700; font-size: 12px; cursor: pointer; min-height: 84px; }
+.wapen img { width: 52px; height: 40px; object-fit: contain; }
+.wapen.aan { border-color: var(--goud); box-shadow: 0 0 0 3px rgba(242, 182, 50, 0.4); }
+.wapen:disabled { opacity: 0.35; }
+.wapen .aantal { position: absolute; right: 4px; top: 4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--goud); color: #2b2118; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+#lontRij { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+#lontRij:empty { display: none; }
+.lontKnop { width: 48px; height: 48px; border-radius: 12px; border: 3px solid var(--rand); background: var(--knop); color: var(--tekst); font-weight: 800; font-size: 18px; }
+.lontKnop.aan { border-color: var(--goud); background: var(--goud); color: #2b2118; }
+@media (max-height: 460px) { #kVuur { width: 78px; height: 78px; } #kWapen { width: 56px; height: 56px; } #wapenPaneel { bottom: calc(96px + var(--veilig-o)); } .wapen { min-height: 70px; } .wapen img { height: 30px; } }
+#wapenPaneel { background: var(--kaart); border-radius: 20px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); border: 3px solid var(--knopRand); }
+#lontRij:empty { display: none; }
+#lontRij { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.lontKnop { min-width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--knopRand); background: var(--knop); color: var(--tekst); font: 800 18px system-ui; }
+.lontKnop.aan, .wapen.aan { background: var(--goud); border-color: #b5800e; }
+.wapen:disabled { opacity: 0.35; }
+.wapen .aantal { position: absolute; top: 4px; right: 6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--goud); font-size: 12px; line-height: 20px; }
+@media (max-height: 460px) { #wapenPaneel { bottom: calc(8px + var(--veilig-o)); right: calc(118px + var(--veilig-r)); width: min(420px, calc(100vw - 260px)); max-height: calc(100vh - 70px); } }

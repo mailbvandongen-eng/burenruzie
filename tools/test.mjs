@@ -1,133 +1,111 @@
 // Tests voor Burenruzie (zonder browser): node tools/test.mjs
-import { Spel, KAARTEN, DT, BEURT_TIJD, HAND, STAPEL, GEZIN } from '../src/regels.js';
-import { W, H, WATER, GROND, M, HUIS, maakVeld, vast, graaf, inpakken, uitpakken, losseBrokken, vulRechthoek } from '../src/wereld.js';
-import { Computer, RUIS } from '../src/ai.js';
+import { Spel, WAPENS, DT, BEURT_TIJD, TERUG_TIJD, LIJF, ARSENAAL } from '../src/regels.js';
+import { W, H, WATER, M, maakVeld, vast, graaf, inpakken, uitpakken, oppervlak, vulRechthoek } from '../src/wereld.js';
+import { Computer } from '../src/ai.js';
 let fout = 0, ok = 0;
 const zeker = (v, wat) => { if (v) ok++; else { fout++; console.log('FOUT:', wat); } };
-const loopTot = (s, f, max = 120 * 30) => { for (let i = 0; i < max && !f(); i++) s.stap(); return f(); };
+const loopTot = (s, f, max = 120 * 40) => { for (let i = 0; i < max && !f(); i++) s.stap(); return f(); };
+// een proefveld: vlak, met de actieve figuur links en een vijand rechts
+function proef(zaad = 1, wapen = 'bazooka') {
+  const s = new Spel({ zaad, modus: 'samen' });
+  s.m.fill(0); vulRechthoek(s.m, 0, 0, W, 200, M.AARDE); s.objecten = [];
+  s.eenheden.forEach((e, i) => { e.x = 300 + i * 160; e.y = 200; e.vliegt = false; });
+  s.beurt.eenheid = s.levend(s.beurt.team)[0].id; const e = s.actief(); e.x = 400; e.y = 200; e.kijk = 1;
+  const v = s.levend(1 - e.team)[0]; v.x = 700; v.y = 200;
+  for (const u of s.levend()) if (u !== e && u !== v) u.x = 1700 + u.id * 30;
+  s.begin(); s.kiesWapen(wapen); return { s, e, v };
+}
 
 // Veld
-for (const zaad of [1, 2, 42]) {
-  const v = maakVeld(zaad);
-  zeker(v.huizen.length === 2 && v.schuurtjes.length === 2 && v.schutting, 'twee huizen, schuurtjes, schutting');
-  zeker(v.m[(GROND + 42) * W + v.huizen[0].x0] === M.BAKSTEEN, 'voorgevel van baksteen');
-  zeker(v.m[30 * W + 40] === 0, 'sloot aan de rand');
-  zeker(losseBrokken(v.m, 0, GROND - 14, W - 1, 400).length === 0, 'bij de start stort niets in');
+for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 5) < WATER, 'rand is zee'); zeker(v.plekken.length >= 15, 'genoeg plekken'); }
+{ const v = maakVeld(9); zeker(uitpakken(inpakken(v.m)).every((x, i) => x === v.m[i]), 'inpakken gelijk'); }
+
+// Start
+{ const s = new Spel({ zaad: 5 }); zeker(s.eenheden.length === 8 && s.objecten.length >= 5, '8 figuren, mijnen en vaten'); zeker(s.beurt.fase === 'wacht', 'beurt wacht op begin');
+  for (let i = 0; i < 240; i++) s.stap(); zeker(s.eenheden.every(e => !e.vliegt && !e.dood), 'iedereen staat stil'); }
+
+// Lopen: alleen als gevraagd, kijkrichting = looprichting
+{ const { s, e } = proef(); const x0 = e.x; for (let i = 0; i < 120; i++) s.stap(); zeker(e.x === x0, 'geen beweging zonder vragen');
+  for (let i = 0; i < 60; i++) { s.loop(-1, DT); s.stap(); } zeker(e.x < x0 && e.kijk === -1, 'links lopen: kijkt links');
+  for (let i = 0; i < 60; i++) { s.loop(1, DT); s.stap(); } zeker(e.kijk === 1, 'rechts lopen: kijkt rechts'); }
+
+// Bazooka: parabool, wind, krater, schade, weggeblazen
+{ const { s, e, v } = proef(); s.wind = 0; let knal = null; s.op('ontploffing', d => knal = d);
+  const hp = v.hp; zeker(s.vuur({ hoek: 0.35, kracht: 0.95 }), 'bazooka vuurt'); zeker(!s.vuur({ hoek: 0.35, kracht: 0.9 }), 'niet twee keer');
+  loopTot(s, () => knal); zeker(knal && knal.wapen === 'bazooka', 'bazooka ontploft'); zeker(!vast(s.m, knal.x, knal.y - 5) || knal.y > 199, 'krater');
+  const a = new Spel({ zaad: 2, modus: 'samen' }); a.wind = 1; const p1 = a.baan(500, 700, 0.8, 0.8, 'bazooka'); a.wind = -1; const p2 = a.baan(500, 700, 0.8, 0.8, 'bazooka'); zeker(p1.x - p2.x > 50, 'wind telt'); }
+// Granaat: lont instelbaar, stuitert
+{ const { s, e } = proef(3, 'granaat'); s.zetLont(2); let knal = null, t0 = 0; s.op('ontploffing', d => knal = d);
+  s.vuur({ hoek: 0.7, kracht: 0.5 }); const g = s.schoten[0]; zeker(g.lont === 2, 'lont 2 s'); loopTot(s, () => knal); zeker(knal && g.t >= 2 - 0.02, 'granaat pas na de lont'); void t0; void e; }
+// Shotgun: twee schoten per beurt, recht
+{ const { s, e, v } = proef(4, 'shotgun'); const hp = v.hp; v.y = 200; zeker(s.vuur({ hoek: 0, kracht: 1 }) && s.beurt.fase === 'actie', 'shotgun: eerste schot, nog in de beurt');
+  zeker(v.hp < hp, 'shotgun raakt recht vooruit'); loopTot(s, () => !v.vliegt, 400); zeker(s.vuur({ hoek: 0, kracht: 1 }) && s.beurt.fase === 'terug', 'tweede schot, dan weglopen'); }
+// Dynamiet: ligt bij je voeten, weglopen in de terugtijd
+{ const { s, e } = proef(5, 'dynamiet'); const x0 = e.x; let knal = null; s.op('ontploffing', d => knal = d);
+  zeker(s.vuur(), 'dynamiet gelegd'); zeker(s.beurt.fase === 'terug', 'terugtijd na het leggen');
+  for (let i = 0; i < 120 * TERUG_TIJD - 2; i++) { s.loop(-1, DT); s.stap(); } zeker(e.x < x0 - 100, 'weglopen kan'); for (let i = 0; i < 10; i++) s.stap();
+  zeker(!s.loop(-1, DT) || s.beurt.fase !== 'terug', 'daarna niet meer lopen'); loopTot(s, () => knal); zeker(knal && knal.straal >= 70, 'grote knal'); }
+// Mijn: gaat af als iemand te dichtbij komt
+{ const { s, e, v } = proef(6, 'mijn'); s.vuur(); e.x = 200; loopTot(s, () => s.objecten.some(o => o.gewapend), 600); const m = s.objecten.find(o => o.soort === 'mijn');
+  zeker(m && m.gewapend, 'mijn op scherp'); let piep = 0, knal = null; s.op('piep', () => piep++); s.op('ontploffing', d => knal = d);
+  v.x = m.x + 10; v.y = m.y; v.vliegt = false; loopTot(s, () => knal, 600); zeker(piep === 1 && knal, 'mijn piept en ontploft'); }
+// Vat: ontploft als het geraakt wordt
+{ const { s, e } = proef(7); const o = s.nieuwObject('vat', 560); let n = 0; s.op('ontploffing', d => { if (d.wapen === 'vat') n++; }); s.wind = 0;
+  s.ontplof(565, 205, 'bazooka', null, { team: 0 }); zeker(n === 1 && o.weg, 'vat ontploft mee'); }
+// Zoekraket: draait naar het doel
+{ const { s, e, v } = proef(8, 'homing'); s.wind = 0; zeker(!s.vuur({ hoek: 1.2, kracht: 0.6 }), 'zoekraket eerst een doel'); s.zetDoel(v.x, v.y + 14);
+  let knal = null; s.op('ontploffing', d => knal = d); s.vuur({ hoek: 1.4, kracht: 0.6 }); loopTot(s, () => knal); zeker(knal && Math.abs(knal.x - v.x) < 40, `zoekraket komt bij het doel (${knal && Math.round(knal.x - v.x)})`); }
+// Luchtaanval: vliegtuig vliegt met de neus vooruit
+{ const { s, e, v } = proef(9, 'luchtaanval'); e.kijk = 1; let bommen = 0; s.op('bomLos', () => bommen++);
+  zeker(s.vuur({ x: v.x, y: v.y }), 'luchtaanval opgeroepen'); const vl = s.vliegers[0]; zeker(vl.richting === 1, 'vliegt in de kijkrichting');
+  let vorig = vl.x, goed = true; for (let i = 0; i < 120 * 6 && s.vliegers.length; i++) { s.stap(); if (s.vliegers[0]) { if ((s.vliegers[0].x - vorig) * vl.richting < 0) goed = false; vorig = s.vliegers[0].x; } }
+  zeker(goed, 'nooit achteruit'); zeker(bommen === WAPENS.luchtaanval.bommen, `${bommen} bommen`); }
+// Helikopter: sturen, omdraaien, zweven, bom
+{ const { s, e } = proef(10, 'helikopter'); s.vuur(); const h = s.vliegers[0]; zeker(h && s.beurt.fase === 'rijden', 'helikopter: zelf besturen');
+  for (let i = 0; i < 120; i++) { s.stuur(1, 0.4); s.stap(); } zeker(h.vx > 50 && h.kijk === 1 && h.kantel < 0, 'naar rechts: kijkt rechts, kantelt voorover');
+  for (let i = 0; i < 240; i++) { s.stuur(-1, 0); s.stap(); } zeker(h.vx < -50 && h.kijk === -1 && h.draai < -0.8, 'draait om en vliegt naar links');
+  const y0 = h.y; for (let i = 0; i < 240; i++) { s.stuur(0, 0); s.stap(); } zeker(Math.abs(h.vx) < 20 && Math.abs(h.y - y0) < 40, 'zonder sturen: zweven');
+  let knal = null; s.op('ontploffing', d => knal = d); zeker(s.bomLos(), 'bom los'); loopTot(s, () => knal, 1200); zeker(!!knal, 'bom ontploft'); loopTot(s, () => s.beurt.team !== 0 || s.beurt.klaar, 120 * 10); zeker(!s.vliegers.length, 'helikopter weg'); }
+// Beurtwisseling en tijd
+{ const s = new Spel({ zaad: 11, modus: 'computer' }); s.begin(); for (let i = 0; i < 120 * (BEURT_TIJD + 6); i++) s.stap(); zeker(s.beurt.team === 1, 'na de tijd is de ander'); }
+{ const { s } = proef(12); s.vuur({ hoek: 0.4, kracht: 0.8 }); zeker(loopTot(s, () => s.beurt.team !== 0, 120 * 20), 'na het schot is de ander'); }
+// Water is dodelijk
+{ const { s, e } = proef(13); e.x = 30; e.y = 300; e.vliegt = true; s.m.fill(0, 0, W * 200); loopTot(s, () => e.dood, 600); zeker(e.dood && e.verdronken, 'in het water = af'); }
+// Opslaan en laden
+{ const s = new Spel({ zaad: 15 }); const s2 = new Spel({}, JSON.parse(JSON.stringify(s.bewaar()))); zeker(s2.eenheden.length === 8 && s2.m.every((x, i) => x === s.m[i]), 'opslaan en laden'); let weg = false; try { new Spel({}, { burenruzie: 1 }); } catch { weg = true; } zeker(weg, 'oud spel geweigerd'); }
+// Herhaling exact gelijk
+{ const { s, e, v } = proef(14); s.wind = 0.3; s.vuur({ hoek: 0.4, kracht: 0.9 }); const o = s.momentopname; let vrij = false; s.voorAfronden = () => !vrij ? (vrij = true, true) : false;
+  loopTot(s, () => vrij); const na = JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp])), mNa = s.m.slice();
+  s.terugNaar(o); s.vuur(o.arg); let k = false; s.voorAfronden = () => { k = true; return true; }; loopTot(s, () => k);
+  zeker(JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp])) === na && s.m.every((x, i) => x === mNa[i]), 'herhaling exact gelijk'); }
+
+// Computer: elk niveau mikt anders (eerlijk: zelfde regels). Gemiddelde schade per schot op een vast doel.
+for (const niveau of [1, 2, 3]) {
+  let totaal = 0, raak = 0; const N = 24;
+  for (let i = 0; i < N; i++) {
+    const { s, e, v } = proef(100 + i); s.moeilijk = niveau; s.wind = ((i % 5) - 2) / 4; v.x = 650 + (i % 4) * 60; const c = new Computer(s);
+    c.bedenk(); c.plan.x = e.x; c.plan.k = 'bazooka'; s.kiesWapen('bazooka'); const z = c.mik(); const hp = v.hp;
+    s.vuur({ hoek: z.hoek, kracht: z.kracht }); loopTot(s, () => !s.schoten.length && s.beurt.fase === 'na', 120 * 10);
+    totaal += hp - v.hp; if (hp - v.hp > 15) raak++;
+  }
+  console.log(`  niveau ${niveau}: gemiddeld ${(totaal / N).toFixed(1)} schade per schot, ${raak}/${N} raak`);
+  globalThis['n' + niveau] = totaal / N;
 }
-{ const v = maakVeld(9); const m2 = uitpakken(inpakken(v.m)); zeker(m2.every((x, i) => x === v.m[i]), 'inpakken en uitpakken gelijk'); }
-{ const m = new Uint8Array(W * H); vulRechthoek(m, 500, 0, 100, 200, M.AARDE); vulRechthoek(m, 700, 0, 100, 200, M.BAKSTEEN); vulRechthoek(m, 900, 0, 100, 200, M.GLAS);
-  graaf(m, 550, 150, 30); graaf(m, 750, 150, 30); graaf(m, 950, 150, 30);
-  zeker(!vast(m, 550 + 25, 150), 'aarde: gewone krater'); zeker(vast(m, 750 + 25, 150), 'baksteen is taai'); zeker(!vast(m, 950 + 40, 150), 'glas breekt ver'); }
+zeker(globalThis.n1 < globalThis.n2 && globalThis.n2 < globalThis.n3, 'makkelijk < normaal < moeilijk');
+zeker(globalThis.n1 < 22, 'makkelijk schiet vaak mis');
 
-// Instorten: zaag de muren van een huis door, de bovenkant valt
-{ const s = new Spel({ zaad: 5, modus: 'samen' }); const h = s.huizen[0];
-  let brok = 0, dreun = 0; s.op('brok', () => brok++); s.op('dreun', () => dreun++);
-  const vak = graaf(s.m, h.x0 + 5, GROND + 30, 20); graaf(s.m, h.x0 + 235, GROND + 30, 20); graaf(s.m, h.x0 + 196, GROND + 30, 30); graaf(s.m, h.x0 + 104, GROND + 20, 20);
-  vulRechthoek(s.m, h.x0, GROND + 20, 240, 20, 0);
-  s.instort({ x0: h.x0, y0: GROND, x1: h.x0 + 240, y1: GROND + 60 });
-  zeker(brok > 0, `losse bovenkant wordt een brok (${brok})`);
-  loopTot(s, () => !s.brokken.length, 120 * 10); zeker(dreun > 0 && !s.brokken.length, 'brok valt en landt'); }
-
-// Kaarten trekken
-{ const s = new Spel({ zaad: 6 });
-  zeker(s.beurt.hand.length === HAND, 'hand van 3'); zeker(s.beurt.hand.some(k => KAARTEN[k].pijn), 'altijd een pijnkaart');
-  zeker(Object.values(STAPEL).reduce((a, b) => a + b) === 20, 'stapel van 20');
-  let telling = 0; for (let i = 0; i < 40; i++) { const h = s.trek(0); telling += h.length; if (!h.some(k => KAARTEN[k].pijn)) zeker(false, 'hand zonder pijnkaart'); s.teams[0].afleg.push(...h); }
-  zeker(telling === 120, 'trekken blijft werken na schudden'); }
-
-// Een beurt: wacht → actie → kaart → ander
-{ const s = new Spel({ zaad: 5, modus: 'computer' }); zeker(s.beurt.fase === 'wacht' && !s.loop(1, DT), 'eerst wachten');
-  s.begin(); s.beurt.hand = ['vuurwerk', 'frikandel', 'koekenpan'];
-  const e = s.actief(); zeker(s.speel('vuurwerk', { hoek: 0.9, kracht: 0.7 }), 'vuurpijl gooien');
-  zeker(!s.speel('frikandel', { hoek: 0.9, kracht: 0.7 }), 'maar één kaart per beurt');
-  zeker(loopTot(s, () => s.beurt.team === 1), 'daarna is de ander'); void e; }
-{ const s = new Spel({ zaad: 6, modus: 'computer' }); s.begin(); for (let i = 0; i < 120 * (BEURT_TIJD + 4); i++) s.stap(); zeker(s.beurt.team === 1, 'na een minuut is de ander'); }
-
-// Koekenpan: alleen naast een vijand
-{ const s = new Spel({ zaad: 7, modus: 'samen' }); s.begin(); s.beurt.hand = ['koekenpan', 'vuurwerk', 'gasfles'];
-  const e = s.actief(), v = s.gezin(1 - e.team)[0];
-  zeker(!s.speel('koekenpan', { doel: v.id }), 'koekenpan: te ver weg');
-  v.x = e.x + 25; v.y = e.y; v.vliegt = false; const hp = v.hp;
-  zeker(s.speel('koekenpan', { doel: v.id }), 'koekenpan naast de vijand'); zeker(v.hp < hp && v.vliegt, 'klap en wegvliegen'); }
-
-// Verhuisdoos, gasfles stuitert, frikandel maakt glad, vuurwerk geeft vuur
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['verhuisdoos', 'vuurwerk', 'gasfles']; const e = s.actief();
-  zeker(s.speel('verhuisdoos', { x: e.x + e.kijk * 50, y: e.y + 5 }), 'doos neerzetten'); zeker(s.m[(e.y + 10) * W + Math.round(e.x + e.kijk * 50)] === M.KARTON, 'doos van karton'); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['gasfles', 'vuurwerk', 'frikandel']; const e = s.actief();
-  let stuit = 0, knal = null; s.op('stuiter', () => stuit++); s.op('ontploffing', d => knal = d);
-  s.speel('gasfles', { hoek: e.kijk > 0 ? 0.6 : Math.PI - 0.6, kracht: 0.7 }); loopTot(s, () => knal); zeker(knal && stuit > 0, `gasfles stuitert (${stuit}) en ontploft`); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['frikandel', 'vuurwerk', 'gasfles']; const e = s.actief();
-  s.speel('frikandel', { hoek: e.kijk > 0 ? 0.7 : Math.PI - 0.7, kracht: 0.6 }); loopTot(s, () => s.gladde.length > 0); zeker(s.gladde.length === 1, 'frikandel: gladde plek'); }
-{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); s.beurt.hand = ['vuurwerk', 'vuurwerk', 'gasfles']; const e = s.actief(); e.x = 480; e.y = 141; e.vliegt = false; e.kijk = 1;
-  s.speel('vuurwerk', { hoek: e.kijk > 0 ? 0.5 : Math.PI - 0.5, kracht: 0.7 }); loopTot(s, () => s.beurt.klaar); zeker(s.vuren.length > 0, `vuurwerk: vonken geven vuur (${s.vuren.length})`); }
-
-// Knokploeg en vliegtuigje
-{ const s = new Spel({ zaad: 10, modus: 'samen' }); s.begin(); s.beurt.hand = ['knokploeg', 'vuurwerk', 'gasfles'];
-  let klappen = 0; s.op('klap', () => klappen++);
-  zeker(s.speel('knokploeg', { kant: 1 }) && s.levend(-1).length === 3, 'knokploeg: drie man');
-  loopTot(s, () => !s.levend(-1).length, 120 * 12); zeker(!s.levend(-1).length, 'knokploeg gaat weer weg'); zeker(klappen > 0, `knokploeg deelt klappen uit (${klappen})`); }
-{ const s = new Spel({ zaad: 11, modus: 'samen' }); s.begin(); s.beurt.hand = ['vliegtuig', 'vuurwerk', 'gasfles']; const v = s.gezin(1 - s.beurt.team)[0]; let roep = 0; s.op('roep', () => roep++);
-  zeker(s.speel('vliegtuig', { x: v.x, y: v.y }) && roep === 1, 'walkietalkie: vliegtuigje opgeroepen');
-  loopTot(s, () => s.beurt.klaar, 120 * 25); zeker(s.vuren.length >= 3, `vliegtuigje laat vuur vallen (${s.vuren.length})`); }
-for (const [k, wat] of [['afvalheli', 'helikopter met vuilnisbakken'], ['pakketdrone', 'drone met pakketjes'], ['wasmachine', 'wasmachine uit de lucht']]) {
-  const s = new Spel({ zaad: 16, modus: 'samen' }); s.begin(); s.beurt.hand = [k, 'vuurwerk', 'gasfles']; const x = 650; let drops = 0, knal = 0; s.op('drop', () => drops++); s.op('ontploffing', () => knal++);
-  zeker(s.speel(k, { x, y: 140 }), wat + ' opgeroepen'); loopTot(s, () => s.beurt.klaar, 120 * 25);
-  zeker(drops === KAARTEN[k].aantal && knal >= drops, `${wat}: ${drops} keer lading, ${knal} inslagen`);
-  if (k === 'afvalheli') zeker(s.wolken.length >= 1, 'vuilnisbak: stinkwolk'); }
-{ const s = new Spel({ zaad: 17, modus: 'samen' }); s.begin(); s.beurt.hand = ['afvalheli', 'vuurwerk', 'gasfles']; const v = s.gezin(1)[0]; v.x = 650; v.y = s.m ? 140 : 140;
-  s.wolken.push({ x: 650, y: 150, r: 55, beurten: 3, team: 0 }); const hp = v.hp; s.tijdVoorbij(); zeker(v.hp < hp, 'in de stank word je ziek'); }
-{ const s = new Spel({ zaad: 18, modus: 'samen' }); s.begin(); s.beurt.hand = ['stofzuiger', 'vuurwerk', 'gasfles']; const e = s.actief(); let knal = null; s.op('ontploffing', d => knal = d);
-  zeker(s.speel('stofzuiger', { x: e.x + 100, y: e.y }) && s.levend(-2).length === 1, 'robotstofzuiger rijdt weg'); loopTot(s, () => knal, 120 * 10); zeker(knal && knal.wapen === 'stofzuiger', 'robotstofzuiger ontploft'); }
-// Mikken op een punt: zonder wind landt de worp daar
-{ const s = new Spel({ zaad: 19, modus: 'samen' }); s.begin(); const e = s.actief(); e.x = 480; e.y = s.m ? 141 : 141; e.vliegt = false; s.wind = 0; for (const u of s.levend()) if (u !== e && Math.abs(u.x - 600) < 200) u.x = 100;
-  for (const [tx, k] of [[660, 'vuurwerk'], [520, 'frikandel'], [680, 'gasfles']]) { let ty = 0; for (let y = 899; y > 0; y--) if (s.m[y * W + tx]) { ty = y + 1; break; } const m = s.mikOp(e, k, tx, ty); zeker(m && m.d < 20, `mikken met ${k} op ${tx}: ${m ? Math.round(m.d) : '-'} ernaast`); } }
-// Glas: een worp gaat door het raam en breekt het
-{ const s = new Spel({ zaad: 20, modus: 'samen' }); const h = s.huizen[0], rx = h.x0 + 235, ry = GROND + HUIS.etage + 20;
-  zeker(s.m[ry * W + rx] === M.GLAS, 'raam aan de tuinkant'); const p = s.baan(rx - 40, ry, 0, 0.6, 'vuurwerk', 1, -1); zeker(p.x > rx + 5, 'worp gaat door het glas'); }
-// Beginplekken: hooguit twee binnen
-for (const zaad of [1, 2, 3, 4, 5]) { const s = new Spel({ zaad }); for (const t of [0, 1]) { const h = s.huizen[t]; const binnen = s.gezin(t).filter(e => e.x > h.x0 && e.x < h.x0 + HUIS.b && e.y < GROND + 2 * HUIS.etage + 4).length; zeker(binnen <= 2, `zaad ${zaad} team ${t}: ${binnen} binnen`); } }
-
-// Vuur brandt hout weg (zolder en vloeren)
-{ const s = new Spel({ zaad: 12, modus: 'samen' }); const h = s.huizen[0], y = 140 + 100 - 6, x = h.x0 + 60;
-  s.vuren.push({ x, y: y + 6, r: 12, beurten: 2 }); const voor = s.m[(y + 2) * W + x]; s.tijdVoorbij(); zeker(voor === M.HOUT && s.m[(y + 2) * W + x] === 0, 'vuur brandt hout weg'); }
-
-// Naambordje: weg met de muur = verloren
-{ const s = new Spel({ zaad: 13, modus: 'samen' }); const h = s.huizen[0]; let eind = null; s.op('einde', d => eind = d);
-  vulRechthoek(s.m, h.x0, h.bordje.y, 10, h.bordje.h, 0); s.kijkBordjes(); s.afronden(); zeker(eind && eind.winnaar === 1, 'bordje valt: de ander wint'); }
-
-// Herhaling: terug en precies hetzelfde
-{ const s = new Spel({ zaad: 14, modus: 'samen' }); s.begin(); s.beurt.hand = ['gasfles', 'vuurwerk', 'frikandel']; const e = s.actief();
-  s.speel('gasfles', { hoek: e.kijk > 0 ? 0.5 : Math.PI - 0.5, kracht: 0.8 }); const o = s.momentopname;
-  let vrij = false; s.voorAfronden = () => !vrij ? (vrij = true, true) : false;
-  loopTot(s, () => vrij); const na = JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp, e.dood])), mNa = s.m.slice();
-  s.terugNaar(o); s.speel(o.k, o.arg); let klaar = false; s.voorAfronden = () => { klaar = true; return true; }; loopTot(s, () => klaar);
-  zeker(JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp, e.dood])) === na, 'herhaling eindigt precies zo');
-  zeker(s.m.every((v, i) => v === mNa[i]), 'herhaling: zelfde kapotte huizen'); }
-
-// Opslaan en laden; oud spel geweigerd
-{ const s = new Spel({ zaad: 15 }); const b = JSON.parse(JSON.stringify(s.bewaar())); const s2 = new Spel({}, b);
-  zeker(s2.eenheden.length === 8 && s2.m.every((x, i) => x === s.m[i]) && s2.beurt.hand.join() === s.beurt.hand.join(), 'opslaan en laden (zelfde hand)');
-  let weg = false; try { new Spel({}, { wapens: ['pistool'], beurt: { fase: 'wacht' } }); } catch { weg = true; } zeker(weg, 'spel uit Beleg wordt geweigerd'); }
-
-// Computer tegen computer
-export function speelPot(zaad, niveau, maxMin = 40) {
-  const s = new Spel({ zaad, modus: 'samen', moeilijk: niveau }); const c = new Computer(s);
-  let ms = 0, beurten = 0, sprongen = 0, maxSpr = 0; const kaarten = {};
-  s.op('beurt', () => { beurten++; maxSpr = Math.max(maxSpr, sprongen); sprongen = 0; }); s.op('sprong', () => sprongen++); s.op('gespeeld', d => kaarten[d.kaart] = (kaarten[d.kaart] || 0) + 1);
-  for (let i = 0; i < 120 * 60 * maxMin && s.winnaar === null; i++) {
-    if (s.beurt.fase === 'wacht') { s.begin(); const t0 = performance.now(); c.bedenk(); ms = Math.max(ms, performance.now() - t0); }
-    if (s.inActie()) { const r = c.lopen(DT); if (r) s.loop(r, DT); else if (!s.actief().vliegt) { const p = c.plan; if (!s.speel(p.kaart, c.zet())) { const k = s.beurt.hand.find(k => KAARTEN[k].soort === 'gooi'); if (k) s.speel(k, { hoek: s.actief().kijk > 0 ? 0.8 : Math.PI - 0.8, kracht: 0.7 }); else s.stopBeurt(); } } }
+// Hele potjes computer tegen computer
+for (const [zaad, niveau] of [[21, 3], [22, 2], [23, 1]]) {
+  const s = new Spel({ zaad, modus: 'samen', moeilijk: niveau }); const c = new Computer(s); let beurten = 0, vast_ = 0; s.op('beurt', () => beurten++);
+  let actieT = 0;
+  for (let i = 0; i < 120 * 60 * 30 && s.winnaar === null; i++) {
+    if (s.beurt.fase === 'wacht') { s.begin(); c.bedenk(); actieT = 0; }
+    if (s.inActie()) { actieT += DT; const r = c.lopen(DT); if (r) s.loop(r, DT); else if (!s.actief().vliegt) { const z = c.mik(); s.kiesWapen(z.k); if (z.doel) s.zetDoel(z.doel.x, z.doel.y); if (z.lont) s.zetLont(z.lont); if (!s.vuur(WAPENS[z.k].soort === 'doel' ? z.doel || {} : z)) { s.kiesWapen('bazooka'); s.vuur({ hoek: 1, kracht: 0.6 }); } } }
+    if (s.beurt.fase === 'terug') { const e = s.actief(); const v = s.levend(1 - e.team)[0]; if (v) s.loop(-Math.sign(v.x - e.x) || 1, DT); }
+    if (actieT > 50) vast_++;
     s.stap();
   }
-  return { s, ms, beurten, maxSpr, kaarten };
+  zeker(s.winnaar !== null, `potje ${zaad} (niveau ${niveau}) heeft een winnaar na ${beurten} beurten`);
+  console.log(`  potje ${zaad} niveau ${niveau}: winnaar ${s.winnaar}, ${beurten} beurten, over ${s.teams.map(t => s.levend(t.nr).length)}`);
 }
-const totaal = {};
-for (const [zaad, niveau] of [[21, 3], [22, 2], [23, 1]]) {
-  const { s, ms, beurten, maxSpr, kaarten } = speelPot(zaad, niveau);
-  zeker(s.winnaar !== null, `potje ${zaad} heeft een winnaar (${beurten} beurten)`);
-  zeker(maxSpr <= 3, `computer springt hooguit 3× per beurt (${maxSpr})`);
-  for (const [k, n] of Object.entries(kaarten)) totaal[k] = (totaal[k] || 0) + n;
-  console.log(`  potje ${zaad} niveau ${niveau}: winnaar ${s.winnaar}, ${beurten} beurten, denktijd ${ms.toFixed(0)} ms, gezinnen ${s.teams.map(t => s.gezin(t.nr).length)}, bordjes ${s.teams.map(t => t.bordje ? 'ja' : 'nee')}`);
-}
-console.log('  kaarten gespeeld:', JSON.stringify(totaal));
 console.log(`${ok} goed, ${fout} fout`); process.exit(fout ? 1 : 0);

@@ -1,5 +1,14 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 5.0.0 · 20 december 2026
+- Opdracht van Bob: herontwikkeld tot een echt spel om de beurt in de stijl van de klassieke artilleriespellen, met eigen figuren en beeld. Huizen en kaarten zijn weg.
+- Nieuwe motor: eiland als pixelraster (aarde, keien, grotten, zwevende eilandjes), vaste natuurkundestap, wind, kraters, wegvliegen, valschade, water = af, stijgend water na 30 beurten. Teams van 4, 45 s per beurt, na het schieten 3 s weglopen.
+- Besturing: A/D/pijltjes lopen, spatie springen, muis richten (figuur kijkt mee), linkermuisknop vasthouden = kracht, loslaten = schieten, rechtermuisknop = wapenmenu, 1–5 lont. Telefoon: ◀ ▲ ▶, vinger richt, vuurknop vasthouden. Niets beweegt vanzelf.
+- Wapens: bazooka, handgranaat (lont), shotgun (2 schoten), zoekraket, dynamiet, mijn, luchtaanval (vliegtuig neus vooruit, in kijkrichting), helikopter (zelf vliegen, vloeiend keren, één bom). Mijnen en olievaten op het veld.
+- Computer op drie niveaus met dezelfde regels; richt en laadt zichtbaar; schiet bij de shotgun ook het tweede schot.
+- Beeld: 2D-cartoon met Kenney-figuren en -pakketten, gerenderde wapens van Poly Pizza, achtergrondlagen, golvend water, rook, vuur, brokjes.
+- Getest: tools/test.mjs (55), tools/speel.cjs (laptop + telefoon staand/liggend, alles groen), tools/potje.cjs (potjes tegen elk niveau), schermafbeeldingen.
+
 ## 4.1.0 · 19 december 2026
 - Op aanwijzing van Bob: één besturing voor alles (kaart kiezen, punt aanwijzen; laptop rechtermuisknop, telefoon lang drukken; lopen = klikken/tikken), hint zonder tekst; figuur mikt zelf op het punt (wind telt).
 - Walkietalkie-aanvallen met camera naar het toestel: afvalhelikopter (vuilnisbakken, stinkwolk maakt ziek), pakketdrone, wasmachine, sproeivliegtuigje. Nieuw: gasfles, robotstofzuiger. Weg: kabouter, stoeptegel.

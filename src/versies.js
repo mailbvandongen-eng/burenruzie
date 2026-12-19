@@ -1,6 +1,27 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '5.0.0', datum: '20 december 2026',
+    tekst: [
+      'Helemaal nieuw: een eiland in 2D-cartoonstijl, van opzij, met heuvels, grotten, zwevende eilandjes, mijnen en olievaten. Water is af.',
+      'Laptop: A/D of pijltjes lopen, spatie springen, muis richten, linkermuisknop vasthouden voor kracht en loslaten om te schieten. Rechtermuisknop opent het wapenmenu, 1 tot 5 zet de lont.',
+      'Telefoon: knoppen om te lopen en te springen, vinger op het veld om te richten, vuurknop vasthouden voor kracht.',
+      'Wapens: bazooka, handgranaat met lont, shotgun (twee schoten), zoekraket, dynamiet, mijn, luchtaanval en een helikopter die je zelf bestuurt.',
+      'Na het schieten heb je drie seconden om weg te lopen. Daarna is de ander.',
+      'De computer speelt eerlijk met dezelfde regels, en mist op makkelijk veel vaker.',
+    ],
+  },
+  {
+    versie: '4.2.0', datum: '19 december 2026',
+    tekst: [
+      'Besturing zoals in Worms. Links de knoppen om te lopen en te springen, rechts de vuurknop: vasthouden laadt de kracht op, loslaten is gooien.',
+      'Laptop: pijltjes links en rechts om te lopen, omhoog en omlaag om het vizier te draaien, spatie vasthouden voor kracht, Enter om te springen, Backspace voor een salto achterover, 1 2 3 voor je kaarten.',
+      'Telefoon: sleep met je vinger over het veld om het vizier te draaien. Rondkijken en zoomen met twee vingers.',
+      'Luchtaanval: klik of tik eerst het doel aan, dan vuur.',
+      'Je mikt weer helemaal zelf: hoek en kracht.',
+    ],
+  },
+  {
     versie: '4.1.0', datum: '19 december 2026',
     tekst: [
       'Nieuwe besturing voor alles: kies een kaart en wijs een plek aan. Laptop: rechtermuisknop is aanvallen. Telefoon: lang drukken, vizier schuiven, loslaten. Lopen: gewoon klikken of tikken.',

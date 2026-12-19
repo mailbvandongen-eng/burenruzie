@@ -1,81 +1,70 @@
 # Burenruzie
 
-Twee gezinnen, twee huizen naast elkaar in een Nederlandse nieuwbouwwijk, een schutting ertussen. Om de beurt doe je de buren zo veel mogelijk pijn met rare kaarten. Alles kan kapot en stort in. Wie in de sloot valt, is af.
+Een spel om de beurt in 2D-cartoonstijl, van opzij: twee teams van vier op een eiland. Lopen, springen, richten, kracht opladen, schieten. De grond gaat kapot, wie in het water valt is af. Het laatste team dat over is, wint.
 
-Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Het ontwerp staat in `ONTWERP.md`, het plan in `PLAN.md`.
+Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`. (Het oudere huizen-en-kaarten-ontwerp staat nog in `ONTWERP.md`; sinds 5.0 niet meer in gebruik.)
 
-## Spelen (4.1)
+## Spelen (5.0)
 
-- **Veld:** sloot · stoep · huis Blauw · tuin met schuurtje · schutting · tuin met schuurtje · huis Rood · stoep · sloot (1500 breed). Materialen: baksteen (taai), kalkzandsteen, hout (brandt), glas (worpen gaan erdoor en breken het), dakpannen, karton, tegels. Wat nergens meer aan vastzit, valt als één brok.
-- **Gezinnen:** vader (duwt harder), moeder (gooit verder), puber (snel, springt hoog), opa/oma (taai, valt zacht). Ze beginnen gemengd: hooguit twee binnen, de rest in de tuin, op het schuurtje of op het dak. Wie af is, wordt met de ambulance opgehaald.
-- **Een beurt:** één gezinslid, 60 seconden, 3 kaarten (altijd minstens één die pijn doet), één spelen. De eerste pijnkaart is al gekozen.
-- **Besturing (voor alles hetzelfde):** kies een kaart, wijs een plek aan; groen vizier = kan, rood = kan niet.
-  - Laptop: muis wijzen, **rechtermuisknop = aanvallen**, linkermuisknop = lopen. Wieltje = zoomen.
-  - Telefoon: tik = lopen, **lang drukken = vizier** (schuif, het vizier staat boven je vinger), loslaten = aanvallen; loslaten op je eigen figuur = toch niet. Twee vingers = zoomen.
-  - Linksonder een hint zonder tekst: muis met gekleurde rechterknop, of vinger die vasthoudt.
+- **Eiland:** elke keer nieuw (zaad): heuvels, grotten, keien (taaier dan aarde), twee zwevende eilandjes, mijnen en olievaten. Na 30 beurten stijgt het water.
+- **Een beurt:** één figuur, 45 seconden. Lopen, springen, richten, wapen kiezen, één keer schieten (shotgun: twee schoten). Daarna 3 seconden om weg te lopen, dan is de ander.
+- **Laptop:** A/D of ←/→ lopen · spatie of W/↑ springen · Backspace salto achterover · muis = richten (figuur kijkt mee) · linkermuisknop vasthouden = kracht opladen, loslaten = schieten · rechtermuisknop = wapenmenu · Q/E = vorig/volgend wapen · 1–5 = lont · Enter = schieten zonder muis · wieltje = zoomen.
+- **Telefoon:** ◀ ▲ ▶ lopen en springen · vinger op het veld = richten · rode knop vasthouden = kracht, loslaten = schieten · knop met het wapen = wapenmenu · twee vingers = rondkijken en zoomen.
+- **Zoekraket en luchtaanval:** eerst het doel aanklikken (luchtaanval komt dan meteen). **Helikopter:** WASD of ◀ ▲ ▶ sturen, spatie, klik of de rode knop = bom.
 
-| Kaart | Wat |
+| Wapen | Wat |
 |---|---|
-| Vuurpijl | figuur gooit hem naar je punt (wind telt), knalt, vonken steken in brand |
-| Frikandel speciaal | licht, waait mee, gladde plek |
-| Gasfles | stuitert, ontploft na 2,5 s, grote krater en vuur |
-| Koekenpan | wijs een buur naast je aan: klap |
-| Verhuisdoos | wijs een plek in de buurt aan: schuilplek |
-| Knokploeg | wijs een kant aan: 3 man van de schoonfamilie, slaan iedereen, trappen deuren in |
-| Robotstofzuiger | wijs een kant aan: rijdt, ook trappen op, ontploft tegen iemand of na 7 s |
-| Sproeivliegtuigje | walkietalkie: vliegt over je punt en laat barbecuevuur vallen |
-| Afvalhelikopter | walkietalkie: hangt boven je punt, laat 3 vuilnisbakken vallen; stinkwolk maakt 3 beurten ziek |
-| Pakketdrone | walkietalkie: 4 pakketjes die ontploffen |
-| Wasmachine | walkietalkie: helikopter laat een wasmachine vallen: zware klap |
+| Bazooka | boog door zwaartekracht en wind, ontploft bij raken |
+| Handgranaat | stuitert, lont 1–5 s |
+| Shotgun | twee rechte schoten, geen wind |
+| Zoekraket (2) | vliegt eerst recht, zoekt daarna het aangeklikte doel |
+| Dynamiet (2) | neerleggen, 5 s, grote krater |
+| Mijn (2) | neerleggen, gaat af als iemand dichtbij komt |
+| Luchtaanval (1) | vliegtuig vliegt in je kijkrichting, neus vooruit, 5 bommen op het doel |
+| Helikopter (1) | 12 s zelf vliegen (stijgen, dalen, zweven, keert vloeiend), één bom |
 
-- **Herhaling:** na veel schade of als iemand afgaat: snel door tot de eerste klap, dan vertraagd (filmstroken).
-- **Winnen:** het hele gezin van de ander is weg, of zijn naambordje valt (de voorgevel is grotendeels weg). Na 12 rondes gaan de sluizen open.
+- **Schade:** hoe dichterbij de ontploffing, hoe meer schade en hoe verder je wegvliegt. Ook vallen van hoog doet pijn. Mijnen en vaten op het veld gaan mee af.
+- **Computer:** speelt met precies dezelfde regels, natuurkunde, wapens en tijd. Makkelijk mist vaak en kiest niet altijd slim; normaal mikt redelijk; moeilijk zoekt een goede plek, het beste wapen en mikt scherp (gemeten: 16 / 37 / 54 schade per schot gemiddeld).
+- **Herhaling:** na veel schade of als iemand afgaat: snel door tot de klap, dan vertraagd.
 
 ## Bouwen en testen
 
 | Wat | Hoe |
 |---|---|
 | Lokaal spelen | `python3 -m http.server 8790 --bind 127.0.0.1` |
-| Regels en computer | `node tools/test.mjs` (o.a. instorten, kaarten, herhaling exact gelijk, drie potjes computer tegen computer) |
-| In de browser | `node tools/speel.cjs` (laptop: klikken, wijzen, rechtermuisknop, afvalhelikopter; telefoon: lang drukken, robotstofzuiger, tikken; computerbeurt, herladen) |
+| Regels en computer | `node tools/test.mjs` (55 controles: lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
+| In de browser | `node tools/speel.cjs` (laptop: toetsen, muis, laden, wapenmenu, granaat, luchtaanval, helikopter; telefoon staand licht en liggend donker: knoppen ≥ 44 px, lopen, richten, schieten) |
+| Hele potjes | `node tools/potje.cjs [url] [beurten]` (tegen elk niveau, kijkt of beurten nooit vastlopen) |
 | Schermafbeeldingen | `node tools/kijk.cjs` |
-| Plaatje van het raster | `node tools/veldplaatje.mjs [zaad] [uit.ppm] [x0 x1 y0 y1]` |
 | Versie en cache | `node tools/versie.mjs` (pre-commit) |
-| Modellen | bronnen in `/root/data/burenruzie-bron`, dan `node tools/modellen.mjs`; Poly Pizza: `tools/polypizza.sh <id> <naam>` |
+| 2D-plaatjes | Kenney-pakketten: `tools/kenney.sh`, dan `python3 tools/sprites2d.py`; modellen van Poly Pizza (`tools/polypizza.sh <id> <naam>`) naar plaatje: `node tools/render2d.cjs` |
 | Icoon | `node tools/icoon.cjs` |
 
 ## Bestanden
 
-- `src/wereld.js`: het raster met materialen, de huizen, kraters, instorten (`losseBrokken`).
-- `src/regels.js`: gezinnen, kaarten, beurten, natuurkunde, vallende brokken, vuur, gladde plekken, knokploeg, vliegtuig, naambordje, herhaling.
-- `src/ai.js`: de computerspeler.
-- `src/beeld.js`: three.js: veld (materialen in één textuur), achterwand met behang, meubels, gezinnen, ambulance.
-- `src/main.js`: hand, gebaren, beurten, opslaan, updates.
+- `src/wereld.js`: het eiland als pixelraster (aarde, steen), kraters graven.
+- `src/regels.js`: teams, beurten, lopen/springen, wapens, natuurkunde (vaste stap 1/120 s), ontploffingen, mijnen, vaten, vliegtuig, helikopter, water, opslaan, herhaling.
+- `src/ai.js`: de computer (drie niveaus, zelfde regels).
+- `src/beeld.js`: three.js in 2D: cartoongrond (shader), achtergrondlagen, water, figuren, effecten, vizier.
+- `src/main.js`: besturing (toetsen, muis, aanraken), beurten, computerbeurt, herhaling, opslaan, updates.
 
 ## Bronnen
 
 | Wat | Bron | Maker | Licentie |
 |---|---|---|---|
-| Gezinnen, knokploeg | [Mini Characters](https://kenney.nl/assets/mini-characters) | Kenney | CC0 |
-| Meubels, verhuisdoos | [Furniture Kit](https://kenney.nl/assets/furniture-kit) | Kenney | CC0 |
-| Huizen in de verte, bomen, plantenbak | [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) | Kenney | CC0 |
-| Ambulance, auto's | [Car Kit](https://kenney.nl/assets/car-kit) | Kenney | CC0 |
-| Frikandel speciaal, koekenpan | [Food Kit](https://kenney.nl/assets/food-kit) | Kenney | CC0 |
-| Ton | [Survival Kit](https://kenney.nl/assets/survival-kit) | Kenney | CC0 |
-| Sproeivliegtuigje | [Airplane](https://poly.pizza/m/8VysVKMXN2J) | Poly by Google | CC BY 3.0 |
-| Vuurpijl | [Firework](https://poly.pizza/m/7ZuN5uYCrbf) | Josh Graham | CC BY 3.0 |
+| Figuren | [Toon Characters 1](https://kenney.nl/assets/toon-characters-1) | Kenney | CC0 |
+| Raketten, mijnen, vaten | [Tanks](https://kenney.nl/assets/tanks) | Kenney | CC0 |
+| Vliegtuig | [Tappy Plane](https://kenney.nl/assets/tappy-plane) | Kenney | CC0 |
+| Explosies, rook | [Smoke Particles](https://kenney.nl/assets/smoke-particles), [Particle Pack](https://kenney.nl/assets/particle-pack) | Kenney | CC0 |
+| Bergen, heuvels, wolken | [Background Elements Redux](https://kenney.nl/assets/background-elements-redux) | Kenney | CC0 |
+| Bazooka, granaat | Poly Pizza | CreativeTrio | CC0 |
+| Shotgun | Poly Pizza | Quaternius | CC0 |
+| Dynamiet | Poly Pizza | Neko | CC BY 3.0 |
 | Helikopter | [Helicopter](https://poly.pizza/m/eb7b31pjGtQ) | jeremy | CC BY 3.0 |
-| Drone | [Drone](https://poly.pizza/m/3Ae_y67lzvd) | Silly Fear | CC BY 3.0 |
-| Vuilnisbak | [Trashcan Large](https://poly.pizza/m/eYNKnGlhon) | Quaternius | CC0 |
-| Wasmachine | [Washing Machine](https://poly.pizza/m/UFxsKNSl8W) | Quaternius | CC0 |
-| Vuilniszak | [Trash Bag](https://poly.pizza/m/jYrMKg2Q7C) | Quaternius | CC0 |
-| Gasfles | [Propane Tank](https://poly.pizza/m/Fsk9PE6o74) | CreativeTrio | CC0 |
-| Robotstofzuiger | [Roomba](https://poly.pizza/m/5WERTPcyIMn) | Poly by Google | CC BY 3.0 |
-| Walkietalkie | [Walkie talkie](https://poly.pizza/m/aYdn7ZZaYqa) | Poly by Google | CC BY 3.0 |
-| Lucht, aarde | [Kloofendal Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [Brown Mud 03](https://polyhaven.com/a/brown_mud_03), [Rocks Ground 05](https://polyhaven.com/a/rocks_ground_05) | Poly Haven | CC0 |
+| Aarde | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Poly Haven | CC0 |
 | Stappen, doek, steen, kraak | RPG Audio, Impact Sounds | Kenney | CC0 |
 | Menusymbool | [game-icons.net](https://game-icons.net) | Delapouite | CC BY 3.0 |
-| three.js, meshoptimizer | | | MIT |
+| three.js | | | MIT |
 
 Geluiden van Freesound (geknipt en even hard gemaakt; ook in `assets/geluid/bronnen.json`):
 
