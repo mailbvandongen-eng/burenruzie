@@ -1,4 +1,9 @@
-# Changelog Beleg
+# Changelog Burenruzie (eerder Beleg)
+
+## 4.0.0 · 19 december 2026
+- Nieuw spel Burenruzie (fase 1 uit ONTWERP.md): twee huizen in doorsnede met materialen en instorting, sloten, schuurtjes, schutting; gezinnen van 4 met eigen eigenschappen (Kenney Mini Characters); kaarten (3 per beurt uit een stapel van 20): tuinkabouter, stoeptegel, frikandel speciaal, vuurwerk, koekenpan, verhuisdoos, knokploeg, sproeivliegtuigje; vuur, gladde plekken, ambulance, naambordje, sudden death (sluizen open).
+- Alle middeleeuwse onderdelen weg.
+- Getest: tools/test.mjs, tools/speel.cjs, schermafbeeldingen.
 
 ## 3.0.0 · 18 december 2026
 - Op aanwijzing van Bob: geen geld/winkel; wapens kiezen vóór het spel (pistool altijd + 1–2 uit granaat, bazooka, kanon; vier uitgegrijsd voor later); beurten van 1 minuut met één schot; tik op de grond om te lopen; mikken door je strijder te spannen (band, pijl, vizier, begin van de baan); camera volgt het schot en blijft bij de inslag; vertraagde herhaling bij ≥ 40 schade of een verslagen strijder; gemetselde schuilblokken op het veld.

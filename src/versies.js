@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '4.0.0', datum: '19 december 2026',
+    tekst: [
+      'Nieuw spel: Burenruzie. Twee gezinnen in twee huizen naast elkaar, met een schutting ertussen.',
+      'Huizen gaan kapot en storten in. Wie in de sloot valt, is af.',
+      'Elke beurt krijg je drie kaarten en speel je er één: tuinkabouter, stoeptegel, frikandel speciaal, vuurwerk, koekenpan, verhuisdoos, knokploeg of sproeivliegtuigje.',
+      'Tik op de grond om te lopen. Gooien doe je door je figuur te spannen; de koekenpan tik je op een buurman naast je; het vliegtuigje stuur je met een lijn.',
+      'Je wint als het hele gezin van de ander met de ambulance is opgehaald, of als zijn naambordje van de gevel valt.',
+    ],
+  },
+  {
     versie: '3.0.0', datum: '18 december 2026',
     tekst: [
       'Vóór het spel kies je je wapens: het pistool heb je altijd, daar kies je er één of twee bij (granaat, bazooka of kanon). Grijze wapens komen later.',

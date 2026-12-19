@@ -1,82 +1,94 @@
-// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog. 0 = lucht, 1 = aarde, 2 = steen, 3 = toren (onverwoestbaar, je ziet het model), 4 = schuilblok (gemetselde steen).
+// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog, met materialen.
+// Van links naar rechts: sloot · stoep · huis Blauw · tuin met schuurtje · schutting · tuin met schuurtje · huis Rood · stoep · sloot.
 // Puur rekenwerk, zonder beeld: ook bruikbaar in tests en voor de computerspeler.
 
 export const W = 2000, H = 900, WATER = 46;
+export const GROND = 140;          // hoogte van de tuinen en de stoep
+export const M = { LUCHT: 0, AARDE: 1, BAKSTEEN: 2, KZS: 3, HOUT: 4, GLAS: 5, DAKPAN: 6, KARTON: 7, TEGEL: 8 };
+// Hoe taai: een krater is in dit materiaal zo veel kleiner (1 = gewoon, kleiner = taaier, groter = breekt makkelijk)
+export const TAAI = [0, 1, 0.55, 0.75, 0.9, 1.6, 1, 1.15, 0.6];
+export const BRANDBAAR = (v) => v === M.HOUT || v === M.KARTON;
+export const BOUW = (v) => v >= 2 && v <= 7; // kan instorten
 
 export function rng(zaad) {
   let a = zaad >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-
 const glad = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// Waar de kampen en de bron staan (vast, zodat beide kanten eerlijk zijn).
-export const KAMP_X = [230, W - 230];
-export const BRON_X = W / 2;
-export const TOREN = { b: 38, h: 92 }; // breedte en hoogte van de toren (steen)
+// Maten van een huis (x0 = linkerkant). Rood is het spiegelbeeld: straatkant rechts.
+export const HUIS = { b: 240, muur: 10, etage: 50, vloer: 6, dak: 90, pan: 8 };
+export const HUIS_X = [205, W - 205 - HUIS.b];
 
 export function maakVeld(zaad) {
   const r = rng(zaad);
   const m = new Uint8Array(W * H);
-  // Hoogtelijn: golvende heuvels, vlakke plekken voor de kampen en de bron, kliffen aan de randen.
-  const golven = Array.from({ length: 5 }, (_, i) => ({ a: (60 / (i + 1)) * (0.6 + r() * 0.8), f: (i + 1) * (0.9 + r() * 0.6) * Math.PI * 2 / W, p: r() * 7 }));
-  const kampH = 420 + r() * 50, bronH = 330 + r() * 60, dal = 250 + r() * 50;
+  // Grond: sloten aan de randen, tuinen met lichte golving
   const h = new Float32Array(W);
+  const golf = [r() * 6, r() * 6];
   for (let x = 0; x < W; x++) {
-    let y = dal; for (const g of golven) y += g.a * Math.sin(x * g.f + g.p);
-    // spiegel-achtig maar niet gelijk: midden hoger of lager per zaad
-    for (const kx of KAMP_X) { const d = Math.abs(x - kx); const t = 1 - glad(70, 260, d); y = y * (1 - t) + kampH * t; }
-    { const d = Math.abs(x - BRON_X); const t = 1 - glad(45, 190, d); y = y * (1 - t) + bronH * t; }
-    const rand = Math.min(x, W - 1 - x); y = y * glad(20, 110, rand) + (WATER - 30) * (1 - glad(20, 110, rand));
+    const rand = Math.min(x, W - 1 - x);
+    let y = GROND;
+    const tuin = Math.sin(x * 0.011 + golf[0]) * 7 + Math.sin(x * 0.027 + golf[1]) * 3;
+    y += tuin * glad(470, 560, rand);
+    y = y * glad(95, 135, rand) + 12 * (1 - glad(95, 135, rand)); // talud naar de sloot
     h[x] = y;
   }
-  for (let x = 0; x < W; x++) { const top = Math.round(h[x]); for (let y = 0; y < top && y < H; y++) m[y * W + x] = 1; }
-  // Stenen lagen diep in de grond
-  for (let i = 0; i < 6; i++) {
-    const cx = 120 + r() * (W - 240), cy = 40 + r() * 130, rx = 30 + r() * 60, ry = 14 + r() * 24;
-    vulEllips(m, cx, cy, rx, ry, 2, true, r() * 7);
-  }
-  // Grotten: alleen onder de grond, niet bij kampen of bron
-  let grotten = 0;
-  for (let p = 0; p < 40 && grotten < 4; p++) {
-    const cx = 160 + r() * (W - 320), rx = 26 + r() * 46, ry = 16 + r() * 18;
-    if (KAMP_X.some(k => Math.abs(cx - k) < 190) || Math.abs(cx - BRON_X) < 120) continue;
-    const cy = h[Math.round(cx)] - 45 - ry - r() * 70;
-    if (cy - ry < WATER + 30) continue;
-    vulEllips(m, cx, cy, rx, ry, 0, false); grotten++;
-  }
-  const veld = { m, zaad, kampen: [], bron: { x: BRON_X, y: Math.round(h[BRON_X]) } };
-  // Torens van steen op de kampen
-  KAMP_X.forEach((kx, i) => {
-    const tx = kx + (i === 0 ? -55 : 55), gy = Math.round(h[Math.round(tx)]);
-    vulRechthoek(m, tx - TOREN.b / 2, gy - 6, TOREN.b, TOREN.h + 6, 3);
-    veld.kampen.push({ x: kx, y: Math.round(h[kx]), toren: { x: tx, y: gy } });
+  for (let x = 0; x < W; x++) { const top = Math.round(h[x]); for (let y = 0; y < top; y++) m[y * W + x] = M.AARDE; }
+  // Stoep: tegels
+  for (const [a, b] of [[120, HUIS_X[0]], [HUIS_X[1] + HUIS.b, W - 120]]) vulRechthoek(m, a, GROND - 6, b - a, 6, M.TEGEL);
+  const veld = { m, zaad, huizen: [], schuurtjes: [], schutting: null, spawns: [[], []], hoogte: h };
+  HUIS_X.forEach((x0, i) => veld.huizen.push(bouwHuis(m, x0, i === 1)));
+  // Schuurtjes achter in de tuin, schutting precies in het midden
+  for (const [x, spiegel] of [[760, false], [W - 760 - 70, true]]) veld.schuurtjes.push(bouwSchuur(m, x, Math.round(h[x + 35]), spiegel));
+  const sy = Math.round(h[W / 2]);
+  vulRechthoek(m, W / 2 - 4, sy - 6, 8, 66, M.HOUT); veld.schutting = { x: W / 2, y: sy, h: 60 };
+  // Beginplekken [vader, moeder, puber, opa]: vader in de kamer, moeder boven, puber op zolder, opa in de keuken
+  veld.huizen.forEach((hs, i) => {
+    const binnen = (d) => i === 0 ? hs.x0 + d : hs.x0 + HUIS.b - d;
+    veld.spawns[i] = [binnen(50), binnen(60), binnen(110), binnen(216)].map(x => Math.round(x));
   });
-  // Schuilblokken: gemetselde blokken op het veld, soms twee op elkaar
-  const blokken = [];
-  for (let p = 0; p < 80 && blokken.length < 9; p++) {
-    const x = Math.round(140 + r() * (W - 280));
-    if (KAMP_X.some(k => Math.abs(x - k) < 120) || Math.abs(x - BRON_X) < 70 || blokken.some(b => Math.abs(b.x - x) < 110)) continue;
-    const y0 = oppervlak(m, x); if (y0 < WATER + 40) continue;
-    const b = 22 + Math.round(r() * 14), hoog = 24 + Math.round(r() * 22) + (r() < 0.3 ? 24 : 0);
-    // op de laagste kant van de helling zetten, zodat hij niet zweeft
-    const grond = Math.min(oppervlak(m, x - b / 2), oppervlak(m, x + b / 2));
-    vulRechthoek(m, x - b / 2, grond - 4, b, hoog + (y0 - grond) + 4, 4);
-    blokken.push({ x, y: grond, b, h: hoog });
-  }
-  veld.blokken = blokken;
   return veld;
 }
 
-export function vulEllips(m, cx, cy, rx, ry, waarde, alleenAarde, grillig = null) {
-  for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, Math.ceil(cy + ry)); y++)
-    for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(W - 1, Math.ceil(cx + rx)); x++) {
-      const dx = (x - cx) / rx, dy = (y - cy) / ry; let grens = 1;
-      if (grillig !== null) { const h = Math.atan2(dy, dx); grens = 0.72 + 0.16 * Math.sin(h * 3 + grillig) + 0.08 * Math.sin(h * 7 + grillig * 2) + 0.05 * Math.sin(h * 13 + grillig * 3); grens *= grens; }
-      if (dx * dx + dy * dy > grens) continue;
-      const i = y * W + x; if (alleenAarde && m[i] !== 1) continue; m[i] = waarde;
-    }
+function bouwHuis(m, x0, spiegel) {
+  const { b, muur, etage, vloer, dak, pan } = HUIS, y0 = GROND;
+  const X = (d, w = 0) => spiegel ? x0 + b - d - w : x0 + d; // d gemeten vanaf de straatkant
+  const R = (d, y, w, hh, v) => vulRechthoek(m, X(d, w), y, w, hh, v);
+  const top = y0 + 2 * etage;          // bovenkant zoldervloer
+  R(0, y0 - 10, b, 10, M.KZS);                                   // fundering en vloer begane grond
+  R(0, y0, muur, 2 * etage, M.BAKSTEEN); R(b - muur, y0, muur, 2 * etage, M.BAKSTEEN); // buitenmuren
+  R(muur, y0 + etage - vloer, b - 2 * muur, vloer, M.HOUT); R(0, top - vloer, b, vloer, M.HOUT); // vloeren
+  // dak: twee hellingen dakpannen, zolder eronder leeg
+  for (let d = -6; d < b + 6; d++) {
+    const t = 1 - Math.abs((d - b / 2) / (b / 2 + 6)), hoog = Math.round(t * dak);
+    const x = X(d); if (x < 0 || x >= W) continue;
+    for (let k = Math.max(0, hoog - pan); k < hoog; k++) m[(top + k) * W + x] = M.DAKPAN;
+  }
+  // binnenmuur beneden (kalkzandsteen) met deuropening
+  R(100, y0, 8, etage - vloer, M.KZS); R(100, y0, 8, 34, M.LUCHT);
+  // ramen (glas) in voor- en achtergevel
+  for (const v of [y0 + 14, y0 + etage + 12]) { R(0, v, muur, 22, M.GLAS); R(b - muur, v, muur, 22, M.GLAS); }
+  // voordeur (hout) aan de straat, achterdeur open naar de tuin
+  R(0, y0, muur, 34, M.HOUT); R(b - muur, y0, muur, 34, M.LUCHT);
+  // trap: vanuit de keuken (tuinkant) omhoog naar de overloop; gat in de vloer boven het hoge eind
+  for (let i = 0; i < 8; i++) R(192 - i * 9, y0, 9, 6 * (i + 1), M.HOUT);
+  R(129, y0 + etage - vloer, 56, vloer, M.LUCHT);
+  // zolderluik: met een sprong naar boven
+  R(150, top - vloer, 46, vloer, M.LUCHT);
+  const voorX = spiegel ? x0 + b : x0; // buitenkant van de voorgevel
+  return { x0, spiegel, bordje: { x: spiegel ? voorX + 3 : voorX - 3, y: y0 + 2, b: 12, h: 46, beeldY: y0 + 42 }, deur: { x: voorX, y: y0 }, nok: top + dak };
 }
+
+function bouwSchuur(m, x0, y0, spiegel) {
+  const b = 70, hh = 46;
+  vulRechthoek(m, x0, y0 - 4, b, 4, M.TEGEL);
+  vulRechthoek(m, x0, y0, 5, hh, M.HOUT); vulRechthoek(m, x0 + b - 5, y0, 5, hh, M.HOUT);
+  vulRechthoek(m, x0 - 4, y0 + hh, b + 8, 6, M.HOUT);
+  vulRechthoek(m, spiegel ? x0 + b - 5 : x0, y0, 5, 32, M.LUCHT); // deur open aan de huiskant
+  return { x: x0, y: y0, b, h: hh };
+}
+
 export function vulRechthoek(m, x0, y0, b, h, waarde) {
   for (let y = Math.max(0, Math.round(y0)); y < Math.min(H, Math.round(y0 + h)); y++)
     for (let x = Math.max(0, Math.round(x0)); x < Math.min(W, Math.round(x0 + b)); x++) m[y * W + x] = waarde;
@@ -84,20 +96,46 @@ export function vulRechthoek(m, x0, y0, b, h, waarde) {
 
 export const vast = (m, x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && x < W && y >= 0 && y < H && m[y * W + x] !== 0; };
 
-// Graaf een krater. Steen is taai: alleen het binnenste deel gaat weg. Geeft het vak terug dat veranderd is.
-export function graaf(m, cx, cy, r) {
-  const rs = r * 0.55, x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
+// Graaf een krater; elk materiaal is anders taai. Geeft het vak terug dat veranderd is.
+export function graaf(m, cx, cy, r, alleen = null) {
+  const rr = r * 1.6, x0 = Math.max(0, Math.floor(cx - rr)), x1 = Math.min(W - 1, Math.ceil(cx + rr)), y0 = Math.max(0, Math.floor(cy - rr)), y1 = Math.min(H - 1, Math.ceil(cy + rr));
   let weg = 0;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const d2 = (x - cx) ** 2 + (y - cy) ** 2, i = y * W + x;
-    if (m[i] === 1 && d2 <= r * r) { m[i] = 0; weg++; } else if ((m[i] === 2 || m[i] === 4) && d2 <= rs * rs) { m[i] = 0; weg++; }
+    const i = y * W + x, v = m[i]; if (!v || (alleen && !alleen(v))) continue;
+    const t = r * TAAI[v];
+    if ((x - cx) ** 2 + (y - cy) ** 2 <= t * t) { m[i] = 0; weg++; }
   }
   return { x0, y0, x1, y1, weg };
 }
 
-// Losse stukjes die nergens meer aan vastzitten zijn er in dit spel gewoon (zoals zwevende eilandjes): bewust geen instorting.
+// Instorten: bouwdelen die nergens meer (via bouwdelen) aan aarde, tegels of de bodem vastzitten, worden losse brokken.
+// Alleen binnen het venster rond een klap; wat de rand van het venster raakt telt als vast.
+export function losseBrokken(m, x0, y0, x1, y1) {
+  x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W - 1, Math.ceil(x1)); y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1));
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, gezien = new Uint8Array(bw * bh), brokken = [];
+  const stapel = new Int32Array(bw * bh);
+  for (let sy = 0; sy < bh; sy++) for (let sx = 0; sx < bw; sx++) {
+    const k = sy * bw + sx; if (gezien[k]) continue;
+    if (!BOUW(m[(sy + y0) * W + sx + x0])) continue;
+    let n = 0, vast_ = false; const pix = []; stapel[n++] = k; gezien[k] = 1;
+    while (n) {
+      const p = stapel[--n], px = p % bw, py = (p / bw) | 0, x = px + x0, y = py + y0;
+      pix.push(x, y, m[y * W + x]);
+      if (px === 0 || py === 0 || px === bw - 1 || py === bh - 1 || y === 0) vast_ = true;
+      for (let d = 0; d < 4; d++) {
+        const qx = px + (d === 0 ? 1 : d === 1 ? -1 : 0), qy = py + (d === 2 ? 1 : d === 3 ? -1 : 0);
+        if (qx < 0 || qy < 0 || qx >= bw || qy >= bh) continue;
+        const v = m[(qy + y0) * W + qx + x0];
+        if (v === M.AARDE || v === M.TEGEL) { vast_ = true; continue; }
+        const q = qy * bw + qx; if (gezien[q] || !BOUW(v)) continue;
+        gezien[q] = 1; stapel[n++] = q;
+      }
+    }
+    if (!vast_) brokken.push(pix);
+  }
+  return brokken;
+}
 
-// Hoogste vaste punt onder (x, y), of -1
 export function grondOnder(m, x, y) {
   x = Math.round(x); if (x < 0 || x >= W) return -1;
   for (let yy = Math.min(H - 1, Math.round(y)); yy >= 0; yy--) if (m[yy * W + x]) return yy + 1;
@@ -105,7 +143,6 @@ export function grondOnder(m, x, y) {
 }
 export function oppervlak(m, x) { return grondOnder(m, x, H - 1); }
 
-// Compact bewaren (run-length) voor opslaan in localStorage
 export function inpakken(m) {
   const uit = []; let v = m[0], n = 0;
   for (let i = 0; i < m.length; i++) { if (m[i] === v && n < 65535) n++; else { uit.push(v, n); v = m[i]; n = 1; } }

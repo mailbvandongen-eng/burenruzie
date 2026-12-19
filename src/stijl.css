@@ -73,6 +73,19 @@ button { font: inherit; color: inherit; }
 .wapenKnop.aan { background: #fff; border-color: #fff; box-shadow: 0 0 0 4px var(--goud); }
 #wapenbalk.wacht { opacity: 0.4; pointer-events: none; }
 
+/* Hand */
+#hand { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--veilig-o)); display: flex; gap: 10px; z-index: 5; align-items: flex-end; }
+.kaart { position: relative; width: 84px; height: 112px; border-radius: 12px; border: 3px solid #fff; background: linear-gradient(160deg, #fffaf0, #f0e2c4); box-shadow: 0 6px 16px rgba(0,0,0,0.35); padding: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s; }
+.kaart img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3)); }
+.kaart.aan { transform: translateY(-16px) scale(1.06); border-color: var(--goud); box-shadow: 0 0 0 4px var(--goud), 0 10px 20px rgba(0,0,0,0.4); }
+.kaart.zeldzaam { background: linear-gradient(160deg, #fff6d0, #f2c94c); }
+#hand.wacht { opacity: 0.4; pointer-events: none; }
+.kantKnop { position: fixed; top: 50%; width: 76px; height: 120px; margin-top: -60px; border: 0; border-radius: 20px; background: rgba(255,255,255,0.85); z-index: 6; box-shadow: 0 6px 20px rgba(0,0,0,0.35); animation: wenk2 1s infinite alternate; }
+#kantL { left: calc(12px + var(--veilig-l)); } #kantR { right: calc(12px + var(--veilig-r)); }
+.kantKnop::after { content: ""; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border: 22px solid transparent; margin: -22px 0 0 -11px; border-left-color: #2b2118; }
+#kantL::after { border-left-color: transparent; border-right-color: #2b2118; margin-left: -33px; }
+@keyframes wenk2 { to { box-shadow: 0 0 0 6px var(--goud), 0 6px 20px rgba(0,0,0,0.35); } }
+
 /* Doorgeven */
 #doorgeven { flex-direction: column; background: rgba(20, 30, 45, 0.55); cursor: pointer; gap: 24px; }
 .beurtStip { width: 120px; height: 120px; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
@@ -123,11 +136,12 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 
 /* Liggend op een telefoon: alles iets compacter */
 @media (orientation: landscape) and (max-height: 600px) {
-  #wapenbalk { left: auto; right: calc(10px + var(--veilig-r)); top: 50%; bottom: auto; transform: translateY(-40%); flex-direction: column; padding: 10px 8px; }
+  #hand { left: auto; right: calc(10px + var(--veilig-r)); top: 50%; bottom: auto; transform: translateY(-46%); flex-direction: column; }
+  .kaart.aan { transform: translateX(-16px) scale(1.06); }
 }
 @media (max-height: 460px) {
   .keuzeWapen img { width: 40px; height: 40px; } .keuzeWapen { padding: 4px 2px; font-size: 12px; } .keuzeKop { font-size: 18px; } #keuzeWapens { gap: 6px; }
-  .wapenKnop { width: 56px; height: 56px; }
+  .kaart { width: 66px; height: 88px; }
   .wapenKnop { width: 58px; height: 58px; } .keuzeWapen img { width: 48px; height: 48px; }
   h1 { font-size: 34px; } .beginKaart { padding: 14px; gap: 8px; } .knop { min-height: 44px; }
 }

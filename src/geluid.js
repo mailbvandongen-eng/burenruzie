@@ -1,5 +1,5 @@
 // Echte opnames (Freesound, Kenney), afgespeeld met Web Audio. Bronnen in README.
-const NAMEN = ['boog', 'pijl', 'pijlhout', 'katapult', 'inslag', 'knal', 'plof', 'plons', 'val', 'juich', 'klang', 'vuur', 'au1', 'au2', 'au3', 'hoorn', 'munten', 'kraak', 'steen', 'stap1', 'stap2', 'doek', 'sfeer'];
+const NAMEN = ['inslag', 'knal', 'plof', 'plons', 'val', 'juich', 'klang', 'vuur', 'au1', 'au2', 'au3', 'kraak', 'steen', 'stap1', 'stap2', 'doek', 'sfeer', 'pan', 'vliegtuig', 'fluit', 'splat', 'motor'];
 export class Geluid {
   constructor() { this.buf = {}; this.aan = localStorage.getItem('beleg-geluid') !== 'uit'; this.ctx = null; this.sfeerBron = null; }
   start() {

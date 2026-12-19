@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Beleg">
+<meta name="apple-mobile-web-app-title" content="Burenruzie">
 <meta name="theme-color" content="#5d8fc4">
-<title>Beleg</title>
+<title>Burenruzie</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=3.0.0-231d0633">
+<link rel="stylesheet" href="src/stijl.css?v=4.0.0-ca7224bd">
 </head>
 <body>
 <div id="spel"></div>
@@ -25,8 +25,10 @@
   <div class="team" id="team1"><span class="leven"><i class="hp"></i></span><span class="stip"></span></div>
 </div>
 
-<!-- Wapens onderin -->
-<div id="wapenbalk" class="verborgen"></div>
+<!-- Hand met kaarten onderin -->
+<div id="hand" class="verborgen"></div>
+<!-- Knokploeg: kies een kant -->
+<button id="kantL" class="kantKnop verborgen" aria-label="Links"></button><button id="kantR" class="kantKnop verborgen" aria-label="Rechts"></button>
 
 <!-- Doorgeven bij samen spelen -->
 <div id="doorgeven" class="scherm verborgen"><div class="beurtStip"></div><div class="tik"></div></div>
@@ -37,7 +39,7 @@
 <!-- Begin -->
 <div id="begin" class="scherm">
   <div class="beginKaart">
-    <h1>Beleg</h1>
+    <h1>Burenruzie</h1>
     <div id="laden"><i></i></div>
     <div id="beginKnoppen" class="verborgen">
       <button class="knop" id="verder">Verder spelen</button>
@@ -50,16 +52,6 @@
       <button class="knop" id="samen">Samen op één telefoon</button>
     </div>
     <button class="versie" id="versieKnop"></button>
-  </div>
-</div>
-
-<!-- Wapens kiezen -->
-<div id="keuze" class="scherm verborgen">
-  <div class="beginKaart">
-    <h2 class="keuzeKop">Kies je wapens</h2>
-    <div id="keuzeWapens"></div>
-    <button class="knop hoofd" id="keuzeStart">Beginnen</button>
-    <button class="knop" id="keuzeTerug">Terug</button>
   </div>
 </div>
 
@@ -94,8 +86,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=3.0.0-231d0633","./src/beeld.js":"./src/beeld.js?v=3.0.0-231d0633","./src/geluid.js":"./src/geluid.js?v=3.0.0-231d0633","./src/iconen.js":"./src/iconen.js?v=3.0.0-231d0633","./src/main.js":"./src/main.js?v=3.0.0-231d0633","./src/regels.js":"./src/regels.js?v=3.0.0-231d0633","./src/versies.js":"./src/versies.js?v=3.0.0-231d0633","./src/wereld.js":"./src/wereld.js?v=3.0.0-231d0633","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=3.0.0-231d0633","./lib/three-addons.js":"./lib/three-addons.js?v=3.0.0-231d0633","./lib/three.module.js":"./lib/three.module.js?v=3.0.0-231d0633"}}</script>
-<script type="module" src="./src/main.js?v=3.0.0-231d0633"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=4.0.0-ca7224bd","./src/beeld.js":"./src/beeld.js?v=4.0.0-ca7224bd","./src/geluid.js":"./src/geluid.js?v=4.0.0-ca7224bd","./src/iconen.js":"./src/iconen.js?v=4.0.0-ca7224bd","./src/main.js":"./src/main.js?v=4.0.0-ca7224bd","./src/regels.js":"./src/regels.js?v=4.0.0-ca7224bd","./src/versies.js":"./src/versies.js?v=4.0.0-ca7224bd","./src/wereld.js":"./src/wereld.js?v=4.0.0-ca7224bd","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=4.0.0-ca7224bd","./lib/three-addons.js":"./lib/three-addons.js?v=4.0.0-ca7224bd","./lib/three.module.js":"./lib/three.module.js?v=4.0.0-ca7224bd"}}</script>
+<script type="module" src="./src/main.js?v=4.0.0-ca7224bd"></script>
 <!-- /versie -->
 </body>
 </html>

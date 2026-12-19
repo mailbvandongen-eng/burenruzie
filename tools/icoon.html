@@ -2,21 +2,21 @@
 <canvas id="c" width="1024" height="1024"></canvas>
 <script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
 <script type="module">
-// App-icoon: de echte blijde (Kenney Castle Kit) op een rustige luchtblauwe achtergrond
+// App-icoon: de tuinkabouter (Polygonal Mind, CC0) op een rustig grasgroene achtergrond
 import * as THREE from '../lib/three.module.js';
 import { GLTFLoader } from '../lib/three-addons.js';
 import { MeshoptDecoder } from '../lib/meshopt_decoder.mjs';
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
 r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const sc = new THREE.Scene(); sc.background = new THREE.Color('#9fc4e2');
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#a9cf8a');
 sc.add(new THREE.HemisphereLight(0xeef6ff, 0x8a7a5a, 1.6));
 const zon = new THREE.DirectionalLight(0xfff1dc, 2.6); zon.position.set(-2, 5, 4); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); zon.shadow.radius = 8; zon.shadow.camera.left = zon.shadow.camera.bottom = -3; zon.shadow.camera.right = zon.shadow.camera.top = 3; sc.add(zon);
 const grond = new THREE.Mesh(new THREE.CircleGeometry(1.75, 64), new THREE.ShadowMaterial({ opacity: 0.22 })); grond.rotation.x = -Math.PI / 2; grond.receiveShadow = true; sc.add(grond);
 const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
-const g = await l.loadAsync('../assets/modellen/siege-trebuchet.glb'); const m = g.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
-m.rotation.y = -0.65; sc.add(m);
+const g = await l.loadAsync('../assets/modellen/kabouter.glb'); const m = g.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+m.rotation.y = -1.15; sc.add(m); { const b0 = new THREE.Box3().setFromObject(m), h0 = b0.max.y - b0.min.y; m.scale.setScalar(2.1 / h0); }
 const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3());
 m.position.x -= c.x; m.position.z -= c.z;
-const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100); cam.position.set(0.2, 2.0, 5.6); cam.lookAt(0, 0.95, 0);
+const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100); cam.position.set(0.15, 1.25, 5.4); cam.lookAt(0, 1.02, 0);
 r.render(sc, cam); window.klaar = true;
 </script></body></html>

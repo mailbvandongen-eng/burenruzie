@@ -1,19 +1,19 @@
-// Beleg: alles aan elkaar geknoopt (begin, wapenkeuze, beurten, bediening, computer, herhaling, opslaan, updates).
-import { Spel, WAPENS, KIESBAAR, MAX_EXTRA, DT, BEURT_TIJD } from './regels.js';
-import { W } from './wereld.js';
-import { Computer, besteSchot, RUIS } from './ai.js';
-import { Beeld, KLEUR_CSS } from './beeld.js';
+// Burenruzie: alles aan elkaar geknoopt (begin, beurten, kaarten en gebaren, computer, herhaling, opslaan, updates).
+import { Spel, KAARTEN, DT, BEURT_TIJD, LIJF, GEZIN } from './regels.js';
+import { W, GROND, HUIS } from './wereld.js';
+import { Computer } from './ai.js';
+import { Beeld, KLEUR_CSS, FAMILIE } from './beeld.js';
 import { Geluid } from './geluid.js';
 import { icoon } from './iconen.js';
 import { VERSIE, VERSIES } from './versies.js';
 
 const $ = (id) => document.getElementById(id);
 const wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
-const OPSLAG = 'beleg-spel', KEUZE = 'beleg-wapens';
+const OPSLAG = 'burenruzie-spel';
 const beeld = new Beeld($('spel')), geluid = new Geluid();
 let spel = null, opties = null, demo = true, computer = null;
-const stand = { doelX: null, richten: null, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, doorgeven: false, aiLopen: false, gesprongen: 0, vastTijd: 0 };
-window.__beleg = { get spel() { return spel; }, beeld, stand, get plaatjes() { return PLAATJE; } };
+const stand = { doelX: null, richten: null, lijn: null, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, gesprongen: 0, vastTijd: 0 };
+window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand, get plaatjes() { return PLAATJE; }, vulHand: () => vulHand() };
 
 $('menuKnop').innerHTML = icoon('menu');
 $('versieKnop').textContent = $('versieKnop2').textContent = 'Versie ' + VERSIE;
@@ -24,138 +24,155 @@ const PLAATJE = {};
   await beeld.laad(p => $('laden').firstElementChild.style.width = Math.round(p * 100) + '%');
   startDemo();
   requestAnimationFrame(lus);
-  const draai = { pistool: [0.2, -1.57, 0], granaat: [0.2, 0.4, 0], bazooka: [0.2, -1.57, 0], kanon: [0.25, -0.9, 0], kruisboog: [0.4, 1.57, 0.3], vuurpot: [0.3, 0.4, 0], geweer: [0.2, -1.57, 0], kruitvat: [0.3, 0.4, 0] };
-  for (const k in WAPENS) PLAATJE[k] = beeld.plaatje(WAPENS[k].model, { draai: draai[k] });
+  PLAATJE.kabouter = beeld.plaatje('kabouter', { draai: [0, 0.4, 0] });
+  PLAATJE.frikandel = beeld.plaatje('frikandel-speciaal', { draai: [0.6, 0.2, 0.2] });
+  PLAATJE.vuurwerk = beeld.plaatje('vuurwerk', { draai: [0, 0.3, -0.5] });
+  PLAATJE.koekenpan = beeld.plaatje('frying-pan', { draai: [0.7, 0.6, 0] });
+  PLAATJE.verhuisdoos = beeld.plaatje('cardboardBoxClosed', { draai: [0.3, -0.6, 0] });
+  PLAATJE.vliegtuig = beeld.plaatje('vliegtuig', { draai: [0.25, -0.5, 0] });
+  PLAATJE.knokploeg = beeld.plaatje(null, { draai: [0.1, 0, 0], groep: beeld.groepje(['character-worker', 'character-female-b', 'character-female-a']) });
+  PLAATJE.stoeptegel = tegelPlaatje();
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
-  toonVerder();
-  toonWijzigingenNaUpdate();
+  toonVerder(); toonWijzigingenNaUpdate();
 })();
+function tegelPlaatje() { // stoeptegel: grijze tegel met een randje
+  const c = document.createElement('canvas'); c.width = c.height = 192; const g = c.getContext('2d');
+  g.translate(96, 100); g.rotate(-0.35); g.fillStyle = '#6f6b66'; g.fillRect(-62, -44, 124, 96); g.fillStyle = '#a7a39c'; g.fillRect(-60, -52, 120, 92);
+  g.fillStyle = 'rgba(0,0,0,0.08)'; for (let i = 0; i < 40; i++) g.fillRect(-58 + Math.random() * 110, -50 + Math.random() * 84, 3, 3);
+  return c.toDataURL();
+}
 function toonVerder() {
-  let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = !!(b && b.wapens && b.beurt && b.beurt.fase !== undefined && b.beurt.tijd <= BEURT_TIJD); if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); }
+  let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = !!(b && b.burenruzie); if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); }
   $('verder').classList.toggle('verborgen', !ok);
 }
-
 function startDemo() {
-  demo = true; computer = null; spel = new Spel({ zaad: 20261218, modus: 'samen' }); spel.rust = 1e9;
-  beeld.koppel(spel); beeld.verbergWijzer = true; beeld.cam.doelZicht = beeld.standaardZicht * 1.25; beeld.cam.doelY = 470;
-  for (const id of ['boven', 'wapenbalk', 'doorgeven', 'film']) $(id).classList.add('verborgen');
+  demo = true; computer = null; spel = new Spel({ zaad: 20261219, modus: 'samen' }); spel.rust = 1e9;
+  beeld.koppel(spel); beeld.verbergWijzer = true; beeld.cam.doelZicht = beeld.standaardZicht * 1.3; beeld.cam.doelY = 230;
+  for (const id of ['boven', 'hand', 'doorgeven', 'film', 'kantL', 'kantR']) $(id).classList.add('verborgen');
 }
-
-// ---------- wapens kiezen (vóór het spel) ----------
-let keuze = (() => { try { const k = JSON.parse(localStorage.getItem(KEUZE)); if (Array.isArray(k)) { const g = k.filter(x => KIESBAAR.includes(x)).slice(0, MAX_EXTRA); if (g.length) return g; } } catch { } return ['granaat', 'bazooka']; })();
-function toonKeuze(o) {
-  opties = o; $('begin').classList.add('verborgen'); $('keuze').classList.remove('verborgen');
-  $('keuzeWapens').innerHTML = Object.entries(WAPENS).map(([k, w]) => `<button class="keuzeWapen ${w.vast ? 'vast' : w.later ? 'later' : keuze.includes(k) ? 'aan' : ''}" data-wapen="${k}" ${w.later ? 'disabled' : ''}><img src="${PLAATJE[k]}" alt="">${w.naam}</button>`).join('');
-}
-$('keuzeWapens').addEventListener('click', ev => {
-  const k = ev.target.closest('[data-wapen]')?.dataset.wapen; if (!k || !KIESBAAR.includes(k)) return;
-  if (keuze.includes(k)) { if (keuze.length > 1) keuze = keuze.filter(x => x !== k); } else { keuze.push(k); if (keuze.length > MAX_EXTRA) keuze.shift(); }
-  localStorage.setItem(KEUZE, JSON.stringify(keuze)); geluid.start(); geluid.speel('doek', { volume: 0.4 }); toonKeuze(opties);
-});
-$('keuzeStart').addEventListener('click', () => { $('keuze').classList.add('verborgen'); begin({ ...opties, wapens: keuze }); });
-$('keuzeTerug').addEventListener('click', () => { $('keuze').classList.add('verborgen'); $('begin').classList.remove('verborgen'); });
 
 function begin(o, bewaard = null) {
   geluid.start();
   try { spel = bewaard ? new Spel({}, bewaard) : new Spel(o); } catch { localStorage.removeItem(OPSLAG); toonVerder(); return; }
-  opties = { modus: spel.modus, moeilijk: spel.moeilijk, wapens: spel.wapens.slice(1) };
+  opties = { modus: spel.modus, moeilijk: spel.moeilijk };
   demo = false; computer = new Computer(spel);
-  Object.assign(stand, { richten: null, doelX: null, herhaling: null, tijdSchaal: 1, aiLopen: false, vrij: false });
+  Object.assign(stand, { richten: null, lijn: null, doelX: null, herhaling: null, tijdSchaal: 1, aiLopen: false, vrij: false });
   spel.voorAfronden = voorAfronden;
   beeld.koppel(spel); beeld.verbergWijzer = false;
   koppelGebeurtenissen();
-  ['begin', 'menu', 'einde', 'keuze'].forEach(id => $(id).classList.add('verborgen'));
+  ['begin', 'menu', 'einde'].forEach(id => $(id).classList.add('verborgen'));
   $('boven').classList.remove('verborgen');
-  geluid.speel('hoorn', { volume: 0.55 });
-  vulWapenbalk();
   beurtBegonnen({ team: spel.beurt.team });
 }
 
 // ---------- gebeurtenissen van het spel ----------
 function koppelGebeurtenissen() {
-  const s = spel, camX = () => beeld.cam.x;
+  const s = spel, camX = () => beeld.cam.x, waar = (x) => ({ x, camX: camX() });
   s.op('beurt', beurtBegonnen);
-  s.op('start', () => { werkHudBij(); beeld.geefWapen(s.actief(), s.beurt.wapen); });
-  s.op('wapen', w => { beeld.geefWapen(s.actief(), w); werkWapenbalkBij(); geluid.speel('doek', { volume: 0.4 }); });
-  s.op('tijdOp', () => { stand.doelX = null; stand.richten = null; beeld.verbergRichten(); werkHudBij(); });
-  s.op('schot', ({ eenheid, wapen }) => {
-    stand.vrij = false; stand.kijkNaar = null; stand.doelX = null;
-    const f = beeld.figuren.get(eenheid.id);
-    if (f) { f.rust = null; beeld.speel(f, { pistool: '1H_Ranged_Shoot', granaat: 'Throw', bazooka: '2H_Ranged_Shoot', kanon: 'Interact' }[wapen] || 'Throw', { eenmaal: true, snel: 1.3 }); }
-    if (wapen === 'granaat') setTimeout(() => beeld.geefWapen(null), 250);
-    geluid.speel({ pistool: 'klang', granaat: 'doek', bazooka: 'knal', kanon: 'inslag' }[wapen], { volume: wapen === 'bazooka' ? 0.5 : 0.8, toon: wapen === 'pistool' ? 1.8 : wapen === 'kanon' ? 0.6 : 1, x: eenheid.x, camX: camX() });
-    if (wapen === 'kanon') beeld.ontploffing({ x: eenheid.x + eenheid.kijk * 22, y: eenheid.y + 12, wapen: 'pistool', straal: 14 });
-    werkHudBij();
+  s.op('start', () => { werkHudBij(); vulHand(); });
+  s.op('kaart', () => { vulHand(); toonKantKnoppen(); });
+  s.op('tijdOp', () => { stand.doelX = null; stand.richten = null; stand.lijn = null; beeld.verbergRichten(); beeld.verbergLijn(); werkHudBij(); });
+  s.op('gespeeld', ({ eenheid, kaart }) => {
+    if (!stand.herhaling?.bezig) stand.gespeeldOp = performance.now();
+    stand.vrij = false; stand.kijkNaar = null; stand.doelX = null; toonKantKnoppen(); vulHand(); werkHudBij();
+    const f = beeld.figuren.get(eenheid.id); if (f) { f.rust = null; beeld.speel(f, KAARTEN[kaart].soort === 'tik' ? 'attack-melee-right' : KAARTEN[kaart].soort === 'gooi' ? 'holding-right-shoot' : 'interact-right', { eenmaal: true, snel: 1.4 }); }
+    if (KAARTEN[kaart].soort === 'gooi') geluid.speel(kaart === 'vuurwerk' ? 'fluit' : 'doek', { volume: 0.7, ...waar(eenheid.x) });
+    if (kaart === 'vliegtuig') geluid.speel('vliegtuig', { volume: 0.9 });
+    if (kaart === 'verhuisdoos') geluid.speel('plof', { ...waar(eenheid.x) });
+    if (kaart === 'knokploeg') geluid.speel('juich', { volume: 0.5, toon: 0.8 });
+    beeld.verbergLijn();
   });
-  s.op('kogel', k => geluid.speel('klang', { volume: 0.6, toon: 1.8, x: k.x, camX: camX() }));
-  s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, x: k.x, camX: camX() }));
+  s.op('nieuw', e => beeld.maakFiguur(e));
+  s.op('weg', ({ eenheid }) => { beeld.gruis({ x: eenheid.x, y: eenheid.y + 10, n: 12 }); });
+  s.op('klap', ({ dader, doel }) => { const f = beeld.figuren.get(dader.id); if (f) beeld.speel(f, 'attack-melee-right', { eenmaal: true, snel: 1.6 }); geluid.speel(dader.team < 0 ? 'plof' : 'pan', { volume: 0.8, ...waar(doel.x) }); beeld.cam.schud = Math.max(beeld.cam.schud, 4); });
+  s.op('trap', d => { geluid.speel('plof', { volume: 0.7, ...waar(d.x) }); beeld.gruis({ x: d.x, y: d.y, n: 8 }); });
+  s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
   s.op('ontploffing', d => {
     beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y };
-    if (d.wapen === 'pistool') geluid.speel('pijlhout', { volume: 0.6, toon: 1.3, x: d.x, camX: camX() });
-    else if (d.straal > 55) geluid.speel('inslag', { toon: 0.85, x: d.x, camX: camX() });
-    else geluid.speel('knal', { x: d.x, camX: camX() });
+    if (d.wapen === 'frikandel') geluid.speel('splat', { ...waar(d.x) });
+    else if (d.wapen === 'stoeptegel') geluid.speel('steen', { ...waar(d.x) });
+    else geluid.speel('knal', { ...waar(d.x) });
+    if (d.vak?.weg > 60) geluid.speel('inslag', { volume: 0.6, ...waar(d.x) });
   });
+  s.op('spetter', d => { beeld.spetter(d); geluid.speel('vuur', { volume: 0.25, ...waar(d.x) }); });
   s.op('veld', vak => beeld.werkVeldBij(s.m, vak));
+  s.op('brok', d => geluid.speel('kraak', { ...waar(d.x) }));
+  s.op('dreun', d => { beeld.dreun(d); geluid.speel('inslag', { volume: Math.min(1, 0.4 + d.n / 3000), toon: 0.7, ...waar(d.x) }); });
+  s.op('gruis', d => beeld.gruis(d));
+  s.op('vuren', v => beeld.werkVurenBij(v));
+  s.op('glad', () => beeld.werkGladBij(s.gladde));
+  s.op('bordje', ({ team }) => { geluid.speel('klang', { toon: 0.6 }); stand.kijkNaar = { x: s.teams[team].huis.bordje.x, y: GROND + 40 }; });
   s.op('geraakt', ({ eenheid, d }) => {
-    const f = beeld.figuren.get(eenheid.id); if (f && d > 0) beeld.speel(f, d > 20 ? 'Hit_B' : 'Hit_A', { eenmaal: true, snel: 1.3 });
-    if (d > 3) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: eenheid.soort === 'schutter' || eenheid.soort === 'magier' ? 1.15 : 0.95, x: eenheid.x, camX: camX() });
+    const f = beeld.figuren.get(eenheid.id); if (f && d > 0 && !eenheid.dood) beeld.speel(f, 'emote-no', { eenmaal: true, snel: 1.6 });
+    if (d > 3 && eenheid.team >= 0) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: eenheid.soort === 'puber' ? 1.25 : eenheid.soort === 'opa' ? 0.85 : 1, ...waar(eenheid.x) });
     werkHudBij();
   });
-  s.op('dood', ({ eenheid }) => { if (!eenheid.verdronken) geluid.speel('val', { x: eenheid.x, camX: camX() }); werkHudBij(); });
-  s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, x: d.x, camX: camX() }); stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
+  s.op('dood', ({ eenheid }) => {
+    werkHudBij(); if (eenheid.team < 0 || eenheid.verdronken) return;
+    geluid.speel('val', { ...waar(eenheid.x) });
+    // de ambulance komt het gezinslid ophalen
+    const h = s.teams[eenheid.team].huis, x = h.spiegel ? h.x0 + HUIS.b + 60 : h.x0 - 60;
+    setTimeout(() => { if (spel === s) { beeld.ambulance(x, h.spiegel ? 1 : -1); geluid.speel('motor', { volume: 0.6, ...waar(x) }); } }, 900);
+    setTimeout(() => { const f = beeld.figuren.get(eenheid.id); if (f && spel === s) f.groep.visible = false; }, 3300);
+  });
+  s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, ...waar(d.x) }); stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
   s.op('water', () => geluid.speel('plons', { volume: 0.5, toon: 0.7 }));
-  s.op('sprong', e => { const f = beeld.figuren.get(e.id); if (f) beeld.speel(f, 'Jump_Start', { eenmaal: true, terug: 'Jump_Idle', snel: 1.8 }); });
-  s.op('geland', ({ eenheid, v }) => { if (v > 200) geluid.speel('plof', { volume: Math.min(1, v / 600), x: eenheid.x, camX: camX() }); });
+  s.op('sprong', e => { const f = beeld.figuren.get(e.id); if (f) beeld.speel(f, 'jump', { eenmaal: true, terug: 'fall', snel: 1.4 }); });
+  s.op('geland', ({ eenheid, v }) => { if (v > 200) geluid.speel('plof', { volume: Math.min(1, v / 600), ...waar(eenheid.x) }); });
+  s.op('terug', () => beeld.herstelFiguren());
   s.op('einde', ({ winnaar }) => {
-    localStorage.removeItem(OPSLAG); $('wapenbalk').classList.add('verborgen');
-    setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) beeld.speel(f, 'Cheer'); geluid.speel('juich', { volume: 0.8 }); }, 600);
-    setTimeout(() => toonEinde(winnaar), 3000);
+    localStorage.removeItem(OPSLAG); $('hand').classList.add('verborgen');
+    setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) beeld.speel(f, 'emote-yes'); geluid.speel('juich', { volume: 0.8 }); }, 600);
+    setTimeout(() => toonEinde(winnaar), 3200);
   });
 }
 
 function beurtBegonnen({ team }) {
   if (!spel || demo) return;
-  Object.assign(stand, { richten: null, doelX: null, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1 });
-  $('film').classList.add('verborgen'); beeld.verbergRichten();
+  Object.assign(stand, { richten: null, lijn: null, doelX: null, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1 });
+  $('film').classList.add('verborgen'); beeld.verbergRichten(); beeld.verbergLijn(); toonKantKnoppen();
   for (const f of beeld.figuren.values()) f.rust = null;
-  beeld.geefWapen(null);
   try { localStorage.setItem(OPSLAG, JSON.stringify(spel.bewaar())); } catch { }
-  werkHudBij();
-  const s0 = spel, nr = spel.beurtNr;
-  const nog = () => spel === s0 && spel.beurtNr === nr && spel.winnaar === null;
+  werkHudBij(); vulHand();
+  const s0 = spel, nr = spel.beurtNr, nog = () => spel === s0 && spel.beurtNr === nr && spel.winnaar === null;
   if (spel.teams[team].ai) { computerBeurt(nog); return; }
-  if (spel.modus === 'samen') {
-    stand.doorgeven = true; $('doorgeven').classList.remove('verborgen'); $('doorgeven').querySelector('.beurtStip').style.background = KLEUR_CSS[team];
-  } else setTimeout(() => { if (nog()) spel.begin(); }, 900);
+  if (spel.modus === 'samen') { $('doorgeven').classList.remove('verborgen'); $('doorgeven').querySelector('.beurtStip').style.background = KLEUR_CSS[team]; }
+  else setTimeout(() => { if (nog()) spel.begin(); }, 900);
 }
-$('doorgeven').addEventListener('click', () => { stand.doorgeven = false; $('doorgeven').classList.add('verborgen'); geluid.start(); spel?.begin(); });
+$('doorgeven').addEventListener('click', () => { $('doorgeven').classList.add('verborgen'); geluid.start(); spel?.begin(); });
 
-// ---------- wapenbalk ----------
-function vulWapenbalk() {
-  $('wapenbalk').innerHTML = spel.wapens.map(k => `<button class="wapenKnop" data-wapen="${k}" aria-label="${WAPENS[k].naam}"><img src="${PLAATJE[k]}" alt=""></button>`).join('');
-}
-function werkWapenbalkBij() {
-  if (!spel || demo) return;
-  const mens = !spel.teams[spel.beurt.team].ai && spel.winnaar === null;
-  $('wapenbalk').classList.toggle('verborgen', !mens);
-  $('wapenbalk').classList.toggle('wacht', !spel.inActie());
-  for (const k of $('wapenbalk').children) k.classList.toggle('aan', k.dataset.wapen === spel.beurt.wapen);
-}
-$('wapenbalk').addEventListener('click', ev => { const k = ev.target.closest('[data-wapen]')?.dataset.wapen; if (k && mensAanZet()) spel.kiesWapen(k); });
+// ---------- hand ----------
 const mensAanZet = () => spel && !demo && spel.inActie() && !spel.teams[spel.beurt.team].ai && !stand.herhaling;
+function vulHand() {
+  if (!spel || demo) return;
+  const b = spel.beurt, mens = !spel.teams[b.team].ai && spel.winnaar === null;
+  $('hand').classList.toggle('verborgen', !mens || !!b.gespeeld);
+  $('hand').classList.toggle('wacht', !spel.inActie());
+  $('hand').innerHTML = b.hand.map((k, i) => `<button class="kaart ${b.kaart === k && i === b.hand.indexOf(k) ? 'aan' : ''} ${['knokploeg', 'vliegtuig'].includes(k) ? 'zeldzaam' : ''}" data-kaart="${k}" aria-label="${KAARTEN[k].naam}"><img src="${PLAATJE[k]}" alt=""></button>`).join('');
+}
+$('hand').addEventListener('click', ev => {
+  const k = ev.target.closest('[data-kaart]')?.dataset.kaart; if (!k || !mensAanZet()) return;
+  geluid.speel('doek', { volume: 0.4 });
+  if (spel.beurt.kaart === k) { spel.beurt.kaart = null; vulHand(); toonKantKnoppen(); return; }
+  spel.kies(k);
+});
+function toonKantKnoppen() { const aan = mensAanZet() && spel.beurt.kaart && KAARTEN[spel.beurt.kaart].soort === 'kant'; $('kantL').classList.toggle('verborgen', !aan); $('kantR').classList.toggle('verborgen', !aan); }
+$('kantL').addEventListener('click', () => mensAanZet() && spel.speel(spel.beurt.kaart, { kant: -1 }));
+$('kantR').addEventListener('click', () => mensAanZet() && spel.speel(spel.beurt.kaart, { kant: 1 }));
 
-// ---------- aanraken: tik op de grond = lopen, je strijder spannen = mikken, twee vingers = zoomen ----------
+// ---------- aanraken: tik op de grond = lopen; met een kaart: spannen, tikken of een lijn trekken; twee vingers = zoomen ----------
 const vingers = new Map(); let gebaar = null;
 const canvas = beeld.renderer.domElement;
 canvas.addEventListener('pointerdown', ev => {
   geluid.start(); canvas.setPointerCapture?.(ev.pointerId);
   vingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t0: performance.now() });
-  if (vingers.size === 2) { const [a, b] = [...vingers.values()]; gebaar = { soort: 'knijp', afstand: Math.hypot(a.x - b.x, a.y - b.y), zicht: beeld.cam.doelZicht }; stand.richten = null; beeld.verbergRichten(); return; }
+  if (vingers.size === 2) { const [a, b] = [...vingers.values()]; gebaar = { soort: 'knijp', afstand: Math.hypot(a.x - b.x, a.y - b.y), zicht: beeld.cam.doelZicht }; stand.richten = null; stand.lijn = null; beeld.verbergRichten(); beeld.verbergLijn(); return; }
   gebaar = { soort: 'schuif' };
   if (!mensAanZet()) return;
-  const e = spel.actief(); if (!e || e.vliegt) return;
-  const p = beeld.naarScherm(e.x, e.y + 16);
-  if (Math.hypot(p.x - ev.clientX, p.y - ev.clientY) < 55) { gebaar = { soort: 'span' }; stand.doelX = null; }
+  const e = spel.actief(), k = spel.beurt.kaart; if (!e || e.vliegt || !k) return;
+  const p = beeld.naarScherm(e.x, e.y + 16), opMij = Math.hypot(p.x - ev.clientX, p.y - ev.clientY) < 55;
+  if (KAARTEN[k].soort === 'gooi' && opMij) { gebaar = { soort: 'span' }; stand.doelX = null; }
+  else if (KAARTEN[k].soort === 'lijn') { const w = beeld.naarWereld(ev.clientX, ev.clientY); gebaar = { soort: 'lijn', x1: w.x, y1: w.y }; }
 });
 canvas.addEventListener('pointermove', ev => {
   const v = vingers.get(ev.pointerId); if (!v) return;
@@ -163,6 +180,7 @@ canvas.addEventListener('pointermove', ev => {
   if (!gebaar) return;
   if (gebaar.soort === 'knijp' && vingers.size === 2) { const [a, b] = [...vingers.values()]; beeld.cam.doelZicht = Math.max(260, Math.min(1900, gebaar.zicht * gebaar.afstand / Math.hypot(a.x - b.x, a.y - b.y))); return; }
   if (gebaar.soort === 'span') { span(ev.clientX, ev.clientY); return; }
+  if (gebaar.soort === 'lijn') { const w = beeld.naarWereld(ev.clientX, ev.clientY); stand.lijn = { x1: gebaar.x1, y1: gebaar.y1, x2: w.x, y2: w.y }; beeld.toonLijn(gebaar.x1, Math.max(gebaar.y1, GROND + 70), w.x, Math.max(w.y, GROND + 70), 0xffd24a); return; }
   if (gebaar.soort === 'schuif' && Math.hypot(ev.clientX - v.x0, ev.clientY - v.y0) > 8) {
     stand.vrij = true; stand.vrijTot = performance.now() + 3000; const f = beeld.cam.zicht / beeld.b, c = beeld.cam;
     c.doelX -= dx * f; c.doelY += dy * f; c.x -= dx * f; c.y += dy * f;
@@ -170,28 +188,34 @@ canvas.addEventListener('pointermove', ev => {
 });
 const loslaten = ev => {
   const v = vingers.get(ev.pointerId); vingers.delete(ev.pointerId); if (!v) return;
+  const tik = Math.hypot(ev.clientX - v.x0, ev.clientY - v.y0) < 10 && performance.now() - v.t0 < 450;
   if (gebaar?.soort === 'span') {
     const r = stand.richten; stand.richten = null; beeld.verbergRichten();
-    if (r && r.kracht > 0.12 && mensAanZet()) spel.vuur(r.hoek, r.kracht);
+    if (r && r.kracht > 0.12 && mensAanZet()) spel.speel(spel.beurt.kaart, { hoek: r.hoek, kracht: r.kracht });
     else { const f = beeld.figuren.get(spel.actief()?.id); if (f) f.rust = null; }
-  } else if (gebaar?.soort === 'schuif' && Math.hypot(ev.clientX - v.x0, ev.clientY - v.y0) < 10 && performance.now() - v.t0 < 450 && mensAanZet()) {
-    // tik op de grond: daarheen lopen
-    const p = beeld.naarWereld(ev.clientX, ev.clientY); stand.doelX = Math.max(10, Math.min(W - 10, p.x)); stand.gesprongen = 0; stand.vastTijd = 0;
+  } else if (gebaar?.soort === 'lijn' && !tik) {
+    const l = stand.lijn; stand.lijn = null;
+    if (l && Math.abs(l.x2 - l.x1) > 60 && mensAanZet()) spel.speel(spel.beurt.kaart, l); else beeld.verbergLijn();
+  } else if (tik && mensAanZet()) {
+    const p = beeld.naarWereld(ev.clientX, ev.clientY), k = spel.beurt.kaart, soort = k && KAARTEN[k].soort;
+    if (soort === 'tik') { const u = spel.levend().filter(u => u.team >= 0 && u.team !== spel.beurt.team && Math.abs(u.x - p.x) < 20 && p.y > u.y - 8 && p.y < u.y + LIJF + 12)[0]; if (u && spel.speel(k, { doel: u.id })) return; }
+    if (soort === 'plek') { if (spel.speel(k, { x: p.x, y: p.y })) return; }
+    stand.doelX = Math.max(10, Math.min(W - 10, p.x)); stand.gesprongen = 0; stand.vastTijd = 0; // anders: daarheen lopen
   }
   if (vingers.size === 0) gebaar = null;
 };
 canvas.addEventListener('pointerup', loslaten); canvas.addEventListener('pointercancel', loslaten);
 canvas.addEventListener('wheel', ev => { ev.preventDefault(); beeld.cam.doelZicht = Math.max(260, Math.min(1900, beeld.cam.doelZicht * (1 + ev.deltaY * 0.0012))); }, { passive: false });
 
-// Spannen: trek van je strijder weg; het schot gaat de andere kant op. Hoe verder, hoe harder.
+// Spannen: trek van je figuur weg; de worp gaat de andere kant op. Hoe verder, hoe harder.
 function span(px, py) {
   const e = spel.actief(); if (!e) return;
   const p = beeld.naarScherm(e.x, e.y + 18), dx = px - p.x, dy = py - p.y, d = Math.hypot(dx, dy);
-  const hoek = Math.atan2(dy, -dx), kracht = WAPENS[spel.beurt.wapen].kogels ? (d > 18 ? 1 : 0) : Math.min(1, Math.max(0, (d - 14) / 130));
+  const hoek = Math.atan2(dy, -dx), kracht = Math.min(1, Math.max(0, (d - 14) / 130));
   if (d > 14) e.kijk = -dx >= 0 ? 1 : -1;
   stand.richten = { hoek, kracht };
-  const f = beeld.figuren.get(e.id); if (f) f.rust = { pistool: '1H_Ranged_Aiming', bazooka: '2H_Ranged_Aiming' }[spel.beurt.wapen] || null;
-  const punten = []; if (kracht > 0.1) spel.baan(e.x, e.y + 18, hoek, kracht, spel.beurt.wapen, WAPENS[spel.beurt.wapen].kogels ? 0.25 : 0.32, e.id, punten);
+  const f = beeld.figuren.get(e.id); if (f) f.rust = 'holding-right';
+  const punten = []; if (kracht > 0.1) spel.baan(e.x, e.y + 18, hoek, kracht * GEZIN[e.soort].worp, spel.beurt.kaart, 0.32, e.id, punten);
   beeld.toonRichten(e, hoek, kracht, punten, beeld.naarWereld(px, py));
 }
 
@@ -199,27 +223,29 @@ function span(px, py) {
 async function computerBeurt(nog) {
   await wacht(900); if (!nog()) return;
   spel.begin(); await wacht(150); if (!nog()) return;
-  const plan = computer.bedenk(); spel.kiesWapen(plan.wapen);
+  const plan = computer.bedenk(); spel.kies(plan.kaart);
   stand.aiLopen = true;
   while (nog() && spel.inActie() && stand.aiLopen) await wacht(50);
   while (nog() && spel.actief()?.vliegt) await wacht(50);
   if (!nog() || !spel.inActie()) return;
-  await wacht(300);
-  // vanaf de echte plek opnieuw mikken
-  const e = spel.actief(), z = besteSchot(spel, e, plan.wapen), r = RUIS[spel.moeilijk] || RUIS[2], g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-  const doelH = (z?.hoek ?? plan.hoek) + g() * r.hoek, doelK = Math.min(1, Math.max(0.12, (z?.kracht ?? plan.kracht) + g() * r.kracht));
-  e.kijk = Math.cos(doelH) >= 0 ? 1 : -1;
-  const f = beeld.figuren.get(e.id); if (f) f.rust = { pistool: '1H_Ranged_Aiming', bazooka: '2H_Ranged_Aiming' }[plan.wapen] || null;
-  const start = e.kijk > 0 ? 0.4 : Math.PI - 0.4, t0 = performance.now();
-  while (nog() && spel.inActie()) {
-    const t = Math.min(1, (performance.now() - t0) / 1200), k = t * t * (3 - 2 * t), hoek = start + (doelH - start) * k, kracht = 0.2 + (doelK - 0.2) * k;
-    const punten = []; spel.baan(e.x, e.y + 18, hoek, kracht, plan.wapen, 0.32, e.id, punten);
-    const vx = e.x - Math.cos(hoek) * (20 + kracht * 60), vy = e.y + 18 - Math.sin(hoek) * (20 + kracht * 60);
-    beeld.toonRichten(e, hoek, kracht, punten, { x: vx, y: vy });
-    if (t >= 1) break; await wacht(16);
-  }
-  await wacht(300); beeld.verbergRichten(); if (!nog() || !spel.inActie()) return;
-  spel.vuur(doelH, doelK);
+  await wacht(350);
+  const e = spel.actief(), k = plan.kaart, w = KAARTEN[k], arg = computer.zet();
+  if (w.soort === 'gooi') {
+    e.kijk = Math.cos(arg.hoek) >= 0 ? 1 : -1; const f = beeld.figuren.get(e.id); if (f) f.rust = 'holding-right';
+    const start = e.kijk > 0 ? 0.5 : Math.PI - 0.5, t0 = performance.now();
+    while (nog() && spel.inActie()) {
+      const t = Math.min(1, (performance.now() - t0) / 1100), q = t * t * (3 - 2 * t), hoek = start + (arg.hoek - start) * q, kracht = 0.2 + (arg.kracht - 0.2) * q;
+      const punten = []; spel.baan(e.x, e.y + 18, hoek, kracht * GEZIN[e.soort].worp, k, 0.32, e.id, punten);
+      beeld.toonRichten(e, hoek, kracht, punten, { x: e.x - Math.cos(hoek) * (20 + kracht * 60), y: e.y + 18 - Math.sin(hoek) * (20 + kracht * 60) });
+      if (t >= 1) break; await wacht(16);
+    }
+    await wacht(250); beeld.verbergRichten();
+  } else if (w.soort === 'lijn') {
+    const t0 = performance.now();
+    while (nog() && spel.inActie()) { const t = Math.min(1, (performance.now() - t0) / 900); beeld.toonLijn(arg.x1, arg.y1, arg.x1 + (arg.x2 - arg.x1) * t, arg.y1 + (arg.y2 - arg.y1) * t, 0xffd24a); if (t >= 1) break; await wacht(16); }
+  } else await wacht(400);
+  if (!nog() || !spel.inActie()) return;
+  if (!spel.speel(k, arg)) { const g = spel.beurt.hand.find(x => KAARTEN[x].soort === 'gooi'); if (g) spel.speel(g, { hoek: e.kijk > 0 ? 0.8 : Math.PI - 0.8, kracht: 0.7 }); else spel.stopBeurt(); }
 }
 
 // ---------- herhaling na een flinke treffer ----------
@@ -227,15 +253,12 @@ function voorAfronden() {
   const b = spel.beurt, h = stand.herhaling;
   if (h?.bezig) { if (h.wacht > 0) return true; stand.herhaling = { klaar: true }; stand.tijdSchaal = 1; $('film').classList.add('verborgen'); return false; }
   if (h?.klaar || !spel.momentopname || !(b.schade >= 40 || b.doden > 0)) return false;
-  stand.herhaling = { bezig: true, wacht: 1.0 };
-  return true;
+  stand.herhaling = { bezig: true, wacht: 1.0, duur: (performance.now() - (stand.gespeeldOp || performance.now())) / 1000 }; return true;
 }
 function startHerhaling() {
   const o = spel.momentopname;
-  spel.terugNaar(o); beeld.herstelFiguren(); werkHudBij();
-  beeld.geefWapen(spel.actief(), spel.beurt.wapen);
-  spel.vuur(o.hoek, o.kracht);
-  stand.tijdSchaal = 0.3; $('film').classList.remove('verborgen');
+  spel.terugNaar(o); werkHudBij(); spel.speel(o.k, o.arg);
+  stand.tijdSchaal = Math.min(1, Math.max(0.3, (stand.herhaling.duur || 2) / 6)); $('film').classList.remove('verborgen');
 }
 
 // ---------- HUD ----------
@@ -243,14 +266,11 @@ function werkHudBij() {
   if (!spel || demo) return;
   const b = spel.beurt;
   spel.teams.forEach((t, i) => {
-    const el = $('team' + i);
-    const alle = spel.eenheden.filter(e => e.team === i), hp = alle.reduce((s, e) => s + (e.dood ? 0 : Math.max(0, e.hp)), 0), max = alle.reduce((s, e) => s + e.max, 0);
-    el.querySelector('.hp').style.width = (100 * hp / max) + '%';
-    el.classList.toggle('beurt', b && b.team === i && spel.winnaar === null);
+    const el = $('team' + i), alle = spel.eenheden.filter(e => e.team === i), hp = alle.reduce((s, e) => s + (e.dood ? 0 : Math.max(0, e.hp)), 0), max = alle.reduce((s, e) => s + e.max, 0);
+    el.querySelector('.hp').style.width = (100 * hp / max) + '%'; el.classList.toggle('beurt', b && b.team === i && spel.winnaar === null);
   });
   const w = Math.max(-1, Math.min(1, spel.wind)), wi = $('wind').firstElementChild;
   wi.style.left = (50 + Math.min(0, w) * 50) + '%'; wi.style.width = Math.abs(w) * 50 + '%';
-  werkWapenbalkBij();
 }
 function werkKlokBij() {
   if (!spel || demo) return;
@@ -269,8 +289,8 @@ $('naarBegin').addEventListener('click', () => { $('einde').classList.add('verbo
 function naarBegin() { startDemo(); $('begin').classList.remove('verborgen'); $('menu').classList.add('verborgen'); toonVerder(); }
 
 // ---------- begin en menu ----------
-document.querySelectorAll('[data-niveau]').forEach(k => k.addEventListener('click', () => toonKeuze({ modus: 'computer', moeilijk: +k.dataset.niveau })));
-$('samen').addEventListener('click', () => toonKeuze({ modus: 'samen', moeilijk: 2 }));
+document.querySelectorAll('[data-niveau]').forEach(k => k.addEventListener('click', () => begin({ modus: 'computer', moeilijk: +k.dataset.niveau })));
+$('samen').addEventListener('click', () => begin({ modus: 'samen', moeilijk: 2 }));
 $('verder').addEventListener('click', () => { try { begin(null, JSON.parse(localStorage.getItem(OPSLAG))); } catch { localStorage.removeItem(OPSLAG); toonVerder(); } });
 $('menuKnop').addEventListener('click', () => { $('menuGeluid').textContent = geluid.aan ? 'Geluid uit' : 'Geluid aan'; $('menu').classList.remove('verborgen'); });
 $('menuVerder').addEventListener('click', () => $('menu').classList.add('verborgen'));
@@ -278,21 +298,20 @@ $('menuNieuw').addEventListener('click', () => naarBegin());
 $('menuGeluid').addEventListener('click', () => { geluid.start(); geluid.zetAan(!geluid.aan); $('menuGeluid').textContent = geluid.aan ? 'Geluid uit' : 'Geluid aan'; });
 $('menuMakers').addEventListener('click', () => toonTekst(MAKERS));
 for (const id of ['versieKnop', 'versieKnop2']) $(id).addEventListener('click', () => toonTekst(wijzigingenHtml()));
-$('tekstDicht').addEventListener('click', () => { if ($('nietMeer').checked) localStorage.setItem('beleg-niet-meer', '1'); $('tekstVenster').classList.add('verborgen'); });
+$('tekstDicht').addEventListener('click', () => { if ($('nietMeer').checked) localStorage.setItem('burenruzie-niet-meer', '1'); $('tekstVenster').classList.add('verborgen'); });
 function toonTekst(html, nietMeer = false) { $('tekstInhoud').innerHTML = html; $('nietMeerRij').classList.toggle('verborgen', !nietMeer); $('tekstVenster').classList.remove('verborgen'); }
 function wijzigingenHtml() { return '<h2>Wat is er nieuw</h2>' + VERSIES.map(v => `<h3>${v.versie} · ${v.datum}</h3><ul>${v.tekst.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); }
 function toonWijzigingenNaUpdate() {
   const gezien = localStorage.getItem('beleg-versie-gezien'); localStorage.setItem('beleg-versie-gezien', VERSIE);
-  if (gezien && gezien !== VERSIE && !localStorage.getItem('beleg-niet-meer')) toonTekst(wijzigingenHtml(), true);
+  if (gezien && gezien !== VERSIE && !localStorage.getItem('burenruzie-niet-meer')) toonTekst(wijzigingenHtml(), true);
 }
 const MAKERS = `<h2>Makers</h2>
-<p><b>Strijders:</b> KayKit Adventurers van Kay Lousberg (CC0).</p>
-<p><b>Wapens:</b> Blaster Kit van Kenney (CC0); kanon en kogel uit de Pirate Kit van Kenney (CC0).</p>
-<p><b>Torens, vlaggen, bomen, bron:</b> Castle Kit en Fantasy Town Kit van Kenney (CC0).</p>
-<p><b>Lucht en grond:</b> Poly Haven (CC0): Kloofendal Partly Cloudy, Brown Mud 03, Rocks Ground 05.</p>
-<p><b>Geluid:</b> Freesound: Ali_6868, JoeDinesSound, egomassive, Atrius1, magnuswaker, mglennsound, StevenMyat_, MrFossy, klavo1985, felix.blume (CC0); cetsoundcrew, Artninja, Hybrid_V (CC BY 4.0). Kenney RPG Audio en Impact Sounds (CC0).</p>
-<p><b>Menusymbool:</b> game-icons.net (CC BY 3.0): Delapouite.</p>
-<p><b>Techniek:</b> three.js (MIT), meshoptimizer (MIT).</p>`;
+<p><b>Gezinnen en knokploeg:</b> Mini Characters van Kenney (CC0).</p>
+<p><b>Meubels, verhuisdoos:</b> Furniture Kit van Kenney (CC0). <b>Huizen in de verte, bomen:</b> City Kit Suburban van Kenney (CC0). <b>Ambulance en auto's:</b> Car Kit van Kenney (CC0). <b>Frikandel speciaal en koekenpan:</b> Food Kit van Kenney (CC0). <b>Ton:</b> Survival Kit van Kenney (CC0).</p>
+<p><b>Tuinkabouter:</b> Polygonal Mind (CC0, via Poly Pizza). <b>Sproeivliegtuigje:</b> Poly by Google (CC BY 3.0, via Poly Pizza). <b>Vuurpijl:</b> Josh Graham (CC BY 3.0, via Poly Pizza).</p>
+<p><b>Lucht en grond:</b> Poly Haven (CC0).</p>
+<p><b>Geluid:</b> Freesound: Ali_6868, JoeDinesSound, egomassive, Atrius1, magnuswaker, mglennsound, StevenMyat_, MrFossy, felix.blume (CC0); Artninja, Hybrid_V (CC BY 4.0). Kenney RPG Audio en Impact Sounds (CC0).</p>
+<p><b>Menusymbool:</b> game-icons.net (CC BY 3.0): Delapouite. <b>Techniek:</b> three.js (MIT), meshoptimizer (MIT).</p>`;
 
 // ---------- updates: kijk bij openen, bij terugkomen en elk halfuur ----------
 const nieuwer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -325,7 +344,7 @@ function lus(nu) {
           const d = stand.doelX - e.x;
           if (Math.abs(d) < 2) stand.doelX = null;
           else if (spel.loop(Math.sign(d), DT)) { liep = true; stand.vastTijd = 0; }
-          else { stand.vastTijd += DT; if (stand.vastTijd > 0.25) { if (stand.gesprongen < 1) { spel.spring(); stand.gesprongen++; stand.vastTijd = 0; } else stand.doelX = null; } }
+          else { stand.vastTijd += DT; if (stand.vastTijd > 0.2) { if (stand.gesprongen < 2) { spel.spring(); stand.gesprongen++; stand.vastTijd = 0; } else stand.doelX = null; } }
         }
       }
       spel.stap(DT);
@@ -333,19 +352,22 @@ function lus(nu) {
     werkKlokBij();
     const e = spel.actief(), f = e && beeld.figuren.get(e.id);
     for (const g of beeld.figuren.values()) g.loopt = false;
+    for (const k of spel.levend(-1)) { const g = beeld.figuren.get(k.id); if (g) { g.loopt = !k.vliegt; g.snel = true; } }
     if (f) f.loopt = liep;
     if (liep) { stapTijd -= dt; if (stapTijd <= 0) { stapTijd = 0.3; geluid.speel(Math.random() < 0.5 ? 'stap1' : 'stap2', { volume: 0.35, x: e.x, camX: beeld.cam.x }); } }
-    // camera: het schot volgen tot de inslag, daar even blijven, anders de strijder
+    // camera: het schot of vliegtuig volgen, daar even blijven, anders het gezinslid
     const c = beeld.cam;
     if (stand.vrij && performance.now() > stand.vrijTot && vingers.size === 0) stand.vrij = false;
-    if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 520; c.snel = 0.6; }
+    if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 700; c.snel = 0.6; }
     else if (!stand.vrij) {
-      const s = spel.schoten.find(s => !(s.wacht > 0));
+      const s = spel.schoten.find(s => s.wapen !== 'klodder') || spel.schoten[0], v = spel.vliegers[0], kn = spel.levend(-1)[0];
       const traag = stand.herhaling?.bezig && !(stand.herhaling.wacht > 0);
-      if (spel.winnaar !== null) { const t = spel.teams[spel.winnaar >= 0 ? spel.winnaar : 0]; c.doelX = t.kamp.x; c.doelY = t.kamp.y + 80; c.snel = 1.5; }
+      if (spel.winnaar !== null) { const t = spel.teams[spel.winnaar >= 0 ? 1 - spel.winnaar : 0]; c.doelX = t.huis.x0 + HUIS.b / 2; c.doelY = GROND + 90; c.snel = 1.5; }
+      else if (v) { c.doelX = v.x + v.ux * 80; c.doelY = v.y - 40; c.snel = 4; c.doelZicht = beeld.standaardZicht * 1.2; }
       else if (s) { c.doelX = s.x + s.vx * 0.12; c.doelY = s.y; c.snel = traag ? 6 : 4; c.doelZicht = beeld.standaardZicht * (traag ? 0.75 : 1.15); }
+      else if (kn && spel.beurt.fase === 'na') { c.doelX = kn.x; c.doelY = kn.y + 40; c.snel = 2.5; }
       else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; c.doelZicht = beeld.standaardZicht * (traag ? 0.8 : 1); }
-      else if (e && !stand.richten && gebaar?.soort !== 'span') { c.doelX = e.x; c.doelY = e.y + 50; c.snel = 3; c.doelZicht += (beeld.standaardZicht - c.doelZicht) * Math.min(1, dt * 2); }
+      else if (e && !stand.richten && gebaar?.soort !== 'span' && gebaar?.soort !== 'lijn') { c.doelX = e.x; c.doelY = e.y + 40; c.snel = 3; c.doelZicht += (beeld.standaardZicht - c.doelZicht) * Math.min(1, dt * 2); }
     }
   }
   beeld.teken(dt * (stand.tijdSchaal < 1 ? stand.tijdSchaal : 1));
