@@ -3,10 +3,11 @@
 // Zet 3D-modellen om naar 2D-plaatjes van opzij (transparant), voor de wapens: tools/render2d.html?m=naam&d=x,y,z
 import * as THREE from '../lib/three.module.js';
 import { GLTFLoader } from '../lib/three-addons.js';
+import { MeshoptDecoder } from '../lib/meshopt_decoder.mjs';
 const q = new URLSearchParams(location.search), d = (q.get('d') || '0,0,0').split(',').map(Number);
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setClearColor(0, 0); r.outputColorSpace = THREE.SRGBColorSpace;
 const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 2.6)); const z = new THREE.DirectionalLight(0xffffff, 1.6); z.position.set(1, 2, 3); sc.add(z);
-const g = await new GLTFLoader().loadAsync('./_render/' + q.get('m') + '.glb'); const o = g.scene; o.rotation.set(...d); sc.add(o);
+const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(q.get('p') || './_render/' + q.get('m') + '.glb'); const o = g.scene; o.rotation.set(...d); sc.add(o);
 const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); o.position.sub(c);
 const m = Math.max(s.x, s.y) * 0.52; const cam = new THREE.OrthographicCamera(-m, m, m, -m, -1000, 1000); cam.position.z = 10; r.render(sc, cam); window.klaar = true;
 </script></body></html>

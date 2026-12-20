@@ -31,7 +31,7 @@ const PLAATJE = Object.fromEntries(ARSENAAL.map(k => [k, `./assets/2d/${WAPENS[k
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 5; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 6; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 function startDemo() {
   demo = true; computer = null; spel = new Spel({ zaad: 20261220, modus: 'samen' }); spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;
@@ -67,7 +67,13 @@ function koppelGebeurtenissen() {
   s.op('hagel', d => beeld.hagel(d));
   s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
   s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
-  s.op('veld', vak => beeld.werkVeldBij(s.m, vak));
+  s.op('veld', vak => beeld.werkVeldBij(s.grond, vak));
+  s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : d.mat === 'hout' || d.mat === 'inboedel' ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
+  s.op('kosten', d => { beeld.huis.euro(d.x, d.y, d.euro); hudLater(); });
+  s.op('kamerWeg', d => { beeld.huis.kamerWeg(d); geluid.speel('steen', { volume: 0.8, toon: 0.6, ...waar(d.x) }); });
+  s.op('instort', () => geluid.speel('kraak', { volume: 0.9, toon: 0.6 }));
+  s.op('kraak', d => geluid.speel('steen', { volume: 0.7, toon: 0.7, ...waar(d.x) }));
+  s.op('puinRaak', ({ eenheid }) => { const f = beeld.figuren.get(eenheid.id); if (f) f.flits = 0.5; });
   s.op('geraakt', ({ eenheid, d }) => { const f = beeld.figuren.get(eenheid.id); if (f && d > 0) f.flits = 0.6; if (d > 3) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: /female/.test(eenheid.fig) ? 1.25 : 0.95, ...waar(eenheid.x) }); werkHudBij(); });
   s.op('dood', ({ eenheid }) => { if (!eenheid.verdronken) geluid.speel('val', { ...waar(eenheid.x) }); werkHudBij(); });
   s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, ...waar(d.x) }); stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
@@ -100,12 +106,13 @@ const mensAanZet = () => spel && !demo && spel.winnaar === null && spel.beurt &&
 function toonBediening(aan) { for (const id of ['loopKnoppen', 'vuurKnoppen']) $(id).classList.toggle('verborgen', !aan); }
 
 // ---------- wapenmenu ----------
+let hudKlok = 0; function hudLater() { if (!hudKlok) hudKlok = setTimeout(() => { hudKlok = 0; werkHudBij(); }, 120); }
 function werkHudBij() {
   if (!spel || demo) return;
   const b = spel.beurt, t = spel.teams[b.team];
   spel.teams.forEach((tm, i) => {
     const el = $('team' + i), alle = spel.eenheden.filter(e => e.team === i), hp = alle.reduce((s, e) => s + (e.dood ? 0 : Math.max(0, e.hp)), 0), max = alle.reduce((s, e) => s + e.max, 0);
-    el.querySelector('.hp').style.width = (100 * hp / max) + '%'; el.classList.toggle('beurt', b.team === i && spel.winnaar === null);
+    el.querySelector('.hp').style.width = (100 * hp / max) + '%'; el.querySelector('.euro').textContent = '€ ' + spel.waarde(i).toLocaleString('nl-NL'); el.classList.toggle('beurt', b.team === i && spel.winnaar === null);
   });
   const w = Math.max(-1, Math.min(1, spel.wind)), wi = $('wind').firstElementChild; wi.style.left = (50 + Math.min(0, w) * 50) + '%'; wi.style.width = Math.abs(w) * 50 + '%';
   const mens = mensAanZet() && (b.fase === 'actie' || b.fase === 'terug' || b.fase === 'rijden' || b.fase === 'wacht');
@@ -300,8 +307,9 @@ function toonWijzigingenNaUpdate() { const g = localStorage.getItem('beleg-versi
 const MAKERS = `<h2>Makers</h2>
 <p><b>Figuren:</b> Toon Characters van Kenney (CC0). <b>Raketten, mijnen, vaten:</b> Tanks van Kenney (CC0). <b>Vliegtuig:</b> Tappy Plane van Kenney (CC0). <b>Rook en explosies:</b> Smoke Particles en Particle Pack van Kenney (CC0). <b>Bergen, heuvels, wolken:</b> Background Elements Redux van Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
+<p><b>Huizen:</b> baksteen, dakpannen, vloer, stuc en planken van ambientCG (CC0); meubels uit de Furniture Kit van Kenney (CC0). Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>
 <p><b>Grond:</b> Poly Haven (CC0). <b>Geluid:</b> Freesound (CC0 en CC BY 4.0; namen in de README) en Kenney (CC0).</p>
-<p><b>Techniek:</b> three.js (MIT).</p>`;
+<p><b>Techniek:</b> three.js en Planck.js (MIT).</p>`;
 
 // ---------- updates ----------
 const nieuwer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -352,7 +360,7 @@ function lus(nu) {
       else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = beeld.standaardZicht * (traag ? 0.7 : 1.05); }
       else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - 80; c.snel = 3; c.doelZicht = beeld.standaardZicht * 1.15; }
       else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
-      else if (e) { c.doelX = e.x; c.doelY = e.y + 70; c.snel = 3.5; c.doelZicht += (beeld.standaardZicht - c.doelZicht) * Math.min(1, dt * 1.5); }
+      else if (e) { c.doelX = e.x; c.doelY = e.y + (beeld.b < beeld.h ? 40 : 60); c.snel = 3.5; c.doelZicht += (beeld.standaardZicht - c.doelZicht) * Math.min(1, dt * 1.5); }
     }
   }
   beeld.teken(dt * (stand.tijdSchaal < 1 ? stand.tijdSchaal : 1));

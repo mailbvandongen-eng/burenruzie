@@ -201,3 +201,10 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 .wapen:disabled { opacity: 0.35; }
 .wapen .aantal { position: absolute; top: 4px; right: 6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--goud); font-size: 12px; line-height: 20px; }
 @media (max-height: 460px) { #wapenPaneel { bottom: calc(8px + var(--veilig-o)); right: calc(118px + var(--veilig-r)); width: min(420px, calc(100vw - 260px)); max-height: calc(100vh - 70px); } }
+/* 6.0: waarde van het perceel boven de levensbalk */
+.kolom { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+.kolom .leven { flex: none; width: 100%; }
+.kolom .leven i { height: 7px; }
+.euro { font: 800 15px/1 system-ui, sans-serif; letter-spacing: 0.2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#team1 .kolom { align-items: flex-end; }
+@media (max-width: 430px) { .euro { font-size: 13px; } .teamNaam { display: none; } }

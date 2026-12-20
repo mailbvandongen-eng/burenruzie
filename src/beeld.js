@@ -1,5 +1,6 @@
 // Alles wat je ziet, in 2D-cartoonstijl van opzij (three.js met een rechte camera, zonder perspectief).
 // Figuren: Kenney Toon Characters. Wapens, raketten, mijnen, vaten, vliegtuig, rook en explosies: Kenney 2D-pakketten en gerenderde modellen.
+import { HuisBeeld } from './huisbeeld.js';
 import * as THREE from '../lib/three.module.js';
 import { W, H, WATER } from './wereld.js';
 import { LIJF, WAPENS } from './regels.js';
@@ -74,16 +75,17 @@ export class Beeld {
     this.tex = Object.fromEntries(namen.map((x, i) => [x, t[i]]));
     this.tex.aarde = await laad('./assets/beeld/aarde.jpg'); this.tex.aarde.wrapS = this.tex.aarde.wrapT = THREE.RepeatWrapping; voortgang(1);
     this.stof = new Deeltjes(this.scene, 700, rondje(), false, 30); this.gloed = new Deeltjes(this.scene, 500, rondje(), true, 31); this.gruisD = new Deeltjes(this.scene, 500, brokje(), false, 29);
+    this.huis = new HuisBeeld(this); await this.huis.laad();
     this.maakAchtergrond(); this.maakWater();
   }
   maat() {
     const b = this.houder.clientWidth || innerWidth, h = this.houder.clientHeight || innerHeight;
     this.renderer.setSize(b, h, false); Object.assign(this.renderer.domElement.style, { width: b + 'px', height: h + 'px' });
-    this.b = b; this.h = h; this.aspect = b / h; this.standaardZicht = b < h ? 560 : 900;
+    this.b = b; this.h = h; this.aspect = b / h; this.standaardZicht = b < h ? 400 : 900;
   }
 
   koppel(spel) {
-    this.ontkoppel(); this.spel = spel; this.maakVeld(spel.m);
+    this.ontkoppel(); this.spel = spel; this.maakVeld(spel.grond); this.huis.koppel(spel);
     for (const e of spel.eenheden) if (!e.dood) this.maakFiguur(e);
     this.cam.doelZicht = this.standaardZicht;
   }
@@ -217,7 +219,7 @@ export class Beeld {
   herstelFiguren() {
     for (const [id, f] of this.figuren) if (!this.spel.eenheden.includes(f.e)) this.verwijderFiguur(id);
     for (const e of this.spel.eenheden) { if (e.dood) continue; let f = this.figuren.get(e.id); if (!f) f = this.maakFiguur(e); f.e = e; f.groep.visible = true; f.groep.position.set(e.x, e.y, 0); f.lijf.material.opacity = 1; f.dood = 0; this.tekenLabel(f); }
-    this.werkVeldBij(this.spel.m, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 }); this.spoelVeld();
+    this.werkVeldBij(this.spel.grond, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 }); this.spoelVeld();
   }
 
   // ---------- effecten ----------
@@ -328,13 +330,16 @@ export class Beeld {
       if (f.vy) { f.mesh.position.y += f.vy * dt; f.mesh.position.x += (f.vx || 0) * dt; f.mesh.scale.setScalar(1 + p * 0.6); }
       if (f.vervaag) f.mesh.material.opacity = 0.85 * (1 - p);
     }
+    this.huis?.teken(dt);
     this.stof.stap(dt); this.gloed.stap(dt); this.gruisD.stap(dt);
     if (this.waterUni) { this.waterUni.tijd.value = this.klok; this.waterUni.peil.value += ((sp?.water ?? WATER) - this.waterUni.peil.value) * Math.min(1, dt * 1.5); }
     // camera (recht van opzij, zonder perspectief)
     const c = this.cam, k = 1 - Math.exp(-dt * (c.snel || 3));
     c.zicht += (c.doelZicht - c.zicht) * k;
     const halfB = c.zicht / 2, halfH = halfB / this.aspect;
-    const dx = Math.max(halfB - 150, Math.min(W + 150 - halfB, c.doelX)), dy = Math.max(halfH - 60, Math.min(H + 100 - halfH, c.doelY));
+    // de bovenbalk bedekt ~64 schermpixels: het beeld schuift zoveel omhoog dat het doel eronder in het midden staat
+    const hud = 64 * c.zicht / this.b * 0.5;
+    const dx = Math.max(halfB - 150, Math.min(W + 150 - halfB, c.doelX)), dy = Math.max(halfH - 60, Math.min(H + 100 - halfH, c.doelY + hud));
     c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; c.schud *= Math.exp(-dt * 7);
     const cx = c.x + (Math.random() - 0.5) * c.schud, cy = c.y + (Math.random() - 0.5) * c.schud;
     Object.assign(this.camera, { left: cx - halfB, right: cx + halfB, top: cy + halfH, bottom: cy - halfH }); this.camera.updateProjectionMatrix();

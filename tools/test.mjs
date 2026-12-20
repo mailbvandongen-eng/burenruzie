@@ -5,10 +5,16 @@ import { Computer } from '../src/ai.js';
 let fout = 0, ok = 0;
 const zeker = (v, wat) => { if (v) ok++; else { fout++; console.log('FOUT:', wat); } };
 const loopTot = (s, f, max = 120 * 40) => { for (let i = 0; i < max && !f(); i++) s.stap(); return f(); };
+// zonder huizen, met vlakke grond (hoogte 200)
+function leeg(s, hoogte = 200) {
+  s.grond.fill(0); vulRechthoek(s.grond, 0, 0, W, hoogte, M.AARDE);
+  for (const d of s.bouw.el) d.staat = 'weg'; for (const k of s.bouw.kamers) k.weg = 0; s.bouw.lichamen = [];
+  const t = s.bouw.toestand(); s.bouw.herstart(t); for (const d of s.bouw.el) d.kost = 0;
+}
 // een proefveld: vlak, met de actieve figuur links en een vijand rechts
 function proef(zaad = 1, wapen = 'bazooka') {
   const s = new Spel({ zaad, modus: 'samen' });
-  s.m.fill(0); vulRechthoek(s.m, 0, 0, W, 200, M.AARDE); s.objecten = [];
+  leeg(s); s.objecten = [];
   s.eenheden.forEach((e, i) => { e.x = 300 + i * 160; e.y = 200; e.vliegt = false; });
   s.beurt.eenheid = s.levend(s.beurt.team)[0].id; const e = s.actief(); e.x = 400; e.y = 200; e.kijk = 1;
   const v = s.levend(1 - e.team)[0]; v.x = 700; v.y = 200;
@@ -17,12 +23,85 @@ function proef(zaad = 1, wapen = 'bazooka') {
 }
 
 // Veld
-for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 5) < WATER, 'rand is zee'); zeker(v.plekken.length >= 15, 'genoeg plekken'); }
+for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 5) < WATER && oppervlak(v.m, W - 5) < WATER, 'sloot aan beide kanten'); zeker(v.plekken.every(p => p.length >= 4), 'genoeg plekken in de tuinen'); zeker(v.huizen.length === 2, 'twee huizen'); }
 { const v = maakVeld(9); zeker(uitpakken(inpakken(v.m)).every((x, i) => x === v.m[i]), 'inpakken gelijk'); }
 
 // Start
-{ const s = new Spel({ zaad: 5 }); zeker(s.eenheden.length === 8 && s.objecten.length >= 5, '8 figuren, mijnen en vaten'); zeker(s.beurt.fase === 'wacht', 'beurt wacht op begin');
-  for (let i = 0; i < 240; i++) s.stap(); zeker(s.eenheden.every(e => !e.vliegt && !e.dood), 'iedereen staat stil'); }
+{ const s = new Spel({ zaad: 5 }); zeker(s.eenheden.length === 8, '8 figuren');
+  zeker(s.eenheden.filter(e => e.y > 200).length === 2, 'twee figuren boven in huis'); zeker(s.beurt.fase === 'wacht', 'beurt wacht op begin');
+  for (let i = 0; i < 240; i++) s.stap(); zeker(s.eenheden.every(e => !e.vliegt && !e.dood), 'iedereen staat stil');
+  zeker(s.bouw.schadeTotaal(0) === 0 && s.bouw.schadeTotaal(1) === 0 && s.bouw.lichamen.length === 0, 'huizen blijven staan zonder klap'); }
+
+
+// ---------- huizen van onderdelen ----------
+const rust = (s, max = 120 * 12) => { let i = 0; while (i < max && !(s.bouw.rustig() && !s.schoten.length)) { s.stap(); i++; } return i; };
+const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team === team && d.soort === soort && f(d));
+{ // bazooka tegen de achtergevel: een gat, brokken, schade in euro's bij Rood, niet bij Blauw
+  const s = new Spel({ zaad: 11, modus: 'samen' }); s.begin(); const b = s.beurt; b.team = 0;
+  const muur = deel(s, 1, 'muur').sort((a, c) => a.x - c.x)[0];
+  s.ontplof(muur.x - 8, muur.y, 'bazooka', null, { team: 0 }); rust(s);
+  const r = s.bouw.schadeTotaal(1);
+  zeker(r > 3000 && r < 60000, `bazooka op de gevel: realistische schade (€ ${r})`);
+  zeker(s.bouw.schadeTotaal(0) === 0, 'bij Blauw niets kapot');
+  zeker(b.euro === r, 'schade telt voor de schutter');
+  zeker(s.bouw.el.some(d => d.staat === 'kapot'), 'er is iets gebroken');
+  zeker(s.waarde(1) === 400000 - r, 'waarde van het perceel daalt');
+}
+{ // regressie: tv op tv-meubel en dozen op elkaar blijven staan als er elders iets gebeurt
+  const s = new Spel({ zaad: 12, modus: 'samen' }); s.begin(); s.ontplof(1560, 250, 'bazooka', null, { team: 0 }); rust(s);
+  zeker(s.bouw.el.filter(d => d.team === 0).every(d => d.staat === 'vast' && d.kost === 0), 'huis Blauw onaangeroerd');
+}
+{ // glas: een raket vliegt door het raam (breekt het) en ontploft verderop
+  const s = new Spel({ zaad: 13, modus: 'samen' }); s.begin(); const raam = deel(s, 1, 'raam').sort((a, c) => a.x - c.x)[0];
+  let knal = null; s.op('ontploffing', d => knal ??= d);
+  s.schoten.push({ wapen: 'bazooka', x: raam.x - 60, y: raam.y, vx: 600, vy: 0, t: 1, van: -1, team: 0, stil: false, stuiter: 0 });
+  for (let i = 0; i < 120 && !knal; i++) s.stap();
+  zeker(raam.staat === 'kapot', 'raam kapot'); zeker(knal && knal.x > raam.x + 4, 'raket vloog door het raam');
+}
+{ // instorten: woonkamer met dynamiet → de verdieping zakt, veel schade, figuur boven valt
+  const s = new Spel({ zaad: 14, modus: 'samen' }); s.begin();
+  const boven = s.eenheden.find(e => e.team === 1 && e.y > 200), y0 = boven.y;
+  s.ontplof(1650, 195, 'dynamiet', null, { team: 0 }); rust(s); for (let i = 0; i < 240; i++) s.stap();
+  zeker(s.bouw.el.filter(d => d.team === 1 && d.staat === 'los').length > 3, 'delen vallen los (instorten)');
+  zeker(s.bouw.schadeTotaal(1) > 50000, `dynamiet binnen: zware schade (€ ${s.bouw.schadeTotaal(1)})`);
+  zeker(boven.hp <= 0 || boven.y < y0 - 20, 'figuur op de verdieping viel of is af');
+  zeker(s.bouw.lichamen.every(l => l.statisch || !s.bouw.lijf.get(l.sleutel).isAwake()), 'puin ligt stil');
+}
+{ // vallend puin raakt een figuur
+  const s = new Spel({ zaad: 15, modus: 'samen' }); s.begin(); const e = s.eenheden.find(e => e.team === 1 && e.y < 200 && Math.abs(e.x - 1700) < 30);
+  const hp = e.hp; let puin = 0; s.op('puinRaak', () => puin++);
+  s.ontplof(e.x, e.y + 70, 'dynamiet', null, { team: 0 }); rust(s);
+  zeker(puin > 0 && e.hp < hp, 'puin doet pijn');
+}
+{ // herhaling: precies dezelfde brokken en euro's
+  const s = new Spel({ zaad: 16, modus: 'samen' }); s.begin(); const e = s.actief(); s.beurt.wapen = 'bazooka';
+  const doel = s.bouw.el.find(d => d.team !== e.team && d.soort === 'muur');
+  const hoek = Math.atan2(80, doel.x - e.x);
+  s.vuur({ hoek, kracht: 0.75 }); const o = s.momentopname;
+  for (let i = 0; i < 120 * 8; i++) s.stap();
+  const a = JSON.stringify([s.bouw.schadeTotaal(0), s.bouw.schadeTotaal(1), s.bouw.toestand().lichamen.map(l => [l.x.toFixed(4), l.y.toFixed(4)])]);
+  s.terugNaar(o); s.beurt.fase = 'actie'; s.beurt.schoten = 0; s.vuur(o.arg); for (let i = 0; i < 120 * 8; i++) s.stap();
+  const b = JSON.stringify([s.bouw.schadeTotaal(0), s.bouw.schadeTotaal(1), s.bouw.toestand().lichamen.map(l => [l.x.toFixed(4), l.y.toFixed(4)])]);
+  zeker(a === b, 'herhaling met brokken is exact gelijk');
+}
+{ // opslaan en laden met puin
+  const s = new Spel({ zaad: 17, modus: 'samen' }); s.begin(); s.ontplof(1600, 260, 'dynamiet', null, { team: 0 }); rust(s);
+  const t = JSON.parse(JSON.stringify(s.bewaar())), s2 = new Spel({}, t);
+  zeker(s2.bouw.schadeTotaal(1) === s.bouw.schadeTotaal(1) && s2.bouw.lichamen.length === s.bouw.lichamen.length, 'opslaan/laden: zelfde schade en puin');
+  zeker(s2.m.every((v, i) => v === s.m[i]), 'opslaan/laden: zelfde botsmasker');
+  let oud = false; try { new Spel({}, { ...t, versie: 5 }); } catch { oud = true; } zeker(oud, 'spel uit 5.0 wordt geweigerd');
+}
+{ // na 10 rondes wint wie de minste schade heeft
+  const s = new Spel({ zaad: 18, modus: 'samen' }); s.ontplof(1600, 260, 'bazooka', null, { team: 0 }); rust(s);
+  let einde = null; s.op('einde', d => einde = d); s.beurtNr = 20; s.beurt.fase = 'na'; s.beurt.klaar = true; s.rust = 0;
+  for (let i = 0; i < 10 && !einde; i++) s.stap();
+  zeker(einde?.opSchade && s.winnaar === 0, 'na 10 rondes: minste schade wint');
+}
+{ // rekentijd: een grote klap mag de telefoon niet laten haperen
+  const s = new Spel({ zaad: 19, modus: 'samen' }); s.begin(); s.ontplof(1650, 195, 'dynamiet', null, { team: 0 });
+  const t0 = performance.now(); for (let i = 0; i < 240; i++) s.stap(); const ms = (performance.now() - t0) / 240;
+  console.log(`  rekentijd na dynamiet: ${ms.toFixed(2)} ms per stap`); zeker(ms < 3, 'rekentijd binnen de grens');
+}
 
 // Lopen: alleen als gevraagd, kijkrichting = looprichting
 { const { s, e } = proef(); const x0 = e.x; for (let i = 0; i < 120; i++) s.stap(); zeker(e.x === x0, 'geen beweging zonder vragen');

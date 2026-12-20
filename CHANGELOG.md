@@ -1,5 +1,12 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.0.0 · 20 december 2026
+- Stap 1 van "slopen bij de buren" (akkoord Bob 20-12): twee percelen in de polder met elk een huis in doorsnede, opgebouwd uit onderdelen met materiaal, sterkte en echte prijs (ambientCG-texturen, Kenney-meubels).
+- Brokstukken en instorten met Planck.js; puin blijft liggen; kamers krijgen gaten en storten mee in. Glas laat projectielen door en breekt.
+- Elk perceel begint op € 400.000; schade in euro's in de bovenbalk en als zwevend bedrag. Winnen: gezin weg, of na 10 rondes de minste schade.
+- Camera: staand dichterbij, beeld schuift onder de bovenbalk.
+- Getest: tools/test.mjs (79), tools/speel.cjs (laptop + telefoon), tools/potje.cjs (14 beurten per niveau), tools/huis.cjs, schermafbeeldingen staand/liggend.
+
 ## 5.0.0 · 20 december 2026
 - Opdracht van Bob: herontwikkeld tot een echt spel om de beurt in de stijl van de klassieke artilleriespellen, met eigen figuren en beeld. Huizen en kaarten zijn weg.
 - Nieuwe motor: eiland als pixelraster (aarde, keien, grotten, zwevende eilandjes), vaste natuurkundestap, wind, kraters, wegvliegen, valschade, water = af, stijgend water na 30 beurten. Teams van 4, 45 s per beurt, na het schieten 3 s weglopen.

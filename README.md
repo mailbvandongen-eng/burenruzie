@@ -1,12 +1,21 @@
 # Burenruzie
 
-Een spel om de beurt in 2D-cartoonstijl, van opzij: twee teams van vier op een eiland. Lopen, springen, richten, kracht opladen, schieten. De grond gaat kapot, wie in het water valt is af. Het laatste team dat over is, wint.
+Twee gezinnen, twee percelen in de polder. Om de beurt schiet je op de buren, zoals in de klassieke artilleriespellen. Hun huis bestaat uit echte onderdelen die in brokstukken breken en instorten; elke klap kost hen geld. Je wint als het hele gezin van de buren weg is, of als je na 10 rondes de minste schade hebt.
 
-Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`. (Het oudere huizen-en-kaarten-ontwerp staat nog in `ONTWERP.md`; sinds 5.0 niet meer in gebruik.)
+Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 
-## Spelen (5.0)
+## Huizen en schade (6.0)
 
-- **Eiland:** elke keer nieuw (zaad): heuvels, grotten, keien (taaier dan aarde), twee zwevende eilandjes, mijnen en olievaten. Na 30 beurten stijgt het water.
+- **Veld:** sloot · straat · huis Blauw · achtertuin | achtertuin · huis Rood · straat · sloot. De grond is een hoogtelijn; onder de huizen ligt een fundering van steen.
+- **Huis in doorsnede** (`src/bouw.js`, `huisPlan`): voor- en achtergevel van baksteen met ramen en voordeur, twee verdiepingsvloeren, binnenmuren, zadeldak in zes stukken, schoorsteen, en inboedel (bank, tv, keuken, bed, bureau, dozen op zolder…). Elk onderdeel heeft materiaal, sterkte en prijs. Kamers hebben een zijgevel met behang, tegels of planken; daar komen gaten in.
+- **Breken:** een ontploffing geeft schade naar afstand tot de rand van elk onderdeel. Genoeg schade → het breekt in 2–6 brokstukken (Planck.js). Veel schade → het schiet los. Daarna: wat geen verbinding meer heeft met de fundering, valt als één brok, en dat valt bij een harde klap verder uit elkaar. Puin dat stil ligt, ligt vast (kost dan geen rekenwerk) tot er weer iets naast gebeurt.
+- **Euro's:** elk perceel begint op € 400.000. Kosten van een onderdeel = prijs × deel van de sterkte dat weg is; kapot, verplaatst of in het water = de hele prijs. Dragende delen × 1,8 voor stuc, schilderwerk, leidingen en elektra. Bij elke klap zweeft "− € …" omhoog.
+- **Prijzen** (materiaal + arbeid, middenwaarden uit Werkspot, Homedeal, Slimster, Bobex): spouwmuur € 195/m², pannendak € 120/m², raam € 900, verdiepingsvloer € 160/m², binnenwand € 60/m², voordeur € 2.500, schoorsteen € 1.500. De doorsnede is 9 m diep. Inboedel: gemiddelde winkelprijs.
+- **Botsen:** figuren en projectielen botsen met de huizen via één masker (`spel.m` = grond + huizen; `spel.grond` = alleen aarde en steen). Glas laat projectielen door en breekt.
+- **Herhaling:** bij het eerste schot wordt de natuurkunde opnieuw opgebouwd uit de toestand; de herhaling doet hetzelfde, dus alles valt precies gelijk (test).
+
+## Spelen
+
 - **Een beurt:** één figuur, 45 seconden. Lopen, springen, richten, wapen kiezen, één keer schieten (shotgun: twee schoten). Daarna 3 seconden om weg te lopen, dan is de ander.
 - **Laptop:** A/D of ←/→ lopen · spatie of W/↑ springen · Backspace salto achterover · muis = richten (figuur kijkt mee) · linkermuisknop vasthouden = kracht opladen, loslaten = schieten · rechtermuisknop = wapenmenu · Q/E = vorig/volgend wapen · 1–5 = lont · Enter = schieten zonder muis · wieltje = zoomen.
 - **Telefoon:** ◀ ▲ ▶ lopen en springen · vinger op het veld = richten · rode knop vasthouden = kracht, loslaten = schieten · knop met het wapen = wapenmenu · twee vingers = rondkijken en zoomen.
@@ -32,17 +41,20 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`. (
 | Wat | Hoe |
 |---|---|
 | Lokaal spelen | `python3 -m http.server 8790 --bind 127.0.0.1` |
-| Regels en computer | `node tools/test.mjs` (55 controles: lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
+| Regels en computer | `node tools/test.mjs` (79 controles, o.a. huizen: gat, glas, instorten, puin, herhaling met brokken, opslaan, winnen op schade, rekentijd; lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
 | In de browser | `node tools/speel.cjs` (laptop: toetsen, muis, laden, wapenmenu, granaat, luchtaanval, helikopter; telefoon staand licht en liggend donker: knoppen ≥ 44 px, lopen, richten, schieten) |
 | Hele potjes | `node tools/potje.cjs [url] [beurten]` (tegen elk niveau, kijkt of beurten nooit vastlopen) |
-| Schermafbeeldingen | `node tools/kijk.cjs` |
+| Schermafbeeldingen | `node tools/kijk.cjs`; huizen voor en na klappen: `node tools/huis.cjs` |
 | Versie en cache | `node tools/versie.mjs` (pre-commit) |
 | 2D-plaatjes | Kenney-pakketten: `tools/kenney.sh`, dan `python3 tools/sprites2d.py`; modellen van Poly Pizza (`tools/polypizza.sh <id> <naam>`) naar plaatje: `node tools/render2d.cjs` |
+| Meubels als plaatje | `node tools/meubels2d.cjs` (Kenney-modellen → `assets/2d/m_*.png`) |
 | Icoon | `node tools/icoon.cjs` |
 
 ## Bestanden
 
-- `src/wereld.js`: het eiland als pixelraster (aarde, steen), kraters graven.
+- `src/wereld.js`: de polder als pixelraster (aarde, steen), kuilen graven.
+- `src/bouw.js`: huizen van onderdelen, Planck.js, breken, instorten, puin, euro's.
+- `src/huisbeeld.js`: beeld van de huizen (texturen, cartoonrand, barsten, kamers met gaten, bedragen).
 - `src/regels.js`: teams, beurten, lopen/springen, wapens, natuurkunde (vaste stap 1/120 s), ontploffingen, mijnen, vaten, vliegtuig, helikopter, water, opslaan, herhaling.
 - `src/ai.js`: de computer (drie niveaus, zelfde regels).
 - `src/beeld.js`: three.js in 2D: cartoongrond (shader), achtergrondlagen, water, figuren, effecten, vizier.
@@ -62,6 +74,9 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`. (
 | Dynamiet | Poly Pizza | Neko | CC BY 3.0 |
 | Helikopter | [Helicopter](https://poly.pizza/m/eb7b31pjGtQ) | jeremy | CC BY 3.0 |
 | Aarde | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Poly Haven | CC0 |
+| Baksteen, dakpannen, vloer, stuc, planken | Bricks059, Bricks101, RoofingTiles014A, RoofingTiles013A, WoodFloor051, Plaster001, WoodSiding005 ([ambientCG](https://ambientcg.com)) | ambientCG | CC0 |
+| Meubels | [Furniture Kit](https://kenney.nl/assets/furniture-kit) | Kenney | CC0 |
+| Natuurkunde brokstukken | [Planck.js](https://github.com/piqnt/planck.js) | Ali Shakiba | MIT |
 | Stappen, doek, steen, kraak | RPG Audio, Impact Sounds | Kenney | CC0 |
 | Menusymbool | [game-icons.net](https://game-icons.net) | Delapouite | CC BY 3.0 |
 | three.js | | | MIT |
@@ -95,4 +110,5 @@ Geluiden van Freesound (geknipt en even hard gemaakt; ook in `assets/geluid/bron
 | val | [Bodyfall](https://freesound.org/people/magnuswaker/sounds/614064/) | magnuswaker | CC0 |
 | vliegtuig | [Bi-plane flyby.wav](https://freesound.org/people/itinerantmonk108/sounds/648720/) | itinerantmonk108 | CC0 |
 | vuur | [Fire Crackling](https://freesound.org/people/StevenMyat_/sounds/676385/) | StevenMyat_ | CC0 |
+| glas | [Glass_Shards_Impact_02](https://freesound.org/people/BlondPanda/sounds/778605/) | BlondPanda | CC0 |
 | walkie | [Walkie Talkie power on](https://freesound.org/people/SEF7/sounds/701327/) | SEF7 | CC0 |

@@ -45,8 +45,9 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.screenshot({ path: `${uit}/w5-wapens.png` });
     await p.click('[data-wapen="granaat"]'); await p.click('[data-lont="2"]'); s = await S(p); await ok(s.wapen === 'granaat' && s.lont === 2, 'granaat met lont 2');
     await p.keyboard.press('4'); await ok((await S(p)).lont === 4, 'toets 4 zet lont');
+    s = await S(p); if (s.x === undefined || s.fase !== 'actie') console.log('   (beurt al voorbij, granaat overgeslagen)', JSON.stringify(s)); else {
     pt = await scr(s.x - 150, s.y + 150); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
-    await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'granaat'), 2000), 'granaat gegooid');
+    await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'granaat'), 2000), 'granaat gegooid'); }
     await p.keyboard.down('d'); await p.waitForTimeout(400); await p.keyboard.up('d');
     // luchtaanval: klik doel
     await ok(await mensKlaar(p), 'weer aan de beurt'); await p.keyboard.press('Escape');

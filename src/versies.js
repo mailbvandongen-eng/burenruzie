@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.0.0', datum: '20 december 2026',
+    tekst: [
+      'De twee huizen zijn terug: twee percelen in de polder, met een sloot aan beide kanten.',
+      'Elk huis bestaat uit echte onderdelen: muren, ramen, vloeren, dak, schoorsteen en de inboedel. Een klap maakt brokstukken. Wat nergens meer op rust, stort in. Het puin blijft liggen.',
+      'Elk perceel begint op € 400.000. Elke klap kost geld, met prijzen van echte vakmensen (een raam € 900, een stuk dak al snel een paar duizend euro).',
+      'Je kunt door een raam schieten: het glas breekt.',
+      'Winnen: het hele gezin van de buren is weg, of na 10 rondes heb jij de minste schade.',
+    ],
+  },
+  {
     versie: '5.0.0', datum: '20 december 2026',
     tekst: [
       'Helemaal nieuw: een eiland in 2D-cartoonstijl, van opzij, met heuvels, grotten, zwevende eilandjes, mijnen en olievaten. Water is af.',
