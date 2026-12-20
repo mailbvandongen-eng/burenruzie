@@ -82,12 +82,13 @@ export class Computer {
     return this.plan;
   }
   aankomst(e, doelX) {
-    const m = this.spel.m, r = Math.sign(doelX - e.x); let y = e.y, sprongen = 0;
+    const sp = this.spel, r = Math.sign(doelX - e.x); let y = e.y, sprongen = 0;
+    const grondOnderF = (x, y) => { for (let yy = Math.round(y); yy >= 0; yy--) if (sp.vastF(x, yy)) return yy + 1; return -1; }; // deuren tellen niet
     for (let x = e.x; Math.abs(x - doelX) > 2; x += r * 2) {
-      let ny = grondOnder(m, x, y + 8); if (ny < 0) return null;
-      if (vast(m, x, y + 8) || vast(m, x, y + 20)) { ny = grondOnder(m, x, y + 50); if (ny - y > 48 || ++sprongen > 1) return null; }
+      let ny = grondOnderF(x, y + 8); if (ny < 0) return null;
+      if (this.spel.vastF(x, y + 8) || this.spel.vastF(x, y + 20)) { ny = grondOnderF(x, y + 50); if (ny - y > 48 || ++sprongen > 1) return null; }
       else if (y - ny > 60) return null;
-      if (vast(m, x, ny + LIJF - 2) || ny < this.spel.water + 10) return null; y = ny;
+      if (this.spel.vastF(x, ny + LIJF - 2) || ny < this.spel.water + 10) return null; y = ny;
     }
     return y;
   }

@@ -11,14 +11,15 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 - **Breken:** een ontploffing geeft schade naar afstand tot de rand van elk onderdeel. Genoeg schade → het breekt in 2–6 brokstukken (Planck.js). Veel schade → het schiet los. Daarna: wat geen verbinding meer heeft met de fundering, valt als één brok, en dat valt bij een harde klap verder uit elkaar. Puin dat stil ligt, ligt vast (kost dan geen rekenwerk) tot er weer iets naast gebeurt.
 - **Euro's:** elk perceel begint op € 400.000. Kosten van een onderdeel = prijs × deel van de sterkte dat weg is; kapot, verplaatst of in het water = de hele prijs. Dragende delen × 1,8 voor stuc, schilderwerk, leidingen en elektra. Bij elke klap zweeft "− € …" omhoog.
 - **Prijzen** (materiaal + arbeid, middenwaarden uit Werkspot, Homedeal, Slimster, Bobex): spouwmuur € 195/m², pannendak € 120/m², raam € 900, verdiepingsvloer € 160/m², binnenwand € 60/m², voordeur € 2.500, schoorsteen € 1.500. De doorsnede is 9 m diep. Inboedel: gemiddelde winkelprijs.
-- **Botsen:** figuren en projectielen botsen met de huizen via één masker (`spel.m` = grond + huizen; `spel.grond` = alleen aarde en steen). Glas laat projectielen door en breekt.
+- **Botsen:** figuren en projectielen botsen met de huizen via één masker (`spel.m` = grond + huizen (3), glas (4), deur (5); `spel.grond` = alleen aarde en steen). Glas laat projectielen door en breekt; deuren zijn open voor figuren (`spel.vastF`) en dicht voor projectielen.
+- **Lopen in huis:** voordeur, achterdeur naar de tuin, trap van de keuken naar de verdieping (10 treden van 7 px).
 - **Herhaling:** bij het eerste schot wordt de natuurkunde opnieuw opgebouwd uit de toestand; de herhaling doet hetzelfde, dus alles valt precies gelijk (test).
 
 ## Spelen
 
 - **Een beurt:** één figuur, 45 seconden. Lopen, springen, richten, wapen kiezen, één keer schieten (shotgun: twee schoten). Daarna 3 seconden om weg te lopen, dan is de ander.
 - **Laptop:** A/D of ←/→ lopen · spatie of W/↑ springen · Backspace salto achterover · muis = richten (figuur kijkt mee) · linkermuisknop vasthouden = kracht opladen, loslaten = schieten · rechtermuisknop = wapenmenu · Q/E = vorig/volgend wapen · 1–5 = lont · Enter = schieten zonder muis · wieltje = zoomen.
-- **Telefoon:** ◀ ▲ ▶ lopen en springen · vinger op het veld = richten · rode knop vasthouden = kracht, loslaten = schieten · knop met het wapen = wapenmenu · twee vingers = rondkijken en zoomen.
+- **Telefoon:** ◀ ▲ ▶ lopen en springen · vinger op het veld = richten · rode knop vasthouden = kracht, loslaten = schieten · knop met het wapen = wapenmenu · twee vingers = rondkijken en zoomen (de zoom blijft staan en wordt per stand van de telefoon bewaard).
 - **Zoekraket en luchtaanval:** eerst het doel aanklikken (luchtaanval komt dan meteen). **Helikopter:** WASD of ◀ ▲ ▶ sturen, spatie, klik of de rode knop = bom.
 
 | Wapen | Wat |

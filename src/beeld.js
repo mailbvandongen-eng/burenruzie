@@ -335,11 +335,12 @@ export class Beeld {
     if (this.waterUni) { this.waterUni.tijd.value = this.klok; this.waterUni.peil.value += ((sp?.water ?? WATER) - this.waterUni.peil.value) * Math.min(1, dt * 1.5); }
     // camera (recht van opzij, zonder perspectief)
     const c = this.cam, k = 1 - Math.exp(-dt * (c.snel || 3));
+    for (const [a, b] of [['x', 'doelX'], ['y', 'doelY'], ['zicht', 'doelZicht']]) { if (!Number.isFinite(c[b])) c[b] = Number.isFinite(c[a]) ? c[a] : a === 'zicht' ? this.standaardZicht : a === 'x' ? W / 2 : 300; if (!Number.isFinite(c[a])) c[a] = c[b]; } // vangnet: nooit een kapotte camera
     c.zicht += (c.doelZicht - c.zicht) * k;
     const halfB = c.zicht / 2, halfH = halfB / this.aspect;
     // de bovenbalk bedekt ~64 schermpixels: het beeld schuift zoveel omhoog dat het doel eronder in het midden staat
     const hud = 64 * c.zicht / this.b * 0.5;
-    const dx = Math.max(halfB - 150, Math.min(W + 150 - halfB, c.doelX)), dy = Math.max(halfH - 60, Math.min(H + 100 - halfH, c.doelY + hud));
+    const dx = Math.max(halfB - 150, Math.min(W + 150 - halfB, c.doelX)), dy = Math.max(halfH - 60 - 110 * c.zicht / this.b, Math.min(H + 100 - halfH, c.doelY + hud)); // ver uitgezoomd: de grond net boven de knoppen
     c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; c.schud *= Math.exp(-dt * 7);
     const cx = c.x + (Math.random() - 0.5) * c.schud, cy = c.y + (Math.random() - 0.5) * c.schud;
     Object.assign(this.camera, { left: cx - halfB, right: cx + halfB, top: cy + halfH, bottom: cy - halfH }); this.camera.updateProjectionMatrix();

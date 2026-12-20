@@ -13,8 +13,13 @@ const wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
 const OPSLAG = 'burenruzie-spel';
 const beeld = new Beeld($('spel')), geluid = new Geluid();
 let spel = null, opties = null, demo = true, computer = null;
-const stand = { richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
+// zoom: één niveau dat de speler kiest (knijpen, wieltje) en dat blijft, per stand van de telefoon bewaard
+const zoomSleutel = () => 'burenruzie-zoom-' + (innerWidth < innerHeight ? 'staand' : 'liggend');
+const zoomNiveau = () => stand.zoom ?? beeld.standaardZicht;
+function zetZoom(z) { stand.zoom = Math.max(260, Math.min(2100, z)); beeld.cam.doelZicht = stand.zoom; try { localStorage.setItem(zoomSleutel(), String(Math.round(stand.zoom))); } catch { } }
+const stand = { zoom: +localStorage.getItem('burenruzie-zoom-' + (innerWidth < innerHeight ? 'staand' : 'liggend')) || null, richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
 window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand };
+addEventListener('resize', () => { stand.zoom = +localStorage.getItem(zoomSleutel()) || null; });
 
 $('menuKnop').innerHTML = icoon('menu');
 const PIJL = (r) => `<svg viewBox="0 0 24 24"><path d="${r < 0 ? 'M15 4 7 12l8 8z' : 'M9 4l8 8-8 8z'}"/></svg>`;
@@ -157,7 +162,7 @@ function drukVuur() {
   if (w.doel && !b.doel) return; // eerst een doel
   if (w.soort === 'leg' || w.soort === 'voertuig') { spel.vuur({}); return; }
   if (w.soort === 'schot') { spel.vuur({ hoek: wereldHoek(), kracht: 1 }); return; }
-  stand.laden = true; stand.laadStart = performance.now(); stand.kracht = 0.03;
+  stand.laden = true; stand.laadStart = performance.now(); stand.kracht = 0.03; stand.vrij = false;
 }
 function losVuur() { if (!stand.laden) return; stand.laden = false; stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (mensAanZet() && spel.inActie()) spel.vuur({ hoek: wereldHoek(), kracht: stand.kracht }); stand.kracht = 0; }
 function klikDoel(px, py) { if (!mensAanZet() || !spel.inActie()) return false; const w = wapenSoort(); if (!(w.doel || w.soort === 'doel')) return false; const p = beeld.naarWereld(px, py); spel.zetDoel(p.x, p.y); if (w.soort === 'doel') spel.vuur({}); return true; }
@@ -191,42 +196,51 @@ canvas.addEventListener('contextmenu', ev => { ev.preventDefault(); wisselPaneel
 canvas.addEventListener('pointerdown', ev => {
   geluid.start(); vang(canvas, ev.pointerId); $('wapenPaneel').classList.add('verborgen');
   vingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, ts0: ev.timeStamp });
-  if (vingers.size === 2) { stand.laden = false; const [a, b] = [...vingers.values()]; gebaar = { soort: 'knijp', afstand: Math.hypot(a.x - b.x, a.y - b.y), zicht: beeld.cam.doelZicht, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return; }
+  if (vingers.size === 2) {
+    stand.laden = false; if (gebaar?.soort === 'vinger' && !gebaar.wacht && gebaar.voor) { stand.richtHoek = gebaar.voor.hoek; if (spel?.actief()) spel.draai(gebaar.voor.kijk); }
+    const [a, b] = [...vingers.values()]; gebaar = { soort: 'knijp', afstand: Math.hypot(a.x - b.x, a.y - b.y), zicht: beeld.cam.doelZicht, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return;
+  }
   if (ev.pointerType === 'mouse') {
     if (ev.button !== 0) return;
     if (klikDoel(ev.clientX, ev.clientY)) { gebaar = null; return; }
     if (mensAanZet() && spel.beurt.fase === 'rijden') { spel.bomLos(); return; }
     richtNaar(ev.clientX, ev.clientY); drukVuur(); gebaar = { soort: 'muisvuur' }; return;
   }
-  gebaar = { soort: 'vinger' }; richtNaar(ev.clientX, ev.clientY);
+  // vinger: pas richten als hij beweegt of even blijft liggen (anders is het misschien het begin van knijpen)
+  gebaar = { soort: 'vinger', wacht: true, t0: performance.now(), px: ev.clientX, py: ev.clientY, voor: { hoek: stand.richtHoek, kijk: spel?.actief()?.kijk ?? 1 } };
 });
 canvas.addEventListener('pointermove', ev => {
   if (ev.pointerType === 'mouse') { stand.muis = { x: ev.clientX, y: ev.clientY }; richtNaar(ev.clientX, ev.clientY); }
   const v = vingers.get(ev.pointerId); if (!v) return; v.x = ev.clientX; v.y = ev.clientY;
   if (gebaar?.soort === 'knijp' && vingers.size === 2) {
     const [a, b] = [...vingers.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, f = beeld.cam.zicht / beeld.b, c = beeld.cam;
-    c.doelZicht = Math.max(300, Math.min(2000, gebaar.zicht * gebaar.afstand / Math.hypot(a.x - b.x, a.y - b.y)));
+    const voor = c.doelZicht; zetZoom(gebaar.zicht * gebaar.afstand / Math.hypot(a.x - b.x, a.y - b.y));
+    const g = (voor - c.doelZicht) / beeld.b; // zoomen rond het midden tussen de vingers
+    c.doelX += (mx - beeld.b / 2) * g; c.doelY -= (my - beeld.h / 2) * g;
     c.doelX -= (mx - gebaar.mx) * f; c.doelY += (my - gebaar.my) * f; c.x -= (mx - gebaar.mx) * f; c.y += (my - gebaar.my) * f; gebaar.mx = mx; gebaar.my = my;
-    stand.vrij = true; stand.vrijTot = performance.now() + 3000; return;
+    stand.vrij = true; stand.vrijTot = performance.now() + 6000; return;
   }
-  if (gebaar?.soort === 'vinger') richtNaar(ev.clientX, ev.clientY);
+  if (gebaar?.soort === 'vinger') { if (gebaar.wacht && Math.hypot(ev.clientX - gebaar.px, ev.clientY - gebaar.py) > 6) gebaar.wacht = false; if (!gebaar.wacht) richtNaar(ev.clientX, ev.clientY); }
 });
 const loslaten = ev => {
   const v = vingers.get(ev.pointerId); vingers.delete(ev.pointerId); if (!v) return;
   if (gebaar?.soort === 'muisvuur') losVuur();
-  else if (gebaar?.soort === 'vinger' && Math.hypot(ev.clientX - v.x0, ev.clientY - v.y0) < 10 && ev.timeStamp - v.ts0 < 400) klikDoel(ev.clientX, ev.clientY);
+  else if (gebaar?.soort === 'vinger' && Math.hypot(ev.clientX - v.x0, ev.clientY - v.y0) < 10 && ev.timeStamp - v.ts0 < 400) { if (!klikDoel(ev.clientX, ev.clientY)) richtNaar(ev.clientX, ev.clientY); }
+  else if (gebaar?.soort === 'vinger' && gebaar.wacht) richtNaar(ev.clientX, ev.clientY);
   if (vingers.size === 0) gebaar = null;
 };
 canvas.addEventListener('pointerup', loslaten); canvas.addEventListener('pointercancel', loslaten);
-canvas.addEventListener('wheel', ev => { ev.preventDefault(); beeld.cam.doelZicht = Math.max(300, Math.min(2000, beeld.cam.doelZicht * (1 + ev.deltaY * 0.0012))); stand.vrij = true; stand.vrijTot = performance.now() + 2000; }, { passive: false });
+canvas.addEventListener('wheel', ev => { ev.preventDefault(); zetZoom(beeld.cam.doelZicht * (1 + ev.deltaY * 0.0012)); }, { passive: false });
 // elke stap
 function besturingStap(dt) {
+  if (gebaar?.soort === 'vinger' && gebaar.wacht && vingers.size === 1 && performance.now() - gebaar.t0 > 90) { gebaar.wacht = false; richtNaar(gebaar.px, gebaar.py); }
   if (!mensAanZet()) return { lopen: 0 };
   const b = spel.beurt, e = spel.actief(); if (!e) return { lopen: 0 };
   const links = toets.links || knop.links, rechts = toets.rechts || knop.rechts;
   if (b.fase === 'rijden') { spel.stuur((rechts ? 1 : 0) - (links ? 1 : 0), (toets.op || knop.op ? 1 : 0) - (toets.neer ? 1 : 0) - (toets.op || knop.op || toets.neer ? 0 : 0.05)); return { lopen: 0 }; }
   if (stand.laden) { stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (stand.kracht >= 1) losVuur(); }
-  return { lopen: stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0) };
+  const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen && vingers.size === 0) stand.vrij = false;
+  return { lopen };
 }
 function tekenBesturing() {
   $('kVuur').querySelector('.laad').style.height = (stand.laden ? stand.kracht * 100 : 0) + '%';
@@ -357,10 +371,10 @@ function lus(nu) {
       const s = spel.schoten[0], v = spel.vliegers.find(v => !(v.wacht > 0));
       const traag = stand.herhaling?.bezig && stand.herhaling.stand === 'traag';
       if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 60; } c.snel = 1.5; }
-      else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = beeld.standaardZicht * (traag ? 0.7 : 1.05); }
-      else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - 80; c.snel = 3; c.doelZicht = beeld.standaardZicht * 1.15; }
+      else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = zoomNiveau() * (traag ? 0.7 : 1); }
+      else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - 80; c.snel = 3; c.doelZicht = zoomNiveau(); }
       else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
-      else if (e) { c.doelX = e.x; c.doelY = e.y + (beeld.b < beeld.h ? 40 : 60); c.snel = 3.5; c.doelZicht += (beeld.standaardZicht - c.doelZicht) * Math.min(1, dt * 1.5); }
+      else if (e) { c.doelX = e.x; c.doelY = e.y + (beeld.b < beeld.h ? 40 : 60); c.snel = 3.5; c.doelZicht = zoomNiveau(); }
     }
   }
   beeld.teken(dt * (stand.tijdSchaal < 1 ? stand.tijdSchaal : 1));

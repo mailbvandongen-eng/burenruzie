@@ -1,5 +1,9 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.0.1 · 20 december 2026
+- Bob: "besturing werkt niet goed, zoom gaat fout". Gevonden en opgelost: (1) figuren binnen zaten opgesloten en schoten bijna altijd het eigen huis kapot → deuren zijn open voor figuren (masker 5, dicht voor projectielen), achterdeur naar de tuin, trap van de keuken naar boven met trapgat; (2) zoom sprong terug en elke fase had een eigen zoom → één zoom die de speler kiest, per stand bewaard; knijpen zoomt rond de vingers en richt niet meer; (3) camera kon NaN worden door een plons zonder hoogte (puin in de sloot) → hoogte meegegeven en vangnet in de camera.
+- Regressietests: van binnen naar de tuin lopen, deur open voor figuren/dicht voor raketten; browsertest knijpen (zoom verandert, blijft, bewaard na herladen, figuur draait niet).
+
 ## 6.0.0 · 20 december 2026
 - Stap 1 van "slopen bij de buren" (akkoord Bob 20-12): twee percelen in de polder met elk een huis in doorsnede, opgebouwd uit onderdelen met materiaal, sterkte en echte prijs (ambientCG-texturen, Kenney-meubels).
 - Brokstukken en instorten met Planck.js; puin blijft liggen; kamers krijgen gaten en storten mee in. Glas laat projectielen door en breekt.

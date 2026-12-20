@@ -117,12 +117,12 @@ export class Spel {
     const nx = e.x + richting * snelheid * dt;
     if (nx < 4 || nx > W - 4) return false;
     let ny = null;
-    for (let d = 7; d >= -3; d--) if (vast(this.m, nx, e.y + d - 1) && !vast(this.m, nx, e.y + d)) { ny = e.y + d; break; }
+    for (let d = 7; d >= -3; d--) if (this.vastF(nx, e.y + d - 1) && !this.vastF(nx, e.y + d)) { ny = e.y + d; break; }
     if (ny === null) {
-      if (!vast(this.m, nx, e.y) && !vast(this.m, nx, e.y - 1)) { e.x = nx; e.vliegt = true; e.vx = richting * 30; e.vy = 0; return true; }
+      if (!this.vastF(nx, e.y) && !this.vastF(nx, e.y - 1)) { e.x = nx; e.vliegt = true; e.vx = richting * 30; e.vy = 0; return true; }
       return false; // wand
     }
-    for (let k = 4; k < LIJF; k += 4) if (vast(this.m, nx, ny + k)) return false; // te laag
+    for (let k = 4; k < LIJF; k += 4) if (this.vastF(nx, ny + k)) return false; // te laag
     e.x = nx; e.y = ny; return true;
   }
   loop(richting, dt) {
@@ -224,6 +224,7 @@ export class Spel {
       if (d < R) { if (o.soort === 'mijn') { if (o.lont < 0) o.lont = 0.15; } else this.raakObject(o, w.schade * (1 - d / R) * 1.5); o.vliegt = true; o.vx += (o.x - x) / (d || 1) * w.duw * 0.6; o.vy += 200 * (1 - d / R); o.y += 1; }
     }
   }
+  vastF(x, y) { const v = this.pixel(x, y); return v !== 0 && v !== 5; } // voor figuren: deuren zijn open
   pixel(x, y) { x = Math.round(x); y = Math.round(y); return x >= 0 && x < W && y >= 0 && y < H ? this.m[y * W + x] : 0; }
   raakObject(o, d) { if (o.soort !== 'vat' || o.weg) return; o.hp -= d; if (o.hp <= 0) { o.weg = true; this.zend('weg', o); this.ontplof(o.x, o.y + 10, 'vat', null, {}); } }
 
@@ -338,11 +339,11 @@ export class Spel {
   stapObjecten(dt) {
     for (const o of this.objecten) {
       if (o.weg) continue;
-      if (!o.vliegt && !vast(this.m, o.x, o.y - 1)) { o.vliegt = true; o.vx = 0; o.vy = 0; }
+      if (!o.vliegt && !this.vastF(o.x, o.y - 1)) { o.vliegt = true; o.vx = 0; o.vy = 0; }
       if (o.vliegt) {
         o.vy -= ZWAARTE * dt; const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt;
         if (ny < this.water - 4) { o.weg = true; this.zend('plons', { x: o.x, y: this.water }); continue; }
-        if (vast(this.m, nx, ny)) { o.vliegt = false; o.vx = 0; o.vy = 0; let up = 0; while (up < 10 && vast(this.m, nx, ny + up)) up++; o.x = nx; o.y = ny + up; }
+        if (this.vastF(nx, ny)) { o.vliegt = false; o.vx = 0; o.vy = 0; let up = 0; while (up < 10 && this.vastF(nx, ny + up)) up++; o.x = nx; o.y = ny + up; }
         else { o.x = Math.max(2, Math.min(W - 2, nx)); o.y = ny; }
       }
       if (o.soort === 'mijn') {
@@ -356,17 +357,17 @@ export class Spel {
   stapEenheden(dt) {
     for (const e of this.eenheden) {
       if (e.dood) continue;
-      if (!e.vliegt) { if (!vast(this.m, e.x, e.y - 1) && !vast(this.m, e.x, e.y - 2)) { e.vliegt = true; e.vy = 0; e.vx = 0; } else continue; }
+      if (!e.vliegt) { if (!this.vastF(e.x, e.y - 1) && !this.vastF(e.x, e.y - 2)) { e.vliegt = true; e.vy = 0; e.vx = 0; } else continue; }
       e.vy = Math.max(-1100, e.vy - ZWAARTE * dt);
-      if (vast(this.m, e.x, e.y + 2) && vast(this.m, e.x, e.y + 8) && vast(this.m, e.x, e.y + 16)) { let up = 1; while (up < 80 && vast(this.m, e.x, e.y + 2 + up)) up++; e.y += up + 1; e.vx = 0; e.vy = Math.max(0, e.vy); continue; }
+      if (this.vastF(e.x, e.y + 2) && this.vastF(e.x, e.y + 8) && this.vastF(e.x, e.y + 16)) { let up = 1; while (up < 80 && this.vastF(e.x, e.y + 2 + up)) up++; e.y += up + 1; e.vx = 0; e.vy = Math.max(0, e.vy); continue; }
       const nx = e.x + e.vx * dt, ny = e.y + e.vy * dt;
       const n = Math.max(1, Math.ceil(Math.hypot(nx - e.x, ny - e.y) / 1.5));
       let x = e.x, y = e.y, geland = false, botsZij = false;
       for (let i = 1; i <= n; i++) {
         let tx = botsZij ? x : e.x + (nx - e.x) * i / n; const ty = e.y + (ny - e.y) * i / n;
-        if (!botsZij && tx !== x && (vast(this.m, tx, y + 8) || vast(this.m, tx, y + 18)) && !(vast(this.m, x, y + 8) || vast(this.m, x, y + 18))) { botsZij = true; e.vx = -e.vx * 0.3; tx = x; }
-        if (e.vy > 0 && vast(this.m, tx, ty + LIJF)) { e.vy = 0; x = tx; break; }
-        if (vast(this.m, tx, ty)) { let up = 0; while (up < 8 && vast(this.m, tx, ty + up)) up++; x = tx; y = ty + up; geland = true; break; }
+        if (!botsZij && tx !== x && (this.vastF(tx, y + 8) || this.vastF(tx, y + 18)) && !(this.vastF(x, y + 8) || this.vastF(x, y + 18))) { botsZij = true; e.vx = -e.vx * 0.3; tx = x; }
+        if (e.vy > 0 && this.vastF(tx, ty + LIJF)) { e.vy = 0; x = tx; break; }
+        if (this.vastF(tx, ty)) { let up = 0; while (up < 8 && this.vastF(tx, ty + up)) up++; x = tx; y = ty + up; geland = true; break; }
         x = tx; y = ty;
       }
       if (Math.abs(x - e.x) + Math.abs(y - e.y) < 0.6) e.stil = (e.stil || 0) + dt; else e.stil = 0;

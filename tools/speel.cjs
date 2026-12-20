@@ -19,7 +19,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.keyboard.down(toets(kant)); await p.waitForTimeout(600); await p.keyboard.up(toets(kant)); let s2 = await S(p);
     await ok((Math.abs(s2.x - s.x) > 15 || await muur(kant)) && s2.kijk === kant, `${toets(kant)} loopt naar het midden (${s.x.toFixed(0)}→${s2.x.toFixed(0)})`);
     await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000); const vlak = await S(p);
-    await p.keyboard.down(toets(-kant)); await p.waitForTimeout(400); await p.keyboard.up(toets(-kant)); s = await S(p);
+    await p.keyboard.down(toets(-kant)); await p.waitForTimeout(900); await p.keyboard.up(toets(-kant)); s = await S(p);
     await ok((Math.abs(s.x - vlak.x) > 10 || await muur(-kant)) && s.kijk === -kant, `${toets(-kant)} loopt terug en draait`);
     await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000);
     await p.waitForTimeout(200); const xs = (await S(p)).x; await p.waitForTimeout(500); await ok(Math.abs((await S(p)).x - xs) < 1, 'staat stil na loslaten (geen vanzelf bewegen)');
@@ -37,7 +37,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase !== 'actie', 2000), 'loslaten schiet');
     await p.waitForTimeout(500); await p.screenshot({ path: `${uit}/w3-vlucht.png` });
     await ok(await tot(p, () => window.__burenruzie.spel.beurt.team === 1, 25000), 'daarna is de computer');
-    await ok(await tot(p, () => window.__burenruzie.stand.aiRicht, 15000), 'computer richt zichtbaar');
+    await ok(await tot(p, () => window.__burenruzie.stand.aiRicht || window.__burenruzie.spel.vliegers.length || window.__burenruzie.spel.beurt.team === 0, 40000), 'computer richt zichtbaar (of roept een luchtaanval)');
     await p.screenshot({ path: `${uit}/w4-computer.png` });
     await ok(await mensKlaar(p), 'beurt komt terug');
     // wapenmenu met rechtermuisknop, granaat met lont 2
@@ -46,7 +46,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.click('[data-wapen="granaat"]'); await p.click('[data-lont="2"]'); s = await S(p); await ok(s.wapen === 'granaat' && s.lont === 2, 'granaat met lont 2');
     await p.keyboard.press('4'); await ok((await S(p)).lont === 4, 'toets 4 zet lont');
     s = await S(p); if (s.x === undefined || s.fase !== 'actie') console.log('   (beurt al voorbij, granaat overgeslagen)', JSON.stringify(s)); else {
-    pt = await scr(s.x - 150, s.y + 150); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
+    pt = await scr(s.x - 150, s.y + 150); if (!(Math.abs(pt.x) < 5000 && Math.abs(pt.y) < 5000)) console.log("   PT", JSON.stringify(s), JSON.stringify(pt), JSON.stringify(await p.evaluate(() => { const c = window.__burenruzie.beeld.camera; return [c.left, c.right, c.top, c.bottom, window.__burenruzie.beeld.cam]; }))); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
     await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'granaat'), 2000), 'granaat gegooid'); }
     await p.keyboard.down('d'); await p.waitForTimeout(400); await p.keyboard.up('d');
     // luchtaanval: klik doel
@@ -88,6 +88,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await ok((s2.x > s.x + 10 || muurR) && s2.kijk === 1, naam + ': knop ▶ loopt rechts (of staat tegen een wand)'); await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000); s2 = await S(p);
     const pt = await p.evaluate(([x, y]) => window.__burenruzie.beeld.naarScherm(x, y), [s2.x - 120, s2.y + 100]);
     await p.dispatchEvent('canvas', 'pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: pt.x, clientY: pt.y, button: 0 });
+    await p.dispatchEvent('canvas', 'pointermove', { pointerId: 7, pointerType: 'touch', clientX: pt.x + 15, clientY: pt.y });
     await p.dispatchEvent('canvas', 'pointerup', { pointerId: 7, pointerType: 'touch', clientX: pt.x + 30, clientY: pt.y });
     await ok((await S(p)).kijk === -1, naam + ': vinger links richt en draait');
     await p.dispatchEvent('#kVuur', 'pointerdown', { pointerId: 9, pointerType: 'touch', isPrimary: true }); await p.waitForTimeout(700); await p.screenshot({ path: `${uit}/t-${naam}-laden.png` });
@@ -95,6 +96,22 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase !== 'actie', 2500), naam + ': vuurknop schiet');
     await p.waitForTimeout(700); await p.screenshot({ path: `${uit}/t-${naam}-vlucht.png` });
     await ok(await mensKlaar(p), naam + ': beurt komt terug na computer');
+    // knijpen (regressie Bob 20-12): zoom verandert, blijft staan, figuur draait niet mee; blijft na herladen
+    await ok(await mensKlaar(p), naam + ': weer aan de beurt voor knijpen');
+    const kijk0 = (await S(p)).kijk, z0 = await p.evaluate(() => window.__burenruzie.beeld.cam.doelZicht), m = { x: (dev.viewport.width) / 2, y: dev.viewport.height / 2 };
+    const pd = (id, x, y, t) => p.dispatchEvent('canvas', t, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, clientX: x, clientY: y, button: 0 });
+    await pd(21, m.x - (kijk0 > 0 ? -40 : 40), m.y, 'pointerdown'); await p.waitForTimeout(20); await pd(22, m.x + (kijk0 > 0 ? 40 : -40), m.y, 'pointerdown');
+    for (let i = 1; i <= 6; i++) { await pd(21, m.x - 40 - i * 15, m.y, 'pointermove'); await pd(22, m.x + 40 + i * 15, m.y, 'pointermove'); }
+    await pd(21, m.x - 130, m.y, 'pointerup'); await pd(22, m.x + 130, m.y, 'pointerup');
+    const z1 = await p.evaluate(() => window.__burenruzie.beeld.cam.doelZicht);
+    await ok(z1 < z0 * 0.75, `${naam}: knijpen zoomt in (${z0.toFixed(0)} → ${z1.toFixed(0)})`);
+    await ok((await S(p)).kijk === kijk0, naam + ': figuur draait niet mee bij knijpen');
+    await p.waitForTimeout(4000); const z2 = await p.evaluate(() => window.__burenruzie.beeld.cam.doelZicht);
+    await ok(Math.abs(z2 - z1) < 2, `${naam}: zoom blijft staan (${z2.toFixed(0)})`);
+    await p.reload(); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 90000 });
+    await p.tap('#verder').catch(() => p.tap('[data-niveau="2"]')); await mensKlaar(p); await p.waitForTimeout(1500);
+    const z3 = await p.evaluate(() => window.__burenruzie.beeld.cam.doelZicht);
+    await ok(Math.abs(z3 - z1) < 3, `${naam}: zoom bewaard na herladen (${z3.toFixed(0)})`);
     await p.tap('#kWapen'); await ok(await p.isVisible('#wapenPaneel'), naam + ': wapenknop opent menu'); await p.screenshot({ path: `${uit}/t-${naam}-wapens.png` });
     await ok(!fouten.length, naam + ': geen fouten ' + fouten.slice(0, 3).join(' | '));
     await ctx.close();

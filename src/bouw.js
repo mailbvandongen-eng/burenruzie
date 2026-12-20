@@ -14,7 +14,7 @@ export const WAARDE = 400000;    // waarde van een perceel bij de start
 // spouwmuur ± € 195/m² (buitenblad € 85–125 + binnenblad kalkzandsteen € 60–120), pannendak met folie € 80–120/m²,
 // kunststof raam met HR++ € 600–1.100, verdiepingsvloer ± € 160/m² (balklaag € 5–8k per vloer + afwerking),
 // binnenwand metal stud € 50–70/m², houten trap gem. € 2.700. Inboedel: gemiddelde winkelprijs.
-export const PRIJS = { gevel: 195, dak: 120, raam: 900, vloer: 160, binnenwand: 60, voordeur: 2500, schoorsteen: 1500, zijgevel: 195 };
+export const PRIJS = { trap: 2700, gevel: 195, dak: 120, raam: 900, vloer: 160, binnenwand: 60, voordeur: 2500, schoorsteen: 1500, zijgevel: 195 };
 
 // materiaal: dichtheid (kg per m² doorsnede, schaal), sterkte (schadepunten tot het breekt), wrijving
 export const MAT = {
@@ -46,11 +46,18 @@ function huisPlan(team, x0, gy, spiegel) {
   };
   const gevel = (lx, ly, h) => zet(lx, ly, T, h, 'muur', 'baksteen', (h / PX) * DIEPTE * PRIJS.gevel * AFWERKING, { tex: stijl.steen, dragend: true });
   const raam = (lx, ly, h) => zet(lx, ly, T, h, 'raam', 'glas', PRIJS.raam * 3, { tex: 'glas' }); // 3 ramen naast elkaar over 9 m
-  const vloer = (ly) => { for (let i = 0; i < 4; i++) zet(i * 50, ly, 50, 8, 'vloer', 'hout', (50 / PX) * DIEPTE * PRIJS.vloer * AFWERKING, { tex: 'vloer', dragend: true }); };
+  const vloerStuk = (lx, ly, w) => zet(lx, ly, w, 8, 'vloer', 'hout', (w / PX) * DIEPTE * PRIJS.vloer * AFWERKING, { tex: 'vloer', dragend: true });
+  const vloer = (ly, trapgat) => { // in stukken van ± 2,5 m; boven de trap een gat
+    const stukken = trapgat ? [[0, 50], [50, 50], [150, 50]] : [[0, 50], [50, 50], [100, 50], [150, 50]];
+    for (const [lx, w] of stukken) vloerStuk(lx, ly, w);
+  };
   // voorgevel (lx 0) en achtergevel (lx 188)
   zet(0, 0, T, 44, 'deur', 'hout', PRIJS.voordeur, { tex: 'deur' }); gevel(0, 44, 20);
-  gevel(HUIS_B - T, 0, 16); raam(HUIS_B - T, 16, 32); gevel(HUIS_B - T, 48, 16);
-  vloer(64);
+  zet(HUIS_B - T, 0, T, 44, 'deur', 'hout', PRIJS.voordeur, { tex: 'deur' }); gevel(HUIS_B - T, 44, 20); // achterdeur naar de tuin
+  vloer(64, true);
+  // trap: vanuit de keuken (bij de achterdeur) naar links omhoog, 10 treden van 7 px (een figuur stapt hooguit 7 px op);
+  // boven komt hij uit naast de vloer van de verdieping, de weg van de achterdeur naar de tuin blijft vrij
+  for (let i = 0; i < 10; i++) zet(145 - i * 5, 7 * i, 5, 7, 'trap', 'hout', PRIJS.trap / 10, { tex: 'vloer', dragend: false });
   for (const lx of [0, HUIS_B - T]) { gevel(lx, 72, 16); raam(lx, 88, 32); gevel(lx, 120, 16); }
   vloer(136);
   // binnenmuren boven de doorgang
@@ -67,7 +74,7 @@ function huisPlan(team, x0, gy, spiegel) {
   // inboedel per kamer
   const meubel = (k, lx, ly) => { const [tex, w, h, prijs] = MEUBEL[k]; zet(lx, ly, w, h, 'meubel', 'inboedel', prijs, { tex }); };
   meubel('bank', 16, 0); meubel('tvmeubel', 66, 0); meubel('tv', 67, 11); meubel('lamp', 14 + 50 + 1, 0);
-  meubel('keukenkast', 106, 0); meubel('fornuis', 133, 0); meubel('koelkast', 168, 0);
+  meubel('koelkast', 170, 0);
   meubel('bed', 16, 72); meubel('plant', 82, 72);
   meubel('bureau', 108, 72); meubel('scherm', 115, 90); meubel('stoel', 146, 72); meubel('boekenkast', 168, 72);
   meubel('doos', 64, 144); meubel('doos', 80, 144); meubel('doos', 72, 159); meubel('wasmachine', 112, 144);
@@ -80,7 +87,7 @@ function huisPlan(team, x0, gy, spiegel) {
   kamer(-4, 144, 208, 90, 0xd9c3a5, 'driehoek');
   // startplekken binnen (woonkamer, slaapkamer)
   const px = (lx) => spiegel ? x0 + HUIS_B - lx : x0 + lx;
-  plekken.push({ x: px(50), y: gy + 1 }, { x: px(142), y: gy + 73 });
+  plekken.push({ x: px(172), y: gy + 1 }, { x: px(50), y: gy + 73 });
   return { delen, kamers, plekken, x0, gy, spiegel, team };
 }
 
@@ -102,7 +109,7 @@ export class Bouw {
     for (const k of this.kamers) k.dragers = this.el.filter(d => d.team === k.team && d.mat !== 'inboedel' && d.mat !== 'glas' && d.soort !== 'schoorsteen' && Math.abs(d.x - k.x) < k.w / 2 + d.w / 2 + 8 && Math.abs(d.y - k.y) < k.h / 2 + d.h / 2 + 8).map(d => d.id);
     this.lichamen = [];      // vallende brokken en losse stukken: { sleutel, delen: [{ id, lx, ly, la, u0, v0, u1, v1, w, h }] }
     this.volg = 1;
-    this.bouwTel = new Uint16Array(W * H); this.glasTel = new Uint16Array(W * H);
+    this.bouwTel = new Uint16Array(W * H); this.glasTel = new Uint16Array(W * H); this.deurTel = new Uint16Array(W * H);
     this.op = () => {};      // gebeurtenissen (door het spel gezet)
   }
 
@@ -174,7 +181,7 @@ export class Bouw {
   // ---------- maskers: waar de figuren en projectielen tegenaan botsen ----------
   // m[i] = grond, anders 3 (bouw) of 4 (glas; projectielen gaan erdoorheen en breken het)
   koppelMasker(m) { this.m = m; }
-  zetPixel(i) { const g = this.grond[i]; this.m[i] = g ? g : this.bouwTel[i] ? 3 : this.glasTel[i] ? 4 : 0; }
+  zetPixel(i) { const g = this.grond[i]; this.m[i] = g ? g : this.bouwTel[i] ? 3 : this.glasTel[i] ? 4 : this.deurTel[i] ? 5 : 0; }
   voetafdruk(b) { // pixels onder de vormen van een lichaam
     const uit = [], xf = b.getTransform(), c = xf.q.c, sn = xf.q.s, ox = xf.p.x, oy = xf.p.y, vx = [0, 0, 0, 0, 0, 0, 0, 0], vy = [0, 0, 0, 0, 0, 0, 0, 0];
     for (let f = b.getFixtureList(); f; f = f.getNext()) {
@@ -193,14 +200,15 @@ export class Bouw {
     }
     return uit;
   }
-  isGlas(b) { const u = b.getUserData(); return u.vast !== undefined && this.el[u.vast].mat === 'glas'; }
+  // welk masker: glas (projectielen erdoor), deur (figuren erdoor, als hij nog in de sponning zit), of gewoon bouw
+  telVan(b) { const u = b.getUserData(); if (u.vast === undefined) return this.bouwTel; const d = this.el[u.vast]; return d.mat === 'glas' ? this.glasTel : d.soort === 'deur' ? this.deurTel : this.bouwTel; }
   teken(b) {
     const u = b.getUserData(); if (u.vast !== undefined && this.el[u.vast].mat === 'inboedel') return;
-    const tel = this.isGlas(b) ? this.glasTel : this.bouwTel, af = this.voetafdruk(b);
+    const tel = this.telVan(b), af = this.voetafdruk(b);
     for (const i of af) { tel[i]++; this.zetPixel(i); }
-    b.afdruk = af; b.afdrukGlas = tel === this.glasTel;
+    b.afdruk = af; b.afdrukTel = tel;
   }
-  wis(b) { if (!b.afdruk) return; const tel = b.afdrukGlas ? this.glasTel : this.bouwTel; for (const i of b.afdruk) { if (tel[i]) tel[i]--; this.zetPixel(i); } b.afdruk = null; }
+  wis(b) { if (!b.afdruk) return; const tel = b.afdrukTel; for (const i of b.afdruk) { if (tel[i]) tel[i]--; this.zetPixel(i); } b.afdruk = null; }
   tekenMaskers() { for (const b of this.lijf.values()) this.teken(b); }
   wisMaskers() { if (!this.lijf) return; for (const b of this.lijf.values()) this.wis(b); }
 
@@ -385,7 +393,7 @@ export class Bouw {
         }
       }
     }
-    for (const b of weg) { const l = b.getUserData(); if (this.lijf.get(l.sleutel) !== b) continue; const px = b.getPosition().x * PX, inWater = b.getPosition().y * PX < water; this.wis(b); this.wereld.destroyBody(b); this.lijf.delete(l.sleutel); this.lichamen.splice(this.lichamen.indexOf(l), 1); for (const q of l.delen) { const d = this.el[q.id]; if (!q.brok && d.staat !== 'kapot') d.staat = 'weg'; } if (inWater) this.op('plons', { x: px }); }
+    for (const b of weg) { const l = b.getUserData(); if (this.lijf.get(l.sleutel) !== b) continue; const px = b.getPosition().x * PX, inWater = b.getPosition().y * PX < water; this.wis(b); this.wereld.destroyBody(b); this.lijf.delete(l.sleutel); this.lichamen.splice(this.lichamen.indexOf(l), 1); for (const q of l.delen) { const d = this.el[q.id]; if (!q.brok && d.staat !== 'kapot') d.staat = 'weg'; } if (inWater) this.op('plons', { x: px, y: water }); }
     if (this.tik % 30 === 0) this.kijkKamers();
     for (const d of this.el) this.boek(d);
     return klappen;
@@ -411,7 +419,7 @@ export class Bouw {
   wekRond(b) { const a = b.getFixtureList()?.getAABB(0); if (!a) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let f = b.getFixtureList(); f; f = f.getNext()) { const q = f.getAABB(0); x0 = Math.min(x0, q.lowerBound.x); y0 = Math.min(y0, q.lowerBound.y); x1 = Math.max(x1, q.upperBound.x); y1 = Math.max(y1, q.upperBound.y); } this.wekBuren(x0 * PX - 3, y0 * PX - 3, x1 * PX + 3, (y1 + 0.2) * PX + 3); }
   rustig() { for (const b of this.lijf?.values() || []) if (!b.isStatic()) return false; return true; }
   herstart(t) { // alles opnieuw vanuit een toestand (na het terugzetten van de grond)
-    this.wereld = null; this.lijf = null; this.bouwTel.fill(0); this.glasTel.fill(0); this.m.set(this.grond); this.zetToestand(t);
+    this.wereld = null; this.lijf = null; this.bouwTel.fill(0); this.glasTel.fill(0); this.deurTel.fill(0); this.m.set(this.grond); this.zetToestand(t);
   }
   grondVeranderd() { if (this.wereld) this.maakGrondLijn(); }
   // Een glazen deel op deze plek (voor projectielen die erdoorheen vliegen)

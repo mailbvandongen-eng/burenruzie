@@ -67,8 +67,19 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
   zeker(boven.hp <= 0 || boven.y < y0 - 20, 'figuur op de verdieping viel of is af');
   zeker(s.bouw.lichamen.every(l => l.statisch || !s.bouw.lijf.get(l.sleutel).isAwake()), 'puin ligt stil');
 }
+
+{ // regressie (Bob 20-12): wie binnen begint, kan via deur en trap naar de tuin lopen
+  for (const team of [0, 1]) { const s = new Spel({ zaad: 22, modus: 'samen' }); s.begin();
+    for (const e of s.eenheden.filter(e => e.team === team && (team ? e.x > 1550 : e.x < 450))) {
+      s.beurt.eenheid = e.id; s.beurt.fase = 'actie'; s.beurt.tijd = 99; const r = team ? -1 : 1;
+      for (let i = 0; i < 120 * 7; i++) { s.loop(r, DT); s.stap(); }
+      zeker(team ? e.x < 1550 : e.x > 450, `${e.naam} komt van binnen in de tuin`);
+    } }
+  const s = new Spel({ zaad: 22, modus: 'samen' }); const deur = s.bouw.el.find(d => d.soort === 'deur');
+  zeker(s.m[Math.round(deur.y) * W + Math.round(deur.x)] === 5 && !s.vastF(deur.x, deur.y), 'deur: dicht voor raketten, open voor figuren');
+}
 { // vallend puin raakt een figuur
-  const s = new Spel({ zaad: 15, modus: 'samen' }); s.begin(); const e = s.eenheden.find(e => e.team === 1 && e.y < 200 && Math.abs(e.x - 1700) < 30);
+  const s = new Spel({ zaad: 15, modus: 'samen' }); s.begin(); const e = s.eenheden.find(e => e.team === 1 && e.y < 200 && e.x > 1550 && e.x < 1750);
   const hp = e.hp; let puin = 0; s.op('puinRaak', () => puin++);
   s.ontplof(e.x, e.y + 70, 'dynamiet', null, { team: 0 }); rust(s);
   zeker(puin > 0 && e.hp < hp, 'puin doet pijn');

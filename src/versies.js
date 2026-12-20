@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.0.1', datum: '20 december 2026',
+    tekst: [
+      'Wie binnen staat, kan nu naar buiten: je loopt door de voordeur en de nieuwe achterdeur, en met de trap van boven naar beneden. Eerst schoot je bijna altijd je eigen huis kapot.',
+      'Zoomen: knijpen zoomt rond je vingers en blijft staan, ook na herladen. Je figuur draait niet meer mee als je gaat knijpen.',
+      'De camera kon vastlopen als er puin in de sloot viel. Opgelost.',
+    ],
+  },
+  {
     versie: '6.0.0', datum: '20 december 2026',
     tekst: [
       'De twee huizen zijn terug: twee percelen in de polder, met een sloot aan beide kanten.',
