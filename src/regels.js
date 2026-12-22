@@ -145,6 +145,7 @@ export class Spel {
     if (w.doel && !b.doel) return false;
     if (w.soort === 'doel' && !(arg.x !== undefined || b.doel)) return false;
     if (b.schoten === 0) { this.momentopname = this.maakMomentopname(arg); this.bouw.zetToestand(this.momentopname.bouw); b.schade = 0; b.doden = 0; b.euro = 0; }
+    b.gevuurd = true;
     if (w.aantal) this.teams[b.team].munitie[k]--;
     const hoek = arg.hoek ?? (e.kijk > 0 ? 0.3 : Math.PI - 0.3), kracht = Math.max(0.05, Math.min(1, arg.kracht ?? 1));
     if (Math.cos(hoek) !== 0) e.kijk = Math.cos(hoek) >= 0 ? 1 : -1;
@@ -197,7 +198,8 @@ export class Spel {
   raak(u, d, door) {
     if (u.dood || d <= 0) return;
     d = Math.round(d); const voor = u.hp; u.hp = Math.max(0, u.hp - d);
-    if (this.beurt && u.team !== this.beurt.team) this.beurt.schade += voor - u.hp;
+    if (this.beurt && u.team !== this.beurt.team) this.beurt.schade += voor - u.hp; else if (this.beurt) this.beurt.eigen = (this.beurt.eigen || 0) + voor - u.hp;
+    if (!this.eersteBloed && voor > u.hp) { this.eersteBloed = true; this.zend('eersteBloed', u); }
     this.zend('geraakt', { eenheid: u, d: voor - u.hp });
   }
   sterf(u) { if (u.dood) return; u.dood = true; if (this.beurt && u.team !== this.beurt.team) this.beurt.doden++; this.zend('dood', { eenheid: u }); }
@@ -247,7 +249,7 @@ export class Spel {
       const stil = !this.schoten.length && !this.vliegers.length && this.eenheden.every(e => !e.vliegt || e.dood) && this.objecten.every(o => o.weg || !o.vliegt && o.lont < 0) && (this.bouw.rustig() || b.naTijd > 7);
       if (!b.klaar && stil && this.rust <= 0) {
         if (this.voorAfronden && this.voorAfronden()) return; // ruimte voor een herhaling
-        b.klaar = true; this.rust = 0.8; this.afronden();
+        b.klaar = true; this.rust = 0.8; this.afronden(); this.zend('klaar', b);
       } else if (b.klaar && this.rust <= 0 && this.winnaar === null) this.startBeurt(this.levend(1 - b.team).length ? 1 - b.team : b.team);
     }
   }
@@ -321,7 +323,9 @@ export class Spel {
         const nx = v.x + v.vx * dt, ny = v.y + v.vy * dt;
         if (vast(this.m, nx, ny - 8) || vast(this.m, nx + 22 * v.kijk, ny) || ny < this.water || nx < 10 || nx > W - 10 || v.tijd <= 0) {
           // neergestort of accu leeg: ontploft
-          this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helibom', null, { team: v.team }); this.beurt.fase = 'na'; continue;
+          const reden = v.tijd <= 0 ? 'tijd' : ny < this.water ? 'water' : nx < 10 || nx > W - 10 ? 'rand' : vast(this.m, nx, ny - 8) ? 'onder:' + this.pixel(nx, ny - 8) : 'voor:' + this.pixel(nx + 22 * v.kijk, ny);
+          this.zend('neergestort', { x: v.x, y: v.y, reden });
+this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helibom', null, { team: v.team }); this.beurt.fase = 'na'; continue;
         }
         v.x = nx; v.y = Math.min(H - 40, ny);
       }

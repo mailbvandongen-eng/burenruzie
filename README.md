@@ -79,6 +79,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 | Meubels | [Furniture Kit](https://kenney.nl/assets/furniture-kit) | Kenney | CC0 |
 | Natuurkunde brokstukken | [Planck.js](https://github.com/piqnt/planck.js) | Ali Shakiba | MIT |
 | Stappen, doek, steen, kraak | RPG Audio, Impact Sounds | Kenney | CC0 |
+| Stemmen van de gezinnen (`assets/geluid/stem/`) | eigen opnames | Bob | eigendom van Bob, met toestemming gebruikt (namen gelijk aan de kreten uit de klassieke spellen) |
 | Menusymbool | [game-icons.net](https://game-icons.net) | Delapouite | CC BY 3.0 |
 | three.js | | | MIT |
 

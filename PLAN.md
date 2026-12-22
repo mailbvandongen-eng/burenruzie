@@ -11,7 +11,8 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 
 - [x] **5.0.0 (20-12):** op opdracht van Bob herontwikkeld naar een 2D-spel om de beurt (eiland, teams van 4, artilleriebesturing, 8 wapens, helikopter en luchtaanval, computer op 3 niveaus). Fasen 2–5 hierboven horen bij het oude huizenontwerp en liggen stil.
 - [x] **6.0.0 (20-12), stap 1 slopen bij de buren:** percelen, huizen van onderdelen (Planck.js), brokstukken, instorten, euro's, winnen op schade.
-- [ ] **6.1, stap 2:** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
-- [ ] **6.2, stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval; computer kiest op euro's; eindscherm als schadeformulier van de verzekering.
+- [x] **6.1.0 (23-12):** stemmen van de gezinnen (eigen opnames van Bob).
+- [ ] **6.2, stap 2:** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
+- [ ] **6.3, stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval; computer kiest op euro's; eindscherm als schadeformulier van de verzekering.
 
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.

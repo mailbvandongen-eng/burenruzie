@@ -12,6 +12,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     p.on('pageerror', e => fouten.push(e.message)); p.on('console', m => { if (m.type() === 'error') fouten.push(m.text()); });
     await p.goto(url); await p.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 60000 });
     await p.click('[data-niveau="1"]'); await ok(await mensKlaar(p), 'beurt begint vanzelf');
+    await p.evaluate(() => { const g = window.__burenruzie.geluid, o = g.stem.bind(g); window.__stemmen = []; g.stem = (n, op) => { const r = o(n, op); if (r) window.__stemmen.push(Array.isArray(n) ? n.join('|') : n); return r; }; });
     let s = await S(p); const scr = async (x, y) => p.evaluate(([x, y]) => window.__burenruzie.beeld.naarScherm(x, y), [x, y]);
     // lopen: eerst naar het midden van het eiland (niet het water in), dan terug; kijkrichting volgt
     const muur = (r) => p.evaluate((r) => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 2000 + Math.round(e.x + r * 4)]) return true; return false; }, r);
@@ -58,6 +59,8 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     // helikopter
     await ok(await mensKlaar(p), 'weer aan de beurt');
     await p.evaluate(() => window.__burenruzie.spel.kiesWapen('helikopter')); await p.keyboard.press('Enter'); await p.keyboard.up('Enter');
+    await p.evaluate(() => window.__burenruzie.spel.op('neergestort', d => console.log('NEERGESTORT', JSON.stringify(d))));
+    p.on('console', m => { if (m.text().startsWith('NEERGESTORT')) console.log('   ' + m.text()); });
     await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase === 'rijden', 2000), 'in de helikopter');
     s = await S(p); await p.keyboard.down('w'); await p.keyboard.down('a'); await p.waitForTimeout(1200); await p.keyboard.up('w'); await p.keyboard.up('a');
     let h = await p.evaluate(() => { const v = window.__burenruzie.spel.vliegers[0]; return v && { x: v.x, y: v.y, draai: v.draai }; });
@@ -71,6 +74,8 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
       pt = await scr(d.v.x, d.v.y + Math.abs(d.v.x - d.e.x) * 0.5); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(800); await p.mouse.up();
       await p.waitForTimeout(500);
     }
+    const st = await p.evaluate(() => ({ geladen: Object.keys(window.__burenruzie.geluid.buf).filter(k => k.startsWith('stem:')).length, gezegd: window.__stemmen }));
+    await ok(st.geladen === 49, `alle stemmen geladen (${st.geladen})`); await ok(st.gezegd.length >= 3, `stemmen klinken tijdens het spelen (${st.gezegd.length}: ${st.gezegd.slice(0, 6).join(', ')})`);
     await ok(!fouten.length, 'geen fouten in de console ' + fouten.slice(0, 3).join(' | '));
     console.log('laptop klaar', JSON.stringify(await S(p)));
     await ctx.close(); }

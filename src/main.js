@@ -18,7 +18,7 @@ const zoomSleutel = () => 'burenruzie-zoom-' + (innerWidth < innerHeight ? 'staa
 const zoomNiveau = () => stand.zoom ?? beeld.standaardZicht;
 function zetZoom(z) { stand.zoom = Math.max(260, Math.min(2100, z)); beeld.cam.doelZicht = stand.zoom; try { localStorage.setItem(zoomSleutel(), String(Math.round(stand.zoom))); } catch { } }
 const stand = { zoom: +localStorage.getItem('burenruzie-zoom-' + (innerWidth < innerHeight ? 'staand' : 'liggend')) || null, richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
-window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand };
+window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand, geluid };
 addEventListener('resize', () => { stand.zoom = +localStorage.getItem(zoomSleutel()) || null; });
 
 $('menuKnop').innerHTML = icoon('menu');
@@ -52,17 +52,30 @@ function begin(o, bewaard = null) {
   beurtBegonnen({ team: spel.beurt.team });
 }
 
+// ---------- stemmen van de gezinnen (eigen opnames van Bob) ----------
+const STEM = {
+  start: ['hello', 'yessir', 'orders', 'comeonthen', 'watchthis'], au: ['ow1', 'ow2', 'ow3', 'ouch', 'ooff1'], auKlein: ['ooff2', 'ooff3', 'ow2'],
+  dood: ['byebye', 'ohdear', 'fatality'], raak: ['brilliant', 'amazing', 'excellent', 'perfect'], mis: ['missed', 'bummer', 'boring', 'uhoh'],
+  eigen: ['oops', 'stupid'], wraak: ['justyouwait', 'illgetyou', 'youllregretthat', 'revenge', 'whatthe'], pesten: ['goaway', 'leavemealone'],
+  lucht: ['incoming', 'takecover'], sprong: ['jump1', 'jump2'],
+};
+const stemToon = (e) => (/female/.test(e?.fig || '') ? 1.17 : 0.97) * (e?.team ? 1.04 : 1);
+function zeg(namen, e, opties = {}) { if (!spel || demo || stand.herhaling?.bezig) return; geluid.stem(namen, { toon: stemToon(e), ...(e ? { x: e.x, camX: beeld.cam.x } : {}), ...opties }); }
+const iemandVan = (team) => { const l = spel.levend(team); return l[Math.floor(Math.random() * l.length)]; };
+
 // ---------- gebeurtenissen ----------
 function koppelGebeurtenissen() {
   const s = spel, waar = (x) => ({ x, camX: beeld.cam.x });
   s.op('beurt', beurtBegonnen);
-  s.op('start', () => { werkHudBij(); geluid.speel('doek', { volume: 0.4 }); });
+  s.op('start', ({ eenheid }) => { werkHudBij(); geluid.speel('doek', { volume: 0.4 }); if (Math.random() < 0.7) zeg(STEM.start, eenheid); });
   s.op('wapen', () => { werkHudBij(); stand.laden = false; stand.kracht = 0; geluid.speel('klik', { volume: 0.5 }); });
   s.op('lont', () => werkHudBij());
   s.op('doel', () => geluid.speel('klik', { volume: 0.6 }));
   s.op('tijdOp', () => { stand.laden = false; beeld.verbergRichten(); werkHudBij(); });
   s.op('terug', () => werkHudBij());
   s.op('schot', ({ eenheid, wapen }) => {
+    if (wapen === 'granaat') zeg('grenade', eenheid); else if (wapen === 'dynamiet' || wapen === 'mijn') zeg('runaway', eenheid, { belangrijk: true });
+    else if (wapen === 'luchtaanval') setTimeout(() => zeg(STEM.lucht, iemandVan(1 - eenheid.team)), 900); else if (Math.random() < 0.4) zeg('fire', eenheid);
     stand.vrij = false; stand.kijkNaar = null; werkHudBij();
     if (!stand.herhaling?.bezig) stand.gespeeldOp = performance.now();
     geluid.speel({ bazooka: 'fluit', homing: 'fluit', granaat: 'doek', shotgun: 'knal', dynamiet: 'sis', mijn: 'klik', luchtaanval: 'radio', helikopter: 'heli' }[wapen] || 'doek', { volume: wapen === 'shotgun' ? 0.7 : 0.8, toon: wapen === 'shotgun' ? 1.6 : 1, ...waar(eenheid.x) });
@@ -79,19 +92,29 @@ function koppelGebeurtenissen() {
   s.op('instort', () => geluid.speel('kraak', { volume: 0.9, toon: 0.6 }));
   s.op('kraak', d => geluid.speel('steen', { volume: 0.7, toon: 0.7, ...waar(d.x) }));
   s.op('puinRaak', ({ eenheid }) => { const f = beeld.figuren.get(eenheid.id); if (f) f.flits = 0.5; });
-  s.op('geraakt', ({ eenheid, d }) => { const f = beeld.figuren.get(eenheid.id); if (f && d > 0) f.flits = 0.6; if (d > 3) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: /female/.test(eenheid.fig) ? 1.25 : 0.95, ...waar(eenheid.x) }); werkHudBij(); });
-  s.op('dood', ({ eenheid }) => { if (!eenheid.verdronken) geluid.speel('val', { ...waar(eenheid.x) }); werkHudBij(); });
+  s.op('geraakt', ({ eenheid, d }) => { const f = beeld.figuren.get(eenheid.id); if (f && d > 0) f.flits = 0.6; if (d > 3) { if (stand.herhaling?.bezig || !geluid.stem(d > 12 ? STEM.au : STEM.auKlein, { toon: stemToon(eenheid), x: eenheid.x, camX: beeld.cam.x })) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: /female/.test(eenheid.fig) ? 1.25 : 0.95, ...waar(eenheid.x) }); } werkHudBij(); });
+  s.op('dood', ({ eenheid }) => { if (!eenheid.verdronken) geluid.speel('val', { ...waar(eenheid.x) }); zeg(eenheid.verdronken ? 'nooo' : STEM.dood, eenheid, { belangrijk: true }); werkHudBij(); });
+  s.op('eersteBloed', () => setTimeout(() => zeg('firstblood', null, { belangrijk: true, toon: 1 }), 500));
+  s.op('klaar', b => { // reacties na de beurt
+    if (s.winnaar !== null) return; const dader = s.eenheden.find(e => e.id === b.eenheid);
+    if (!b.gevuurd) { if (Math.random() < 0.6) zeg('coward', iemandVan(1 - b.team)); return; }
+    if ((b.eigen || 0) > 15 && b.schade < b.eigen) zeg(STEM.eigen, dader?.dood ? iemandVan(b.team) : dader);
+    else if (b.schade >= 40 || b.euro >= 30000) zeg(STEM.raak, dader?.dood ? iemandVan(b.team) : dader);
+    else if (b.schade > 0 || b.euro > 0) { if (Math.random() < 0.6) zeg(STEM.wraak, iemandVan(1 - b.team)); }
+    else zeg(STEM.mis, dader?.dood ? iemandVan(b.team) : dader);
+  });
   s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, ...waar(d.x) }); stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
   s.op('piep', o => geluid.speel('klik', { volume: 0.8, toon: 1.8, ...waar(o.x) }));
-  s.op('bomLos', d => geluid.speel('doek', { volume: 0.6, toon: 0.7, ...waar(d.x) }));
+  s.op('bomLos', d => { geluid.speel('doek', { volume: 0.6, toon: 0.7, ...waar(d.x) }); if (s.beurt?.fase === 'rijden') zeg('drop', s.actief()); });
   s.op('instappen', () => { geluid.speel('heli', { volume: 0.9 }); werkHudBij(); });
   s.op('water', () => geluid.speel('plons', { volume: 0.5, toon: 0.7 }));
-  s.op('sprong', e => geluid.speel('doek', { volume: 0.35, toon: 1.3, ...waar(e.x) }));
+  s.op('sprong', e => { geluid.speel('doek', { volume: 0.35, toon: 1.3, ...waar(e.x) }); zeg(STEM.sprong, e); });
   s.op('geland', ({ eenheid, v }) => { if (v > 200) geluid.speel('plof', { volume: Math.min(1, v / 600), ...waar(eenheid.x) }); });
   s.op('terug', () => beeld.herstelFiguren());
   s.op('einde', ({ winnaar }) => {
     localStorage.removeItem(OPSLAG); toonBediening(false);
-    setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) f.juich = true; geluid.speel('juich', { volume: 0.8 }); }, 600);
+    setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) f.juich = true; geluid.speel('juich', { volume: 0.8 });
+      if (winnaar >= 0) { const w = iemandVan(winnaar), heel = s.eenheden.filter(e => e.team === winnaar).every(e => !e.dood); zeg(heel ? 'flawless' : 'victory', w, { belangrijk: true }); setTimeout(() => zeg('laugh', iemandVan(winnaar)), heel ? 2800 : 5200); } }, 600);
     setTimeout(() => toonEinde(winnaar), 3200);
   });
 }
@@ -322,6 +345,7 @@ const MAKERS = `<h2>Makers</h2>
 <p><b>Figuren:</b> Toon Characters van Kenney (CC0). <b>Raketten, mijnen, vaten:</b> Tanks van Kenney (CC0). <b>Vliegtuig:</b> Tappy Plane van Kenney (CC0). <b>Rook en explosies:</b> Smoke Particles en Particle Pack van Kenney (CC0). <b>Bergen, heuvels, wolken:</b> Background Elements Redux van Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
 <p><b>Huizen:</b> baksteen, dakpannen, vloer, stuc en planken van ambientCG (CC0); meubels uit de Furniture Kit van Kenney (CC0). Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>
+<p><b>Stemmen van de gezinnen:</b> eigen opnames van Bob.</p>
 <p><b>Grond:</b> Poly Haven (CC0). <b>Geluid:</b> Freesound (CC0 en CC BY 4.0; namen in de README) en Kenney (CC0).</p>
 <p><b>Techniek:</b> three.js en Planck.js (MIT).</p>`;
 
@@ -358,7 +382,7 @@ function lus(nu) {
       spel.stap(DT);
     }
     // klok
-    if (!demo) { const b = spel.beurt, t = b.fase === 'terug' ? Math.ceil(b.terug) : b.fase === 'na' ? '' : Math.max(0, Math.ceil(b.tijd)); if (String(t) !== klokTekst) { klokTekst = String(t); $('klok').firstElementChild.textContent = t; $('klok').classList.toggle('bijna', b.fase === 'terug' || (t !== '' && t <= 10)); } }
+    if (!demo) { const b = spel.beurt, t = b.fase === 'terug' ? Math.ceil(b.terug) : b.fase === 'na' ? '' : Math.max(0, Math.ceil(b.tijd)); if (String(t) !== klokTekst) { klokTekst = String(t); if (t === 10 && b.fase === 'actie' && mensAanZet()) zeg('hurry', spel.actief()); $('klok').firstElementChild.textContent = t; $('klok').classList.toggle('bijna', b.fase === 'terug' || (t !== '' && t <= 10)); } }
     tekenBesturing();
     const e = spel.actief(), f = e && beeld.figuren.get(e.id);
     for (const g of beeld.figuren.values()) g.loopt = false; if (f) f.loopt = liep;

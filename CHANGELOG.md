@@ -1,5 +1,10 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.1.0 · 23 december 2026
+- Stemmen van de gezinnen: 49 eigen opnames van Bob (namen zoals de kreten uit de klassieke spellen), omgezet naar mp3 (stilte eraf, even hard) in `assets/geluid/stem/`. Gekoppeld aan: begin beurt, schot (granaat, dynamiet/mijn = wegrennen, vuur), luchtaanval (incoming/takecover van de tegenpartij), au (klein/groot), eerste bloed, dood/verdrinken, na de beurt (raak, mis, eigen schade, wraak, lafaard als er niet geschoten is), haast bij 10 s, winnen (flawless/victory + lachen), springen, bom uit de helikopter. Eén stem tegelijk; toonhoogte per figuur en team; stil tijdens de herhaling.
+- Spel meldt nu waarom de helikopter neerstort (`neergestort`), voor de test.
+- Getest: test.mjs 84 goed; speel.cjs controleert dat alle 49 stemmen laden en tijdens het spelen klinken.
+
 ## 6.0.1 · 20 december 2026
 - Bob: "besturing werkt niet goed, zoom gaat fout". Gevonden en opgelost: (1) figuren binnen zaten opgesloten en schoten bijna altijd het eigen huis kapot → deuren zijn open voor figuren (masker 5, dicht voor projectielen), achterdeur naar de tuin, trap van de keuken naar boven met trapgat; (2) zoom sprong terug en elke fase had een eigen zoom → één zoom die de speler kiest, per stand bewaard; knijpen zoomt rond de vingers en richt niet meer; (3) camera kon NaN worden door een plons zonder hoogte (puin in de sloot) → hoogte meegegeven en vangnet in de camera.
 - Regressietests: van binnen naar de tuin lopen, deur open voor figuren/dicht voor raketten; browsertest knijpen (zoom verandert, blijft, bewaard na herladen, figuur draait niet).

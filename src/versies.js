@@ -1,6 +1,13 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.1.0', datum: '23 december 2026',
+    tekst: [
+      'De gezinnen praten: met Bobs eigen stemopnames. Ze groeten aan het begin van hun beurt, roepen "Au!" als ze geraakt worden, juichen bij een rake klap, mopperen bij een misser, dreigen met wraak en nemen afscheid als ze af zijn.',
+      'Er praat altijd maar één stem tegelijk. Vrouwen klinken iets hoger, het gezin van Rood net iets anders dan Blauw.',
+    ],
+  },
+  {
     versie: '6.0.1', datum: '20 december 2026',
     tekst: [
       'Wie binnen staat, kan nu naar buiten: je loopt door de voordeur en de nieuwe achterdeur, en met de trap van boven naar beneden. Eerst schoot je bijna altijd je eigen huis kapot.',
