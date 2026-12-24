@@ -208,3 +208,7 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 .euro { font: 800 15px/1 system-ui, sans-serif; letter-spacing: 0.2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #team1 .kolom { align-items: flex-end; }
 @media (max-width: 430px) { .euro { font-size: 13px; } .teamNaam { display: none; } }
+/* controller: knoppen voor vingers weg (aanraken haalt ze terug); oranje rand = waar je staat in een menu */
+body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
+.pf { outline: 4px solid #ff9d2e !important; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(255, 157, 46, 0.35) !important; }
+#doorgeven.pf { outline-offset: -10px; }

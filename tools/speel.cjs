@@ -17,7 +17,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     // lopen: eerst naar het midden van het eiland (niet het water in), dan terug; kijkrichting volgt
     const muur = (r) => p.evaluate((r) => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 2000 + Math.round(e.x + r * 4)]) return true; return false; }, r);
     const kant = s.x < 1000 ? 1 : -1, toets = r => r > 0 ? 'd' : 'ArrowLeft';
-    await p.keyboard.down(toets(kant)); await p.waitForTimeout(600); await p.keyboard.up(toets(kant)); let s2 = await S(p);
+    await p.keyboard.down(toets(kant)); await p.waitForTimeout(1000); await p.keyboard.up(toets(kant)); let s2 = await S(p);
     await ok((Math.abs(s2.x - s.x) > 15 || await muur(kant)) && s2.kijk === kant, `${toets(kant)} loopt naar het midden (${s.x.toFixed(0)}→${s2.x.toFixed(0)})`);
     await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000); const vlak = await S(p);
     await p.keyboard.down(toets(-kant)); await p.waitForTimeout(900); await p.keyboard.up(toets(-kant)); s = await S(p);
@@ -62,9 +62,9 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.evaluate(() => window.__burenruzie.spel.op('neergestort', d => console.log('NEERGESTORT', JSON.stringify(d))));
     p.on('console', m => { if (m.text().startsWith('NEERGESTORT')) console.log('   ' + m.text()); });
     await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase === 'rijden', 2000), 'in de helikopter');
-    s = await S(p); await p.keyboard.down('w'); await p.keyboard.down('a'); await p.waitForTimeout(1200); await p.keyboard.up('w'); await p.keyboard.up('a');
+    s = await S(p); const naarMidden = s.x < 1000 ? 'd' : 'a', mr = s.x < 1000 ? 1 : -1; await p.keyboard.down('w'); await p.waitForTimeout(900); await p.keyboard.down(naarMidden); await p.waitForTimeout(1200); await p.keyboard.up('w'); await p.keyboard.up(naarMidden);
     let h = await p.evaluate(() => { const v = window.__burenruzie.spel.vliegers[0]; return v && { x: v.x, y: v.y, draai: v.draai }; });
-    await ok(h && h.x < s.x && h.draai < 0, 'heli vliegt naar links en kijkt links'); await p.screenshot({ path: `${uit}/w7-heli.png` });
+    await ok(h && (h.x - s.x) * mr > 0 && h.draai * mr > 0, 'heli stijgt en vliegt naar het midden, neus vooruit'); await p.screenshot({ path: `${uit}/w7-heli.png` });
     await p.keyboard.press('Space'); await ok(await tot(p, () => window.__burenruzie.spel.schoten.length > 0, 1500), 'spatie laat bom vallen');
     // paar beurten doorspelen met bazooka richting dichtstbijzijnde vijand
     for (let i = 0; i < 4; i++) {

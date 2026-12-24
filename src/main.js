@@ -6,6 +6,7 @@ import { Beeld, KLEUR_CSS } from './beeld.js';
 import { Geluid } from './geluid.js';
 import { icoon } from './iconen.js';
 import { VERSIE, VERSIES } from './versies.js';
+import { initGamepad, PAD } from './gamepad.js';
 
 const $ = (id) => document.getElementById(id);
 const vang = (el, id) => { try { el.setPointerCapture(id); } catch { } };
@@ -267,12 +268,73 @@ const loslaten = ev => {
 };
 canvas.addEventListener('pointerup', loslaten); canvas.addEventListener('pointercancel', loslaten);
 canvas.addEventListener('wheel', ev => { ev.preventDefault(); zetZoom(beeld.cam.doelZicht * (1 + ev.deltaY * 0.0012)); }, { passive: false });
+// ---------- controller (GameSir e.d., Gamepad-API) ----------
+// Linkerstick/◀▶ lopen · rechterstick richten · A springen · B salto · R2 of X vasthouden = kracht, los = schieten ·
+// L1/R1 wapen · Y wapenmenu · ▲▼ zoomen · Start menu. Zoekraket/luchtaanval: rechterstick stuurt het doelkruis, R2 kiest.
+// Helikopter: linkerstick sturen, A of R2 = bom. Menu's: kruistoetsen of stick en A (oranje rand), B = terug.
+const padStand = { lx: 0, ly: 0, doel: null };
+const zichtbaar = (id) => !$(id).classList.contains('verborgen');
+function padLaag() {
+  const knoppen = (sel) => [...document.querySelectorAll(sel)];
+  if (zichtbaar('tekstVenster')) return { id: 'tekst', els: knoppen('#tekstVenster button, #nietMeer'), back: () => $('tekstDicht').click(), modal: true, scroll: $('tekstInhoud').parentElement };
+  if (zichtbaar('einde')) return { id: 'einde', els: knoppen('#einde button'), back: () => { }, modal: true };
+  if (zichtbaar('menu')) return { id: 'menu', els: knoppen('#menu button:not(.verborgen)'), back: () => $('menuVerder').click(), modal: true };
+  if (zichtbaar('begin')) return { id: 'begin', els: knoppen('#begin button:not(.verborgen)'), back: () => { }, modal: true };
+  if (zichtbaar('doorgeven')) return { id: 'door', els: [$('doorgeven')], back: () => { }, modal: true };
+  if (zichtbaar('wapenPaneel')) return { id: 'wapens', els: knoppen('#wapenPaneel button:not(:disabled)'), back: () => wisselPaneel(false), modal: true };
+  return null;
+}
+const beginDoel = () => { const e = spel.actief(), v = spel.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return { x: v ? v.x : e.x + e.kijk * 300, y: v ? v.y + 15 : e.y + 60 }; };
+const doelNodig = () => { if (!mensAanZet() || !spel.inActie()) return false; const w = wapenSoort(); return w.soort === 'doel' || (w.doel && !spel.beurt.doel); };
+function padVuur() {
+  if (!mensAanZet()) return;
+  if (spel.beurt.fase === 'rijden') { spel.bomLos(); return; }
+  if (doelNodig() && padStand.doel) { spel.zetDoel(padStand.doel.x, padStand.doel.y); if (wapenSoort().soort === 'doel') spel.vuur({}); padStand.doel = null; return; }
+  drukVuur();
+}
+function wisselWapen(r) { if (!mensAanZet() || !spel.inActie()) return; const l = ARSENAAL.filter(k => spel.heeft(k)), i = l.indexOf(spel.beurt.wapen); spel.kiesWapen(l[(i + r + l.length) % l.length]); }
+const pad = initGamepad({
+  layer: padLaag,
+  press: (i) => {
+    if (i === PAD.START) { if (zichtbaar('menu')) $('menuVerder').click(); else if (spel && !demo) $('menuKnop').click(); return; }
+    if (!mensAanZet()) return;
+    if (i === PAD.A) { if (spel.beurt.fase === 'rijden') spel.bomLos(); else spel.spring(); }
+    else if (i === PAD.B) spel.spring(true);
+    else if (i === PAD.R2 || i === PAD.X) padVuur();
+    else if (i === PAD.L1) wisselWapen(-1); else if (i === PAD.R1) wisselWapen(1);
+    else if (i === PAD.Y) wisselPaneel(true);
+  },
+  release: (i) => { if (i === PAD.R2 || i === PAD.X) losVuur(); },
+  move: (x, y) => { padStand.lx = x; padStand.ly = y; },
+  look: (x, y, dt) => {
+    if (!mensAanZet() || Math.hypot(x, y) < 0.01) return;
+    if (doelNodig()) { // doelkruis verschuiven
+      padStand.doel ||= beginDoel();
+      padStand.doel.x = Math.max(30, Math.min(W - 30, padStand.doel.x + x * 750 * dt)); padStand.doel.y = Math.max(20, Math.min(H - 40, padStand.doel.y - y * 750 * dt)); return;
+    }
+    if (Math.hypot(x, y) < 0.35 || spel.beurt.fase !== 'actie') return;
+    const e = spel.actief(); if (!e || e.vliegt) return;
+    if (Math.abs(x) > 0.15) spel.draai(x > 0 ? 1 : -1);
+    stand.richtHoek = Math.max(-1.5, Math.min(1.55, Math.atan2(-y, Math.abs(x))));
+  },
+});
+function padStap(dt) {
+  pad.step(dt);
+  if (!pad.on) return;
+  if (pad.held.has(PAD.UP) && !padLaag()) zetZoom(zoomNiveau() * (1 - dt * 1.3));
+  if (pad.held.has(PAD.DOWN) && !padLaag()) zetZoom(zoomNiveau() * (1 + dt * 1.3));
+  if (!doelNodig()) padStand.doel = null; else if (!padStand.doel) padStand.doel = beginDoel();
+}
+const padLinks = () => pad.on && !padLaag() && (padStand.lx < -0.3 || pad.held.has(PAD.LEFT));
+const padRechts = () => pad.on && !padLaag() && (padStand.lx > 0.3 || pad.held.has(PAD.RIGHT));
+
 // elke stap
 function besturingStap(dt) {
   if (gebaar?.soort === 'vinger' && gebaar.wacht && vingers.size === 1 && performance.now() - gebaar.t0 > 90) { gebaar.wacht = false; richtNaar(gebaar.px, gebaar.py); }
   if (!mensAanZet()) return { lopen: 0 };
   const b = spel.beurt, e = spel.actief(); if (!e) return { lopen: 0 };
-  const links = toets.links || knop.links, rechts = toets.rechts || knop.rechts;
+  const links = toets.links || knop.links || padLinks(), rechts = toets.rechts || knop.rechts || padRechts();
+  if (b.fase === 'rijden' && pad.on && Math.hypot(padStand.lx, padStand.ly) > 0.05) { spel.stuur(padStand.lx, -padStand.ly); return { lopen: 0 }; }
   if (b.fase === 'rijden') { spel.stuur((rechts ? 1 : 0) - (links ? 1 : 0), (toets.op || knop.op ? 1 : 0) - (toets.neer ? 1 : 0) - (toets.op || knop.op || toets.neer ? 0 : 0.05)); return { lopen: 0 }; }
   if (stand.laden) { stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (stand.kracht >= 1) losVuur(); }
   const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen) stand.vrij = false;
@@ -287,7 +349,7 @@ function tekenBesturing() {
   if (f) { f.richt = richten ? (stand.aiRicht ? stand.aiRicht.hoek : (e.kijk > 0 ? stand.richtHoek : stand.richtHoek)) : undefined; f.wapenNaam = b.wapen; if (f.richt !== undefined) f.richt = stand.aiRicht ? (e.kijk > 0 ? stand.aiRicht.hoek : Math.PI - stand.aiRicht.hoek) : stand.richtHoek; }
   const toonRicht = richten && ['schiet', 'gooi', 'schot'].includes(w.soort);
   if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0)); else if (beeld.vizier) beeld.vizier.g.visible = false;
-  if (b.doel && b.fase === 'actie') beeld.toonDoel(b.doel.x, b.doel.y); else if (beeld.doelObj) beeld.doelObj.visible = false;
+  if (b.doel && b.fase === 'actie') beeld.toonDoel(b.doel.x, b.doel.y); else if (padStand.doel && doelNodig()) beeld.toonDoel(padStand.doel.x, padStand.doel.y); else if (beeld.doelObj) beeld.doelObj.visible = false;
 }
 
 // ---------- de computer ----------
@@ -381,6 +443,7 @@ function lus(nu) {
     const h = stand.herhaling;
     if (h?.bezig && h.wacht > 0) { h.wacht -= dt; if (h.wacht <= 0) startHerhaling(); }
     if (h?.bezig && h.stand === 'traag' && performance.now() > h.traagTot) { h.stand = 'rest'; stand.tijdSchaal = 2; }
+    padStap(dt);
     const ik = besturingStap(dt);
     rest += dt * stand.tijdSchaal; let liep = false;
     while (rest >= DT) {
@@ -411,6 +474,7 @@ function lus(nu) {
       else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = zoomNiveau() * (traag ? 0.7 : 1); }
       else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - 80; c.snel = 3; c.doelZicht = zoomNiveau(); }
       else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
+      else if (padStand.doel && doelNodig()) { c.doelX = padStand.doel.x; c.doelY = padStand.doel.y; c.snel = 4; }
       else if (e) { c.doelX = e.x; c.doelY = e.y + (beeld.b < beeld.h ? 40 : 60); c.snel = 3.5; c.doelZicht = zoomNiveau(); }
     }
   }

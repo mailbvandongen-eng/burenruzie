@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.2.0', datum: '25 december 2026',
+    tekst: [
+      'Speel met een controller (GameSir, Xbox, PlayStation): linkerstick lopen, rechterstick richten, A springen, B salto, R2 of X vasthouden voor kracht en loslaten om te schieten.',
+      'L1 en R1 wisselen van wapen, Y opent het wapenmenu, ▲ en ▼ zoomen, Start opent het menu. In menu\'s kies je met de kruistoetsen en A.',
+      'Zoekraket en luchtaanval: met de rechterstick schuif je het doelkruis, R2 kiest. Helikopter: linkerstick sturen, A of R2 laat de bom vallen.',
+      'Met een controller (of toetsenbord) verdwijnen de knoppen op het scherm. Raak je het scherm aan, dan komen ze terug.',
+    ],
+  },
+  {
     versie: '6.1.1', datum: '24 december 2026',
     tekst: [
       'Je figuur liep soms vanzelf weg: als je een loopknop vasthield terwijl je beurt eindigde, bleef die "ingedrukt". Opgelost.',

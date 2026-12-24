@@ -1,5 +1,9 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.2.0 · 25 december 2026
+- Controller (Bob: "ja, bouw dat in"): `src/gamepad.js` overgenomen uit het steentijdspel (zelfde gedrag: Gamepad-API, ook Safari op iPhone; knoppen voor vingers weg bij controller/toetsenbord, aanraken haalt ze terug; menu's met oranje rand). Indeling: linkerstick/◀▶ lopen, rechterstick richten, A springen, B salto, R2/X kracht en schieten, L1/R1 wapen, Y wapenmenu, ▲▼ zoomen, Start menu; doelkruis met de rechterstick voor zoekraket en luchtaanval; helikopter met de linkerstick, bom met A/R2.
+- Test `tools/pad.cjs` met een nagebootste controller (23 controles). speel.cjs: helikopter stijgt eerst en vliegt naar het midden (vloog eerder tegen het huis: terecht neergestort, test stuurde verkeerd).
+
 ## 6.1.1 · 24 december 2026
 - Bob: "ik loop automatisch uit beeld en kan niet mee naar beneden" (schermafbeelding: alleen lucht). Niet de GameSir (het spel leest geen controller). Oorzaken: (1) loopknop bleef ingedrukt als de knoppen verdwenen terwijl je hem vasthield (einde beurt) → figuur liep de volgende beurt vanzelf; (2) gemist loslaten van een vinger hield de vrije camera vast. Opgelost: alles los bij begin beurt, verbergen van de knoppen, blur/achtergrond; loslaten overal op de pagina telt; vergeten vingers vervallen na 4 s stil; lopen en springen brengen de camera altijd terug.
 - Regressietest `tools/vast.cjs` (faalde eerst op beide, nu groen).
