@@ -108,7 +108,7 @@ function koppelGebeurtenissen() {
   s.op('bomLos', d => { geluid.speel('doek', { volume: 0.6, toon: 0.7, ...waar(d.x) }); if (s.beurt?.fase === 'rijden') zeg('drop', s.actief()); });
   s.op('instappen', () => { geluid.speel('heli', { volume: 0.9 }); werkHudBij(); });
   s.op('water', () => geluid.speel('plons', { volume: 0.5, toon: 0.7 }));
-  s.op('sprong', e => { geluid.speel('doek', { volume: 0.35, toon: 1.3, ...waar(e.x) }); zeg(STEM.sprong, e); });
+  s.op('sprong', e => { geluid.speel('doek', { volume: 0.35, toon: 1.3, ...waar(e.x) }); zeg(STEM.sprong, e); if (e === s.actief()) stand.vrij = false; });
   s.op('geland', ({ eenheid, v }) => { if (v > 200) geluid.speel('plof', { volume: Math.min(1, v / 600), ...waar(eenheid.x) }); });
   s.op('terug', () => beeld.herstelFiguren());
   s.op('einde', ({ winnaar }) => {
@@ -120,7 +120,7 @@ function koppelGebeurtenissen() {
 }
 function beurtBegonnen({ team }) {
   if (!spel || demo) return;
-  Object.assign(stand, { laden: false, kracht: 0, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1, richtHoek: 0.5 });
+  losAlles(); Object.assign(stand, { laden: false, kracht: 0, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1, richtHoek: 0.5 });
   $('film').classList.add('verborgen'); $('wapenPaneel').classList.add('verborgen'); beeld.verbergRichten();
   try { localStorage.setItem(OPSLAG, JSON.stringify(spel.bewaar())); } catch { }
   werkHudBij();
@@ -131,7 +131,7 @@ function beurtBegonnen({ team }) {
 }
 $('doorgeven').addEventListener('click', () => { $('doorgeven').classList.add('verborgen'); geluid.start(); spel?.begin(); });
 const mensAanZet = () => spel && !demo && spel.winnaar === null && spel.beurt && !spel.teams[spel.beurt.team].ai && !stand.herhaling;
-function toonBediening(aan) { for (const id of ['loopKnoppen', 'vuurKnoppen']) $(id).classList.toggle('verborgen', !aan); }
+function toonBediening(aan) { if (!aan && !$('loopKnoppen').classList.contains('verborgen')) { for (const k in knop) knop[k] = false; stand.laden = false; } for (const id of ['loopKnoppen', 'vuurKnoppen']) $(id).classList.toggle('verborgen', !aan); }
 
 // ---------- wapenmenu ----------
 let hudKlok = 0; function hudLater() { if (!hudKlok) hudKlok = setTimeout(() => { hudKlok = 0; werkHudBij(); }, 120); }
@@ -168,7 +168,19 @@ $('lontRij').addEventListener('click', ev => { const n = +ev.target.closest('[da
 // Telefoon: ◀ ▶ lopen, ▲ springen, vinger op het veld = richten, vuurknop vasthouden = kracht, loslaten = schieten, wapenknop = menu.
 //         Zoekraket en luchtaanval: tik eerst het doel aan. Twee vingers = rondkijken en zoomen.
 const LAADTIJD = 1.5;
-const toets = { links: false, rechts: false, op: false, neer: false }, knop = { links: false, rechts: false, op: false };
+const toets = { links: false, rechts: false, op: false, neer: false }, knop = { links: false, rechts: false, op: false }, knopVinger = {};
+// Alles los: een knop of vinger waarvan het loslaten gemist is (knoppen verdwijnen aan het eind van de beurt,
+// de telefoon neemt een gebaar over, de app gaat naar de achtergrond), mag nooit blijven hangen (regressie Bob 24-12).
+function losAlles() {
+  for (const k in toets) toets[k] = false; for (const k in knop) knop[k] = false;
+  if (stand.laden) stand.laden = false; stand.kracht = 0;
+  if (typeof vingers !== 'undefined') { vingers.clear(); gebaar = null; }
+}
+addEventListener('blur', losAlles); document.addEventListener('visibilitychange', () => { if (document.hidden) losAlles(); });
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => {
+  for (const r in knopVinger) if (knopVinger[r] === ev.pointerId) { knop[r] = false; delete knopVinger[r]; }
+  if (typeof vingers !== 'undefined' && vingers.has(ev.pointerId) && ev.target !== beeld.renderer.domElement) { vingers.delete(ev.pointerId); if (!vingers.size) gebaar = null; }
+}, true);
 const wereldHoek = () => { const e = spel.actief(); return e.kijk > 0 ? stand.richtHoek : Math.PI - stand.richtHoek; };
 const wapenSoort = () => WAPENS[spel.beurt.wapen];
 function richtNaar(px, py) { // muis of vinger: richting vanaf het figuur, kijkrichting gaat mee
@@ -207,7 +219,7 @@ window.addEventListener('keyup', ev => { if (TOETS[ev.key]) toets[TOETS[ev.key]]
 // knoppen op het scherm
 for (const [id, r] of [['kLinks', 'links'], ['kRechts', 'rechts'], ['kSpring', 'op']]) {
   const k = $(id);
-  k.addEventListener('pointerdown', ev => { ev.preventDefault(); vang(k, ev.pointerId); knop[r] = true; geluid.start(); if (r === 'op' && mensAanZet() && spel.beurt.fase !== 'rijden') spel.spring(); });
+  k.addEventListener('pointerdown', ev => { ev.preventDefault(); vang(k, ev.pointerId); knop[r] = true; knopVinger[r] = ev.pointerId; geluid.start(); if (r === 'op' && mensAanZet() && spel.beurt.fase !== 'rijden') spel.spring(); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) k.addEventListener(t, () => { knop[r] = false; });
 }
 $('kVuur').addEventListener('pointerdown', ev => { ev.preventDefault(); vang($('kVuur'), ev.pointerId); geluid.start(); drukVuur(); });
@@ -218,7 +230,8 @@ const canvas = beeld.renderer.domElement;
 canvas.addEventListener('contextmenu', ev => { ev.preventDefault(); wisselPaneel(); });
 canvas.addEventListener('pointerdown', ev => {
   geluid.start(); vang(canvas, ev.pointerId); $('wapenPaneel').classList.add('verborgen');
-  vingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, ts0: ev.timeStamp });
+  for (const [id, f] of vingers) if (performance.now() - f.bewogen > 4000) vingers.delete(id); // vergeten vinger (loslaten gemist)
+  vingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, ts0: ev.timeStamp, bewogen: performance.now() });
   if (vingers.size === 2) {
     stand.laden = false; if (gebaar?.soort === 'vinger' && !gebaar.wacht && gebaar.voor) { stand.richtHoek = gebaar.voor.hoek; if (spel?.actief()) spel.draai(gebaar.voor.kijk); }
     const [a, b] = [...vingers.values()]; gebaar = { soort: 'knijp', afstand: Math.hypot(a.x - b.x, a.y - b.y), zicht: beeld.cam.doelZicht, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return;
@@ -234,7 +247,7 @@ canvas.addEventListener('pointerdown', ev => {
 });
 canvas.addEventListener('pointermove', ev => {
   if (ev.pointerType === 'mouse') { stand.muis = { x: ev.clientX, y: ev.clientY }; richtNaar(ev.clientX, ev.clientY); }
-  const v = vingers.get(ev.pointerId); if (!v) return; v.x = ev.clientX; v.y = ev.clientY;
+  const v = vingers.get(ev.pointerId); if (!v) return; v.x = ev.clientX; v.y = ev.clientY; v.bewogen = performance.now();
   if (gebaar?.soort === 'knijp' && vingers.size === 2) {
     const [a, b] = [...vingers.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, f = beeld.cam.zicht / beeld.b, c = beeld.cam;
     const voor = c.doelZicht; zetZoom(gebaar.zicht * gebaar.afstand / Math.hypot(a.x - b.x, a.y - b.y));
@@ -262,7 +275,7 @@ function besturingStap(dt) {
   const links = toets.links || knop.links, rechts = toets.rechts || knop.rechts;
   if (b.fase === 'rijden') { spel.stuur((rechts ? 1 : 0) - (links ? 1 : 0), (toets.op || knop.op ? 1 : 0) - (toets.neer ? 1 : 0) - (toets.op || knop.op || toets.neer ? 0 : 0.05)); return { lopen: 0 }; }
   if (stand.laden) { stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (stand.kracht >= 1) losVuur(); }
-  const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen && vingers.size === 0) stand.vrij = false;
+  const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen) stand.vrij = false;
   return { lopen };
 }
 function tekenBesturing() {
@@ -389,7 +402,7 @@ function lus(nu) {
     if (liep && Math.random() < dt * 4) geluid.speel(Math.random() < 0.5 ? 'stap1' : 'stap2', { volume: 0.3, x: e.x, camX: beeld.cam.x });
     // camera: schot, toestel of het figuur dat aan de beurt is; even blijven bij de inslag
     const c = beeld.cam;
-    if (stand.vrij && performance.now() > stand.vrijTot && vingers.size === 0) stand.vrij = false;
+    if (stand.vrij && performance.now() > stand.vrijTot && [...vingers.values()].every(f => performance.now() - f.bewogen > 4000)) stand.vrij = false;
     if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 600; c.doelY = 380; c.snel = 0.6; }
     else if (!stand.vrij) {
       const s = spel.schoten[0], v = spel.vliegers.find(v => !(v.wacht > 0));

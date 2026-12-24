@@ -1,6 +1,13 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.1.1', datum: '24 december 2026',
+    tekst: [
+      'Je figuur liep soms vanzelf weg: als je een loopknop vasthield terwijl je beurt eindigde, bleef die "ingedrukt". Opgelost.',
+      'De camera kon blijven hangen (bijvoorbeeld boven in de lucht) als de telefoon het loslaten van een vinger miste. Lopen of springen brengt de camera nu altijd terug naar je figuur.',
+    ],
+  },
+  {
     versie: '6.1.0', datum: '23 december 2026',
     tekst: [
       'De gezinnen praten: met Bobs eigen stemopnames. Ze groeten aan het begin van hun beurt, roepen "Au!" als ze geraakt worden, juichen bij een rake klap, mopperen bij een misser, dreigen met wraak en nemen afscheid als ze af zijn.',

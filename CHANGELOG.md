@@ -1,5 +1,9 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.1.1 · 24 december 2026
+- Bob: "ik loop automatisch uit beeld en kan niet mee naar beneden" (schermafbeelding: alleen lucht). Niet de GameSir (het spel leest geen controller). Oorzaken: (1) loopknop bleef ingedrukt als de knoppen verdwenen terwijl je hem vasthield (einde beurt) → figuur liep de volgende beurt vanzelf; (2) gemist loslaten van een vinger hield de vrije camera vast. Opgelost: alles los bij begin beurt, verbergen van de knoppen, blur/achtergrond; loslaten overal op de pagina telt; vergeten vingers vervallen na 4 s stil; lopen en springen brengen de camera altijd terug.
+- Regressietest `tools/vast.cjs` (faalde eerst op beide, nu groen).
+
 ## 6.1.0 · 23 december 2026
 - Stemmen van de gezinnen: 49 eigen opnames van Bob (namen zoals de kreten uit de klassieke spellen), omgezet naar mp3 (stilte eraf, even hard) in `assets/geluid/stem/`. Gekoppeld aan: begin beurt, schot (granaat, dynamiet/mijn = wegrennen, vuur), luchtaanval (incoming/takecover van de tegenpartij), au (klein/groot), eerste bloed, dood/verdrinken, na de beurt (raak, mis, eigen schade, wraak, lafaard als er niet geschoten is), haast bij 10 s, winnen (flawless/victory + lachen), springen, bom uit de helikopter. Eén stem tegelijk; toonhoogte per figuur en team; stil tijdens de herhaling.
 - Spel meldt nu waarom de helikopter neerstort (`neergestort`), voor de test.

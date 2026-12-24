@@ -44,6 +44,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 | Lokaal spelen | `python3 -m http.server 8790 --bind 127.0.0.1` |
 | Regels en computer | `node tools/test.mjs` (79 controles, o.a. huizen: gat, glas, instorten, puin, herhaling met brokken, opslaan, winnen op schade, rekentijd; lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
 | In de browser | `node tools/speel.cjs` (laptop: toetsen, muis, laden, wapenmenu, granaat, luchtaanval, helikopter; telefoon staand licht en liggend donker: knoppen ≥ 44 px, lopen, richten, schieten) |
+| Vastzittende knop/camera | `node tools/vast.cjs` (regressie 24-12) |
 | Hele potjes | `node tools/potje.cjs [url] [beurten]` (tegen elk niveau, kijkt of beurten nooit vastlopen) |
 | Schermafbeeldingen | `node tools/kijk.cjs`; huizen voor en na klappen: `node tools/huis.cjs` |
 | Versie en cache | `node tools/versie.mjs` (pre-commit) |
