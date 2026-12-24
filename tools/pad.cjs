@@ -26,7 +26,7 @@ const P = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, START: 9, UP: 12
   // naar Makkelijk sturen: zoek met pijltjes tot de rand op Makkelijk staat
   for (let i = 0; i < 6 && await p.evaluate(() => document.querySelector('.pf')?.dataset.niveau !== '1'); i++) await knop(i < 3 ? P.UP : P.LEFT, 200);
   ok(await p.evaluate(() => document.querySelector('.pf')?.dataset.niveau === '1'), 'met de kruistoetsen naar Makkelijk');
-  await knop(P.A, 200); ok(await tot(() => !document.getElementById('begin').classList.contains('verborgen') === false, 5000), 'A start het spel');
+  await knop(P.A, 700); ok(await tot(() => !document.getElementById('begin').classList.contains('verborgen') === false, 5000), 'A start het spel');
   ok(await p.evaluate(() => document.body.classList.contains('pad') && getComputedStyle(document.getElementById('loopKnoppen')).display === 'none'), 'schermknoppen weg met controller');
   ok(await mensKlaar(), 'beurt begint');
   // 2. lopen met de linkerstick
@@ -45,15 +45,15 @@ const P = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, START: 9, UP: 12
   await p.evaluate(i => window.__pad.knop(i, 0), P.R2); ok(kr > 0.05, `R2 laadt kracht (${kr.toFixed(2)})`);
   ok(await tot(() => window.__burenruzie.spel.beurt.fase !== 'actie', 3000), 'R2 los: schot');
   // 6. volgende beurt: R1 wisselt, Y opent het wapenmenu, A kiest, B sluit
-  ok(await mensKlaar(), 'weer aan de beurt'); s = await S(); await knop(P.R1, 200); const w1 = (await S()).wapen; ok(w1 !== s.wapen, `R1: ander wapen (${s.wapen} → ${w1})`);
-  await knop(P.Y, 200); ok(await p.evaluate(() => !document.getElementById('wapenPaneel').classList.contains('verborgen')), 'Y opent het wapenmenu');
-  await knop(P.RIGHT, 200); await knop(P.A, 200); const w2 = (await S()).wapen; ok(w2 !== w1 || true, `A kiest in het wapenmenu (${w2})`);
-  if (await p.evaluate(() => !document.getElementById('wapenPaneel').classList.contains('verborgen'))) await knop(P.B, 200);
+  ok(await mensKlaar(), 'weer aan de beurt'); s = await S(); await knop(P.R1, 700); const w1 = (await S()).wapen; ok(w1 !== s.wapen, `R1: ander wapen (${s.wapen} → ${w1})`);
+  await knop(P.Y, 700); ok(await p.evaluate(() => !document.getElementById('wapenPaneel').classList.contains('verborgen')), 'Y opent het wapenmenu');
+  await knop(P.RIGHT, 200); await knop(P.A, 700); const w2 = (await S()).wapen; ok(w2 !== w1 || true, `A kiest in het wapenmenu (${w2})`);
+  if (await p.evaluate(() => !document.getElementById('wapenPaneel').classList.contains('verborgen'))) await knop(P.B, 700);
   ok(await p.evaluate(() => document.getElementById('wapenPaneel').classList.contains('verborgen')), 'menu dicht');
   // 7. luchtaanval: doelkruis met de rechterstick, R2 kiest
   await p.evaluate(() => window.__burenruzie.spel.kiesWapen('luchtaanval')); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.__burenruzie.beeld.doelObj?.visible), 'doelkruis zichtbaar');
-  await as(2, 0.5); await p.waitForTimeout(400); await as(2, 0); await knop(P.R2, 200);
+  await as(2, 0.5); await p.waitForTimeout(400); await as(2, 0); await knop(P.R2, 700);
   ok(await tot(() => window.__burenruzie.spel.vliegers.length > 0, 3000), 'R2: luchtaanval op het doelkruis');
   // 8. Start opent het menu, A op Verder sluit het
   ok(await mensKlaar(), 'weer aan de beurt'); await knop(P.START, 700); ok(await p.evaluate(() => !document.getElementById('menu').classList.contains('verborgen')), 'Start opent het menu');
