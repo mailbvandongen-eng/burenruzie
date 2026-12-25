@@ -87,6 +87,9 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
   buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 256); buiten('boom', team ? 420 : 455); buiten('bloembak', 318);
   if (team) { buiten('caravan', 520); buiten('kruiwagen', 640); } else { buiten('trampoline', 392); buiten('kruiwagen', 540); buiten('schuur', 604); }
   buiten('schutting', 675); buiten('schutting', 712);
+  // tuinmuurtjes: dekking voor wie erachter staat; je springt eroverheen
+  for (const lx of [300, 500, 610]) { const mx = Math.round(spiegel ? x0 + HUIS_B - (lx + 7) : x0 + lx + 7), ly = hoogte[mx] - gy - 2;
+    zet(lx, ly, 14, 13, 'muurtje', 'baksteen', 140, { tex: 'muurtje_onder' }); zet(lx, ly + 13, 14, 13, 'muurtje', 'baksteen', 160, { tex: 'muurtje_boven' }); }
   // kamers: de zijgevel achter de kamer (zie je van binnen), krijgt gaten bij een ontploffing
   const kamer = (lx, ly, w, h, beeld, vorm = 'recht') => {
     const cx = spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2;
@@ -210,12 +213,19 @@ export class Bouw {
     return uit;
   }
   // welk masker: glas (projectielen erdoor), deur (figuren erdoor, als hij nog in de sponning zit), of gewoon bouw
-  telVan(b) { const u = b.getUserData(); if (u.vast === undefined) return this.bouwTel; const d = this.el[u.vast]; return d.mat === 'glas' ? this.glasTel : d.soort === 'deur' ? this.deurTel : this.bouwTel; }
+  // Losse spullen, takken en kleine brokken houden niemand tegen; zwaar puin wel, tot je je erdoorheen werkt (regressie Bob 26-12: Henk zat vast)
+  telVan(b) { const u = b.getUserData(); if (u.vast === undefined) return u.open || u.delen.every(q => this.el[q.id].mat === 'inboedel' || (q.w <= 13 && q.h <= 13)) ? null : this.bouwTel; const d = this.el[u.vast]; return d.mat === 'glas' ? this.glasTel : d.soort === 'deur' ? this.deurTel : this.bouwTel; }
   teken(b) {
     const u = b.getUserData(); if (u.vast !== undefined && this.el[u.vast].mat === 'inboedel') return;
-    const tel = this.telVan(b), af = this.voetafdruk(b);
+    const tel = this.telVan(b); if (!tel) return; const af = this.voetafdruk(b);
     for (const i of af) { tel[i]++; this.zetPixel(i); }
     b.afdruk = af; b.afdrukTel = tel;
+  }
+  // puin in dit vak laat voortaan door (het blijft wel liggen)
+  maakDoorgang(x0, x1, y0, y1) {
+    let n = 0; for (const b of this.lijf.values()) { const l = b.getUserData(); if (!l.delen || l.open || !b.afdruk) continue;
+      if (b.afdruk.some(i => { const x = i % W, y = (i / W) | 0; return x >= x0 && x <= x1 && y >= y0 && y <= y1; })) { this.wis(b); l.open = true; n++; } }
+    return n;
   }
   wis(b) { if (!b.afdruk) return; const tel = b.afdrukTel; for (const i of b.afdruk) { if (tel[i]) tel[i]--; this.zetPixel(i); } b.afdruk = null; }
   tekenMaskers() { for (const b of this.lijf.values()) this.teken(b); }
@@ -308,6 +318,11 @@ export class Bouw {
     else if (p.b) { const v = p.b.getLinearVelocity(); vx = v.x; vy = v.y; va = p.b.getAngularVelocity(); this.haalUitLijf(p.b, d.id); }
     this.op('breek', { id: d.id, x: p.x, y: p.y, a: p.a, mat: d.mat });
     if (!MAT[d.mat].brokken) return;
+    if (d.tex === 's_boom') { // een boom: de stam breekt in tweeën, het blad waait weg (in het beeld)
+      for (const [v0, v1] of [[0, 0.24], [0.24, 0.5]]) { const h = (v1 - v0) * d.h, ly = ((v0 + v1) / 2 - 0.5) * d.h, sp = duw / PX * (0.3 + this.rnd() * 0.3), k = Math.sign(p.x - ex) || 1;
+        this.nieuwLijf([{ id: d.id, lx: 0, ly: 0, la: 0, w: d.w * 0.3, h, u0: d.om ? 0.26 : 0.44, v0, u1: d.om ? 0.56 : 0.74, v1, brok: true }], p.x, p.y + ly, p.a, k * sp * 0.5, sp * 0.3, -k * (0.6 + v1 * 2)); }
+      return;
+    }
     // in stukken: langs de lange kant 2–4, bij dikke delen ook dwars
     const lang = Math.max(d.w, d.h), nl = Math.max(2, Math.min(3, Math.round(lang / 16))), nk = Math.min(d.w, d.h) > 16 ? 2 : 1;
     const nx = d.w >= d.h ? nl : nk, ny = d.w >= d.h ? nk : nl, c = Math.cos(p.a), s = Math.sin(p.a);

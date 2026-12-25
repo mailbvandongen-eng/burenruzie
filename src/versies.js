@@ -1,6 +1,18 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.1.0', datum: '26 december 2026',
+    tekst: [
+      'De gezinnen houden hun wapen nu echt vast: bazooka op de schouder, shotgun in beide handen, granaat klaar om te gooien, voor elke richting een eigen houding.',
+      'Rustiger tekenfilmstijl. De straat achter je tuin is kleiner en vager, zodat je beter ziet waar je bent.',
+      'In de tuinen staan muurtjes. Ga erachter staan, dan duik je vanzelf weg en krijg je veel minder schade. De computer doet dat ook.',
+      'Na een inslag blijft het beeld daar staan tot je zelf gaat lopen. Een zware klap zie je in slow motion.',
+      'Sneuvelt er iemand, dan komt er een grafsteen met zijn naam.',
+      'Takken en rommel houden je niet meer tegen. Zit je vast in zwaar puin, loop er dan tegenaan en je werkt je erdoorheen.',
+      'Laptop: met de pijltjes omhoog en omlaag richt je nu, springen doe je met de spatiebalk. De stippen laten het begin van de echte baan zien.',
+    ],
+  },
+  {
     versie: '7.0.0', datum: '26 december 2026',
     tekst: [
       'Alles is opnieuw getekend: huizen met echte bakstenen en gevulde kamers, een Hollandse wijk met een molen, hoog gras en een bodem met leidingen, stenen en oude troep.',

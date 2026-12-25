@@ -34,6 +34,23 @@ for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 
 
 
 // ---------- huizen van onderdelen ----------
+{ // dekking: achter een tuinmuurtje krijg je veel minder schade
+  const klap = (dx) => { const s = new Spel({ zaad: 5, modus: 'samen' }); s.begin(); const m = s.bouw.el.find(d => d.tex === 'muurtje_onder' && d.team === 0), e = s.eenheden.find(u => u.team === 0); e.x = m.x + dx; e.y = m.y - 5; for (const u of s.eenheden) if (u !== e) u.x = 300; for (let i = 0; i < 60; i++) s.stap(); const dk = s.dekking(e), hp = e.hp; s.ontplof(m.x + 45, e.y + 6, 'bazooka', null, { team: 1 }); return { dk, schade: hp - e.hp }; };
+  const achter = klap(-13), voor = klap(13); zeker(achter.dk === 1, 'figuur ziet dat hij dekking heeft'); zeker(achter.schade * 2 < voor.schade, `muurtje beschermt (${achter.schade.toFixed(0)} tegen ${voor.schade.toFixed(0)})`);
+}
+{ // regressie Bob 26-12: Henk zat gevangen tussen de brokken van een boom
+  let vast = 0; for (let z = 1; z <= 14; z++) { const s = new Spel({ zaad: z, modus: 'samen' }); s.begin(); const boom = s.bouw.el.find(d => d.tex === 's_boom' && d.team === 0), e = s.eenheden.find(u => u.team === 0 && u.x > 460);
+    e.x = boom.x + 30; e.y = 400; e.vliegt = true; e.hp = e.max = 1000; s.ontplof(boom.x, boom.y - 20, 'bazooka', null, { team: 1 }); s.ontplof(boom.x, boom.y + 20, 'bazooka', null, { team: 1 });
+    for (let i = 0; i < 700; i++) s.stap(); s.beurt.eenheid = e.id; s.beurt.fase = 'actie'; const x0 = e.x; let ver = 0;
+    for (const r of [1, -1]) for (let i = 0; i < 480; i++) { s.beurt.tijd = 99; s.loop(r, DT); s.stap(); ver = Math.max(ver, Math.abs(e.x - x0)); } if (ver < 60) vast++; }
+  zeker(vast === 0, `niemand zit vast tussen takken (${vast} van 14)`);
+}
+{ // ook uit een ingestort huis kom je weg
+  let vast = 0; for (let z = 1; z <= 8; z++) { const s = new Spel({ zaad: z, modus: 'samen' }); s.begin(); const e = s.eenheden.find(u => u.team === 1 && u.x > 1550 && u.y < 200); e.hp = e.max = 5000;
+    s.ontplof(1690, 200, 'dynamiet', null, { team: 0 }); for (let i = 0; i < 900; i++) s.stap(); s.beurt.eenheid = e.id; s.beurt.fase = 'actie'; const x0 = e.x; let ver = 0;
+    for (const r of [-1, 1]) for (let i = 0; i < 1100; i++) { s.beurt.tijd = 99; s.loop(r, DT); s.stap(); ver = Math.max(ver, Math.abs(e.x - x0)); } if (ver < 60) { vast++; } }
+  zeker(vast === 0, `uit het puin van een huis kom je altijd weg (${vast} van 8 vast)`);
+}
 { // 7.0: spullen buiten staan op de grond, kosten geld, en de gasfles gaat mee
   const s = new Spel({ zaad: 31, modus: 'samen' }); s.begin(); s.beurt.team = 0; const b = s.bouw.el.filter(d => d.soort === 'buiten'); zeker(b.length === 25, `25 spullen buiten (${b.length})`);
   for (let i = 0; i < 240; i++) s.stap(); zeker(b.every(d => d.staat === 'vast') && s.waarde(0) === 400000 && s.waarde(1) === 400000, 'alles staat stil en is heel');

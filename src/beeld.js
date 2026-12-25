@@ -3,12 +3,12 @@
 import { HuisBeeld } from './huisbeeld.js';
 import * as THREE from '../lib/three.module.js';
 import { W, H, WATER, maakVeld } from './wereld.js';
-import { LIJF, WAPENS, FIGUUR } from './regels.js';
+import { LIJF, WAPENS, FIGUUR, ZWAARTE, WINDKRACHT } from './regels.js';
 import { VERSIE } from './versies.js';
 
 export const KLEUR = [0x2f7de1, 0xe0453a];
 export const KLEUR_CSS = ['#2f7de1', '#e0453a'];
-const FIGHOOGTE = 40;                 // zichtbare hoogte van een figuur
+const FIGHOOGTE = 46;                 // zichtbare hoogte van een figuur
 const HOUDING = { idle: 0, walk0: 1, jump: 9, fall: 10, hurt: 11, hold: 12, cheer0: 13, cheer1: 14, fallDown: 15, down: 16, duck: 17, think: 18, show: 19 };
 const RAND = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2], [3, 0], [-3, 0], [0, 3], [0, -3]];
 
@@ -72,7 +72,7 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f)], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
+    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f), ...FIGUUR.flat().map(f => 'mik_' + f), 's_grafsteen'], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
     let n = 0; const t = await Promise.all(namen.map(x => laad(mooi.includes(x) ? `./assets/mooi/${x}.webp?v=${VERSIE}` : `./assets/2d/${x}.png`, /^(wijk|ver|gras)$/.test(x)).then(r => { voortgang(++n / (namen.length + 1)); return r; })));
     this.tex = Object.fromEntries(namen.map((x, i) => [x, t[i]]));
     voortgang(1);
@@ -88,13 +88,13 @@ export class Beeld {
 
   koppel(spel) {
     this.ontkoppel(); this.spel = spel; this.maakVeld(spel.grond, maakVeld(spel.zaad).hoogte); this.maakGras(); this.huis.koppel(spel);
-    for (const e of spel.eenheden) if (!e.dood) this.maakFiguur(e);
+    for (const e of spel.eenheden) if (!e.dood) this.maakFiguur(e); else if (!e.verdronken) this.maakGraf(e);
     this.cam.doelZicht = this.standaardZicht;
   }
   ontkoppel() {
     for (const f of this.figuren.values()) this.scene.remove(f.groep);
     for (const m of [this.schoten, this.objecten, this.toestellen]) { for (const o of m.values()) this.scene.remove(o); m.clear(); }
-    this.figuren.clear(); for (const e of this.effecten) this.scene.remove(e.mesh); this.effecten = [];
+    for (const g of this.graven?.values() || []) this.scene.remove(g.m); this.graven = new Map(); this.figuren.clear(); for (const e of this.effecten) this.scene.remove(e.mesh); this.effecten = [];
     if (this.grasMesh) { this.scene.remove(this.grasMesh); this.grasMesh.geometry.dispose(); }
     if (this.veldMesh) { this.scene.remove(this.veldMesh, this.achterMesh); this.hoogteTex.dispose(); this.veldTex.dispose(); this.achterTex.dispose(); }
     for (const o of [this.vizier, this.doelObj, this.hagelObj]) if (o) o.visible = false;
@@ -134,8 +134,8 @@ export class Beeld {
       float m1(vec2 p){ return texture2D(masker, p / maat).r; }
       void main(){
         vec2 p = vUv * maat; vec4 inf = texture2D(masker, vUv);
-        float v = 0.25 * (m1(p + vec2(0.6, 0.6)) + m1(p + vec2(-0.6, 0.6)) + m1(p + vec2(0.6, -0.6)) + m1(p + vec2(-0.6, -0.6)));
-        float a = smoothstep(0.3, 0.6, v); if (a < 0.02) discard;
+        float v = 0.0; for (int i = 0; i < 12; i++) { float h = float(i) * 0.5236; v += m1(p + vec2(cos(h), sin(h)) * (i % 2 == 0 ? 2.6 : 1.3)); } v /= 12.0;
+        float a = smoothstep(0.42, 0.55, v); if (a < 0.02) discard;
         float diep = inf.b * 31.875, rand = inf.a, steen = smoothstep(0.5, 0.9, inf.g * 255.0 / 200.0), d; vec3 kl = grond(p, d);
         // steen: betonnen fundering en stoep (boven), grijze keien (diep)
         float n = rt(p / 3.0).r * 0.6 + rt(p / 1.3).g * 0.4; vec3 beton = mix(vec3(0.34, 0.33, 0.31), vec3(0.50, 0.48, 0.45), n);
@@ -163,7 +163,8 @@ export class Beeld {
     const g = this.spel.grond, S = 5, pos = [], uv = [], idx = [], heel = (x) => { const h = this.hoogte[x]; return h > WATER - 20 && g[(h - 1) * W + x] === 1; };
     for (let x = 0; x + S < W; x += S) {
       if (!heel(x) || !heel(x + S)) continue; const n = pos.length / 3, h0 = this.hoogte[x], h1 = this.hoogte[x + S];
-      pos.push(x, h0 - 7, 0, x + S, h1 - 7, 0, x + S, h1 + 21, 0, x, h0 + 21, 0); uv.push(x / 320, 0, (x + S) / 320, 0, (x + S) / 320, 1, x / 320, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      const t = (q) => { let k = 0; while (k < 4 && heel(Math.max(0, q - (k + 1) * 3)) && heel(Math.min(W - 1, q + (k + 1) * 3))) k++; return k / 4; }, a0 = t(x), a1 = t(x + S); // korter gras aan de rand van een kuil of stoep
+      pos.push(x, h0 - 7, 0, x + S, h1 - 7, 0, x + S, h1 - 3 + 24 * a1, 0, x, h0 - 3 + 24 * a0, 0); uv.push(x / 320, 0, (x + S) / 320, 0, (x + S) / 320, 1, x / 320, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
     if (this.grasMesh) { this.grasMesh.geometry.dispose(); this.grasMesh.geometry = geo; if (!this.grasMesh.parent) this.scene.add(this.grasMesh); return; }
@@ -173,7 +174,7 @@ export class Beeld {
   // ---------- achtergrond: molen en dijk in de verte, de wijk erachter (bewegen trager mee = diepte); de lucht is de achtergrond van #spel ----------
   maakAchtergrond() {
     const laag = (tex, b, h, z, keer) => { tex.repeat.set(keer, 3); tex.offset.y = -2; const m = vlak(tex, b * keer, h * 3, 'onder'); m.geometry.translate(0, -h * 2, 0); m.position.z = z; m.renderOrder = z + 5; m.frustumCulled = false; this.scene.add(m); return m; };
-    this.lagen = [{ m: laag(this.tex.ver, 990, 225, -40, 7), px: 0.78, py: 0.45, y: 205 }, { m: laag(this.tex.wijk, 1027, 208, -36, 7), px: 0.45, py: 0.2, y: 128 }];
+    this.lagen = [{ m: laag(this.tex.ver, 770, 175, -40, 9), px: 0.85, py: 0.6, y: 196 }, { m: laag(this.tex.wijk, 720, 146, -36, 9), px: 0.62, py: 0.35, y: 138 }];
   }
   maakWater() {
     this.waterUni = { tijd: { value: 0 }, peil: { value: WATER } };
@@ -199,12 +200,15 @@ export class Beeld {
     const hoog = FIGHOOGTE * 128 / 94, breed = hoog * 96 / 128;
     const lijf = vlak(tex, breed, hoog, 'onder'); lijf.renderOrder = 20; lijf.position.z = 5;
     const groep = new THREE.Group(); groep.add(lijf); groep.position.set(e.x, e.y, 0);
+    // mikhoudingen: wapen echt in de handen, per richthoek een plaatje (6 x 6 van 288 x 256)
+    const mt = (this.tex['mik_' + e.fig] || this.tex.mik_male1).clone(); mt.needsUpdate = true; mt.repeat.set(1 / 6, 1 / 6);
+    const mik = vlak(mt, hoog * 288 / 256, hoog, 'onder'); mik.renderOrder = 20; mik.position.z = 5; mik.visible = false; groep.add(mik);
     // naam en levens in de teamkleur, zoals in de klassieke spellen
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 48, 24); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 18, 8);
     groep.add(label);
     const wapen = vlak(this.tex.w_bazooka, 30, 4); wapen.renderOrder = 21; wapen.position.z = 6; wapen.visible = false; groep.add(wapen);
     this.scene.add(groep);
-    const f = { e, groep, lijf, tex, label, c, wapen, frame: -1, hpGetekend: -1, flits: 0, loopT: 0 };
+    const f = { e, groep, lijf, tex, mik, mt, label, c, wapen, frame: -1, hpGetekend: -1, flits: 0, loopT: 0 };
     this.figuren.set(e.id, f); this.tekenLabel(f); return f;
   }
   tekenLabel(f) {
@@ -215,6 +219,20 @@ export class Beeld {
   }
   zetFrame(f, i) { if (f.frame === i) return; f.frame = i; f.tex.offset.set((i % 5) / 5, 1 - (Math.floor(i / 5) + 1) / 4); }
   verwijderFiguur(id) { const f = this.figuren.get(id); if (f) { this.scene.remove(f.groep); this.figuren.delete(id); } }
+  // Grafsteen met naam op de plek waar iemand sneuvelde; zakt mee als de grond eronder weggaat
+  maakGraf(e, val = false) {
+    if (this.graven.has(e.id)) return; const c = document.createElement('canvas'), im = this.tex.s_grafsteen.image; c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    g.font = '800 27px ui-rounded, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(e.naam, c.width / 2 + 1, c.height * 0.63 + 1, 96); g.fillStyle = '#3a3733'; g.fillText(e.naam, c.width / 2, c.height * 0.63, 96);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = vlak(t, 40, 35, 'onder'); m.renderOrder = 23; m.position.set(e.x, e.y + (val ? 70 : 0), 4); this.scene.add(m); this.graven.set(e.id, { m, e, vy: 0, klaar: !val });
+    if (val) for (let i = 0; i < 16; i++) this.stof.zet({ x: e.x + (Math.random() - 0.5) * 24, y: e.y + 6 + Math.random() * 20, vx: (Math.random() - 0.5) * 50, vy: 15 + Math.random() * 30, maat: 7 + Math.random() * 8, groei: 1.5, vervaag: true, duur: 1 + Math.random() * 0.6, r: 0.93, g: 0.92, b: 0.9 });
+  }
+  stapGraven(dt) {
+    for (const [id, q] of this.graven) {
+      if (!q.e.dood || !this.spel.eenheden.includes(q.e)) { this.scene.remove(q.m); this.graven.delete(id); continue; }
+      const p = q.m.position; let y = Math.round(p.y) + 2; const onder = y - 60; while (y > onder && !this.spel.vastF(p.x, y - 1)) y--;
+      if (p.y > y + 0.5) { q.vy -= 900 * dt; p.y = Math.max(y, p.y + q.vy * dt); q.lucht = true; } else { if (q.lucht) { q.lucht = false; this.cam.schud = Math.max(this.cam.schud, 2.5); } p.y = y; q.vy = 0; }
+    }
+  }
   herstelFiguren() {
     for (const [id, f] of this.figuren) if (!this.spel.eenheden.includes(f.e)) this.verwijderFiguur(id);
     for (const e of this.spel.eenheden) { if (e.dood) continue; let f = this.figuren.get(e.id); if (!f) f = this.maakFiguur(e); f.e = e; f.groep.visible = true; f.groep.position.set(e.x, e.y, 0); f.lijf.material.opacity = 1; f.dood = 0; this.tekenLabel(f); }
@@ -246,18 +264,25 @@ export class Beeld {
   plons({ x, groot }) { for (let i = 0; i < (groot ? 40 : 16); i++) { const v = 150 + Math.random() * (groot ? 360 : 200), h = Math.PI / 2 + (Math.random() - 0.5) * 1.1; this.stof.zet({ x: x + (Math.random() - 0.5) * 12, y: this.spel?.water ?? WATER, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 700, maat: 4 + Math.random() * 5, duur: 1, r: 0.85, g: 0.95, b: 1 }); } }
 
   // ---------- vizier (rond het figuur), krachtbalk en doelkruis ----------
-  toonVizier(e, hoek, kracht) {
+  // w + wind: de stippen volgen het eerste stuk van de echte baan (zwaartekracht en wind); anders een rechte lijn
+  toonVizier(e, hoek, kracht, w = null, wind = null) {
     if (!this.vizier) {
       const g = new THREE.Group(), mat = (kl, op = 1) => new THREE.MeshBasicMaterial({ color: kl, transparent: true, opacity: op, depthWrite: false });
       const kruis = new THREE.Group(); kruis.add(new THREE.Mesh(new THREE.RingGeometry(7, 10, 24), mat(0xffffff))); kruis.add(new THREE.Mesh(new THREE.RingGeometry(4, 6, 24), mat(0xe0453a)));
       for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.4), mat(0xe0453a)); const h = i * Math.PI / 2; st.position.set(Math.cos(h) * 13, Math.sin(h) * 13, 0); st.rotation.z = h; kruis.add(st); }
-      const stip = new THREE.InstancedMesh(new THREE.CircleGeometry(1.6, 10), mat(0xffffff, 0.85), 10); stip.frustumCulled = false;
+      const stip = new THREE.InstancedMesh(new THREE.CircleGeometry(1.6, 10), mat(0xffffff, 0.92), 16); stip.frustumCulled = false;
       const balk = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 16); balk.frustumCulled = false; balk.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48), 3);
       g.add(stip, balk, kruis); g.traverse(o => o.renderOrder = 55); this.scene.add(g); this.vizier = { g, kruis, stip, balk };
     }
     const v = this.vizier, x0 = e.x, y0 = e.y + 18, R = 75, m4 = new THREE.Matrix4(), kl = new THREE.Color(); v.g.visible = true; v.g.position.z = 12;
     v.kruis.position.set(x0 + Math.cos(hoek) * R, y0 + Math.sin(hoek) * R, 0);
-    for (let i = 0; i < 10; i++) { const r = 18 + i * 5.5; m4.makeTranslation(x0 + Math.cos(hoek) * r, y0 + Math.sin(hoek) * r, 0); v.stip.setMatrixAt(i, m4); } v.stip.instanceMatrix.needsUpdate = true;
+    const boog = w && wind !== null && w.soort !== 'schot', k = kracht || 0.7;
+    for (let i = 0; i < 16; i++) {
+      let px, py, sc = 1;
+      if (boog) { const t = 0.02 + i * 0.026, vx = Math.cos(hoek) * w.v * k, vy = Math.sin(hoek) * w.v * k; px = e.x + Math.cos(hoek) * 18 + vx * t + 0.5 * wind * WINDKRACHT * (w.wind || 0) * t * t; py = e.y + 16 + Math.sin(hoek) * 18 + vy * t - 0.5 * ZWAARTE * (w.zwaarte ?? 1) * t * t; sc = 1.7 - i * 0.075; }
+      else { const r = 18 + i * 5.5; px = x0 + Math.cos(hoek) * r; py = y0 + Math.sin(hoek) * r; if (i > 9) sc = 0.001; }
+      m4.makeScale(sc, sc, 1).setPosition(px, py, 0); v.stip.setMatrixAt(i, m4);
+    } v.stip.instanceMatrix.needsUpdate = true;
     const n = Math.round(kracht * 16); for (let i = 0; i < 16; i++) { const r = 16 + i * 3.8, s = i < n ? 2.5 + i * 0.35 : 0.001; m4.makeScale(s, s, 1).setPosition(x0 + Math.cos(hoek) * r, y0 + Math.sin(hoek) * r, 0.5); v.balk.setMatrixAt(i, m4); kl.setHSL(0.15 - i / 16 * 0.15, 1, 0.55); v.balk.setColorAt(i, kl); }
     v.balk.instanceMatrix.needsUpdate = true; v.balk.instanceColor.needsUpdate = true;
   }
@@ -282,7 +307,7 @@ export class Beeld {
         const e = f.e;
         f.groep.position.x += (e.x - f.groep.position.x) * Math.min(1, dt * 30); f.groep.position.y += (e.y - f.groep.position.y) * Math.min(1, dt * 30);
         f.lijf.scale.x = e.kijk; if (e.hp !== f.hpGetekend) this.tekenLabel(f);
-        if (e.dood) { f.dood = (f.dood || 0) + dt; this.zetFrame(f, HOUDING.down); f.label.visible = false; f.wapen.visible = false; f.lijf.material.opacity = Math.max(0.35, 1 - f.dood); if (e.verdronken) f.groep.visible = false; continue; }
+        if (e.dood) { f.mik.visible = false; f.lijf.visible = !(f.dood > 1.3); if (!e.verdronken && (f.dood || 0) <= 1.3 && (f.dood || 0) + dt > 1.3) this.maakGraf(e, true); f.dood = (f.dood || 0) + dt; this.zetFrame(f, HOUDING.down); f.label.visible = false; f.wapen.visible = false; f.lijf.material.opacity = Math.max(0.35, 1 - f.dood); if (e.verdronken) f.groep.visible = false; continue; }
         f.flits = Math.max(0, f.flits - dt);
         let frame;
         if (f.flits > 0) frame = HOUDING.hurt;
@@ -293,8 +318,28 @@ export class Beeld {
         else frame = HOUDING.idle;
         this.zetFrame(f, frame);
         // wapen in de hand van wie aan de beurt is
-        f.wapen.visible = a === e && f.richt !== undefined && !e.vliegt;
-        if (f.wapen.visible) { const w = WAPENS[f.wapenNaam]; const t = this.tex[w?.beeld] || this.tex.w_bazooka; if (f.wapen.material.map !== t) { f.wapen.material.map = t; const r = t.image.width / t.image.height; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(Math.min(34, 16 * r), Math.min(34, 16 * r) / r); } const h = f.richt; f.wapen.position.set(Math.cos(h) * 10 * e.kijk, 22 + Math.sin(h) * 10, 6); f.wapen.rotation.z = h * e.kijk; f.wapen.scale.x = e.kijk; }
+        { // geraakt en weggeblazen: tuimelen; hard landen: even indeuken
+          const snel = Math.hypot(e.vx, e.vy); if (e.vliegt && f.flits > 0.35 && snel > 160) f.tuimel = Math.sign(e.vx || 1) * -Math.min(14, 5 + snel / 60);
+          if (e.vliegt && f.tuimel) f.rol = (f.rol || 0) + f.tuimel * dt; else { if (f.vloog) f.deuk = f.tuimel ? 1 : 0.55; f.tuimel = 0; f.rol = 0; }
+          f.vloog = e.vliegt; f.deuk = Math.max(0, (f.deuk || 0) - dt * 4.5); const q = f.rol || 0, d2 = Math.sin(f.deuk * Math.PI) * 0.32;
+          f.lijf.rotation.z = q; f.lijf.position.x = Math.sin(q) * 19; f.lijf.position.y = 19 - Math.cos(q) * 19; f.lijf.scale.y = 1 - d2; f.lijf.scale.x = e.kijk * (1 + d2 * 0.8);
+          if (f.tuimel) this.zetFrame(f, HOUDING.hurt);
+        }
+        const mikt = a === e && f.richt !== undefined && !e.vliegt && f.flits <= 0; let m = -1; f.wapen.visible = false;
+        if (mikt) {
+          const rij = { bazooka: 0, homing: 0, shotgun: 11, granaat: 22 }[f.wapenNaam];
+          if (rij !== undefined) m = rij + Math.max(0, Math.min(10, Math.round((f.richt * 180 / Math.PI + 80) / 16.5)));
+          else { // iets in de handen: dynamiet, mijn, walkietalkie, afstandsbediening
+            m = 33; f.wapen.visible = true; const t = this.tex[WAPENS[f.wapenNaam]?.beeld] || this.tex.w_dynamiet;
+            if (f.wapen.material.map !== t) { f.wapen.material.map = t; const v = t.image.width / t.image.height, mx = 13; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(v > 1 ? mx : mx * v, v > 1 ? mx / v : mx); }
+            f.wapen.position.set(12 * e.kijk, 20, 6); f.wapen.rotation.z = 0; f.wapen.scale.x = e.kijk;
+          }
+        } else if (!f.loopt && !e.vliegt && !f.juich && f.flits <= 0) { // stil naast een muurtje: wegduiken
+          if (!(f.dekT > this.klok)) { f.dekT = this.klok + 0.3; f.dek = sp.dekking(e); }
+          if (f.dek && !(a === e && sp.beurt.fase === 'actie')) { m = 34; f.mik.scale.x = f.dek; }
+        } else f.dekT = 0;
+        f.mik.visible = m >= 0; f.lijf.visible = m < 0;
+        if (m >= 0) { f.mt.offset.set((m % 6) / 6, 1 - (Math.floor(m / 6) + 1) / 6); if (m !== 34) f.mik.scale.x = e.kijk; f.mik.scale.y = m === 34 ? 0.86 : 1; }
         f.label.visible = true; f.label.position.y = FIGHOOGTE + 18 + (a === e && sp.beurt.fase !== 'na' ? Math.sin(this.klok * 5) * 2.5 : 0);
       }
       // projectielen
@@ -335,7 +380,7 @@ export class Beeld {
       if (f.vy) { f.mesh.position.y += f.vy * dt; f.mesh.position.x += (f.vx || 0) * dt; f.mesh.scale.setScalar(1 + p * 0.6); }
       if (f.vervaag) f.mesh.material.opacity = 0.85 * (1 - p);
     }
-    this.huis?.teken(dt);
+    this.huis?.teken(dt); if (sp) this.stapGraven(dt);
     this.stof.stap(dt); this.gloed.stap(dt); this.gruisD.stap(dt);
     if (this.waterUni) { this.waterUni.tijd.value = this.klok; this.waterUni.peil.value += ((sp?.water ?? WATER) - this.waterUni.peil.value) * Math.min(1, dt * 1.5); }
     // camera (recht van opzij, zonder perspectief)

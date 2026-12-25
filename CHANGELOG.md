@@ -1,5 +1,15 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.1.0 · 26 december 2026
+- Fase 1 t/m 3 van Bobs opdracht "Gameplay, besturing en visuele herziening" (26-12).
+- Wapens vasthouden: per figuur 35 mikhoudingen uit Blender (11 richthoeken x bazooka/shotgun/granaat, iets in de handen, wegduiken), handen met IK aan het wapen (`mik_*.webp`).
+- Cartoonfilter in `tools/blender/inpakken.py`; achtergrond kleiner, waziger en lichter; donker randje om figuren en spullen; vloeiende kuilranden.
+- Vastzitten opgelost: losse spullen, takken en kleine brokken botsen niet; zwaar puin gaat open na 0,45 s duwen. Regressietests (8 van 14 bomen vast voor, 0 na).
+- Tuinmuurtjes en dekking (`gedekt`, `dekking` in regels.js): 65 % minder schade achter iets dat vaststaat; computer zoekt een muurtje op.
+- Camera blijft bij de inslag; zware klap op 0,28x; de herhaling spoelt niet meer zichtbaar door. Weglooptijd 4 s, telt pas vanaf de inslag.
+- Grafsteen met naam. Tuimelen en indeuken bij een treffer.
+- Laptop: pijl omhoog/omlaag en W/S richten (was springen).
+
 ## 7.0.0 · 26 december 2026
 - Nieuwe stijl (Bob: "akkoord, bouw maar" op het proefbeeld van 25-12). Alles gerenderd in Blender (`tools/blender`, beelden in `assets/mooi`, samen 2 MB): lucht, molen, wijk, bodem in doorsnede, gras, acht figuren met 20 houdingen, huisdelen, negen kamers met diepte, inboedel. Nieuwe knoppen en balken.
 - 25 spullen in tuin en straat met een prijs (`buiten` in `src/bouw.js`); prijzen zijn schattingen (tweedehands auto/caravan, verder winkelprijs). Gasfles ontploft mee.

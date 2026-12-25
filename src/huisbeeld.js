@@ -6,7 +6,7 @@ import { MAT } from './bouw.js';
 import { VERSIE } from './versies.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
-const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel' };
+const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel', muurtje_onder: 'heel', muurtje_boven: 'heel' };
 const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'plant', 'bureau', 'scherm', 'boekenkast', 'doos', 'wasmachine', 'lamp', 'stoel', 'auto_a', 'auto_b', 'caravan', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schutting', 'schuur'].map(n => 's_' + n);
 const KAMERS = ['a0', 'a1', 'a2', 'a3', 'b0', 'b1', 'b2', 'b3', 'zolder'].map(n => 'kamer_' + n);
 // kleur van stof en brokjes per materiaal
@@ -22,8 +22,9 @@ const FRAG = `uniform sampler2D map; uniform float glas; varying vec2 vUv; varyi
     vec4 t = texture2D(map, vUv); vec3 kl = t.rgb; float a = t.a;
     if (glas > 0.5 && a < 0.6) { float glim = smoothstep(0.93, 1.0, sin((vLok.x + vLok.y) * 0.35)) * 0.5; kl = mix(vec3(0.55, 0.78, 0.92), vec3(1.0), glim); a = 0.34 + glim * 0.4; }
     if (a < 0.05) discard;
-    float s = vMaat.z;                                                    // schade 0..1: roet en barsten
-    if (s > 0.05) { vec2 c = floor(vLok / 1.6); float b = step(1.0 - s * 0.35, h(c)) * step(0.5, h(c + 3.1)); kl = mix(kl, kl * 0.25, b); kl *= 1.0 - s * 0.35;
+    bool brok = vMaat.z > 1.5; if (brok) { float z0 = vUv.x * 3.0 + vMaat.x; float r0 = min(vMaat.x - abs(vLok.x), vMaat.y - abs(vLok.y)), q = 0.5 + 0.22 * sin(vLok.x * 1.3 + vLok.y * 0.9 + z0) + 0.18 * sin(vLok.y * 2.1 - vLok.x * 1.1 + z0 * 2.0) + 0.1 * sin((vLok.x + vLok.y) * 4.3); if (r0 < q * min(3.6, min(vMaat.x, vMaat.y) * 0.5)) discard; }
+    float s = brok ? 0.3 : vMaat.z;                                                    // schade 0..1: roet en barsten
+    if (s > 0.05) { float v = 0.5 + 0.25 * sin(vLok.x * 0.8 + vLok.y * 1.7) + 0.25 * sin(vLok.x * 1.9 - vLok.y * 0.7); float barst = 1.0 - smoothstep(0.0, 0.10, abs(sin(vLok.x * 0.55 + sin(vLok.y * 0.9) * 1.3))); kl = mix(kl, kl * 0.3, barst * step(0.25, s) * 0.8); kl *= 1.0 - s * (0.25 + 0.35 * v); // roet en een barst
       float rand = min(vMaat.x - abs(vLok.x), vMaat.y - abs(vLok.y)); kl *= 0.55 + 0.45 * smoothstep(0.0, 1.6, rand); }
     gl_FragColor = vec4(kl, a);
     #include <colorspace_fragment>
@@ -35,7 +36,7 @@ export class HuisBeeld {
     this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/mooi/${k}.webp?v=${VERSIE}`); };
     await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS].map(haal)); this.mat = {};
     for (const k of Object.keys(TEX)) { if (TEX[k] !== 'heel') this.tex[k].wrapS = this.tex[k].wrapT = THREE.RepeatWrapping; this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: k === 'raam' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }); }
-    for (const k of MEUBELS) this.mat[k] = new THREE.MeshBasicMaterial({ map: this.tex[k], transparent: true, alphaTest: 0.05, depthWrite: false });
+    for (const k of MEUBELS) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
   }
   koppel(spel) {
     this.wis(); this.spel = spel; const bouw = spel.bouw;
@@ -88,8 +89,8 @@ export class HuisBeeld {
       const d = bouw.el[q.id]; let m = this.meshes.get(q.sleutel);
       if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schutting' ? 14 : 15) : d.mat === 'inboedel' ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
       m.position.set(q.x, q.y, d.mat === 'inboedel' ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
-      const s = q.brok ? 0.5 : Math.min(1, d.schade / MAT[d.mat].sterkte);
-      if (Math.abs(s - m.schade) > 0.02 && d.mat !== 'inboedel') { const a = m.geometry.getAttribute('maat'); for (let i = 0; i < 4; i++) a.setZ(i, s); a.needsUpdate = true; m.schade = s; }
+      const s = q.brok ? 2 : Math.min(1, d.schade / MAT[d.mat].sterkte);
+      if (Math.abs(s - m.schade) > 0.02) { const a = m.geometry.getAttribute('maat'); for (let i = 0; i < 4; i++) a.setZ(i, s); a.needsUpdate = true; m.schade = s; }
     }
     for (const [k, m] of this.meshes) if (!gezien.has(k)) { this.b.scene.remove(m); m.geometry.dispose(); this.meshes.delete(k); }
     for (const m of this.kamerMesh) {
@@ -105,7 +106,9 @@ export class HuisBeeld {
   kamerWeg({ x, y, w, h }) { // de zijgevel stort in: een stofwolk
     for (let i = 0; i < 14; i++) this.b.stof.zet({ x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, maat: 14 + Math.random() * 14, groei: 1.4, vervaag: true, duur: 1.6 + Math.random(), r: 0.82, g: 0.78, b: 0.72 });
   }
-  breek({ x, y, mat }) {
+  breek({ id, x, y, mat }) {
+    const el = this.spel?.bouw.el[id];
+    if (el?.tex === 's_boom') for (let i = 0; i < 70; i++) { const k = 0.55 + Math.random() * 0.6; this.b.gruisD.zet({ x: x + (Math.random() - 0.5) * 80, y: y + Math.random() * 65, vx: (Math.random() - 0.5) * 120, vy: 20 + Math.random() * 90, zw: 90, wrijving: 1.6, maat: 2.5 + Math.random() * 3.5, duur: 2.2 + Math.random() * 1.6, draai: (Math.random() - 0.5) * 9, r: 0.13 * k, g: 0.30 * k, b: 0.06 * k }); }
     const [r, g, b] = GRUIS[mat] || GRUIS.baksteen, glas = mat === 'glas';
     for (let i = 0; i < (glas ? 18 : 10); i++) { const h = Math.random() * Math.PI * 2, v = 40 + Math.random() * (glas ? 260 : 160); this.b.gruisD.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 60, zw: 760, maat: glas ? 2 + Math.random() * 3 : 2 + Math.random() * 4, duur: 0.9 + Math.random() * 0.7, draai: (Math.random() - 0.5) * 16, r, g, b }); }
     if (!glas) for (let i = 0; i < 4; i++) this.b.stof.zet({ x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: 10 + Math.random() * 20, maat: 10 + Math.random() * 10, groei: 1.6, vervaag: true, duur: 1.4 + Math.random(), r: r * 0.5 + 0.45, g: g * 0.5 + 0.42, b: b * 0.5 + 0.4 });

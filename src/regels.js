@@ -7,7 +7,7 @@ export const ZWAARTE = 640;       // px/s²
 export const WINDKRACHT = 140;    // px/s² bij wind 1
 export const DT = 1 / 120;
 export const BEURT_TIJD = 45;     // seconden per beurt
-export const TERUG_TIJD = 3;      // seconden om weg te lopen na het schieten
+export const TERUG_TIJD = 4;      // seconden om weg te lopen na het schieten
 export const LIJF = 28;           // lengte van een figuur
 export const HP = 100;
 export const PER_TEAM = 4;
@@ -128,7 +128,10 @@ export class Spel {
   }
   loop(richting, dt) {
     const e = this.actief(); if (!this.kanBewegen() || !e || e.vliegt) return false;
-    e.kijk = richting; return this.stapNaast(e, richting, dt);
+    e.kijk = richting; if (this.stapNaast(e, richting, dt)) { e.duwt = 0; return true; }
+    e.duwt = (e.duwt || 0) + dt; // tegen puin: even duwen en je werkt je erdoorheen (nooit door een muur die nog staat)
+    if (e.duwt > 0.45) { e.duwt = 0; this.bouw.maakDoorgang(e.x + Math.min(-6, richting * 14), e.x + Math.max(6, richting * 14), e.y, e.y + LIJF + 4); }
+    return false;
   }
   draai(kijk) { const e = this.actief(); if (e && this.kanBewegen() && !e.vliegt) e.kijk = kijk; }
   spring(achterover = false) {
@@ -205,8 +208,20 @@ export class Spel {
   }
   sterf(u) { if (u.dood) return; u.dood = true; if (this.beurt && u.team !== this.beurt.team) this.beurt.doden++; this.zend('dood', { eenheid: u }); }
 
+  // Dekking: staat er een muurtje, muur of vloer die nog vast zit tussen de klap en het figuur?
+  gedekt(x, y, u) {
+    const tx = u.x, ty = u.y + 12, n = Math.ceil(Math.hypot(tx - x, ty - y) / 3); let dik = 0;
+    for (let i = 1; i < n; i++) { const v = this.pixel(x + (tx - x) * i / n, y + (ty - y) * i / n); if (v === 3 || v === 1 || v === 2) dik++; }
+    return dik >= 3;
+  }
+  // stil naast iets waar je achter kunt duiken (muurtje, puin, bult): kant waar de dekking staat, of 0
+  dekking(e) {
+    if (e.dood || e.vliegt) return 0; const zicht = e.team ? -1 : 1; // de buren
+    for (const r of [zicht, -zicht]) for (let d = 7; d <= 20; d += 3) if (this.pixel(e.x + r * d, e.y + 10) === 3 && this.pixel(e.x + r * d, e.y + 18) === 3) return r;
+    return 0;
+  }
   ontplof(x, y, k, direct, s, kraterAlleen = false) {
-    const w = WAPENS[k];
+    const w = WAPENS[k], achter = new Set(this.levend().filter(u => u !== direct && this.gedekt(x, y, u))); // vóór de muur breekt
     const vak = graaf(this.grond, x, y, w.straal * 0.6); // de grond krijgt een kleine kuil; huizen breken in brokken
     if (vak.weg) { for (let yy = vak.y0; yy <= vak.y1; yy++) for (let xx = vak.x0; xx <= vak.x1; xx++) this.bouw.zetPixel(yy * W + xx); this.bouw.grondVeranderd(); }
     this.zend('ontploffing', { x, y, wapen: k, straal: w.straal });
@@ -216,7 +231,7 @@ export class Spel {
     const R = w.straal * 1.5 + 10;
     for (const u of this.levend()) {
       const cx = u.x, cy = u.y + LIJF / 2, d = Math.hypot(cx - x, cy - y);
-      const dmg = u === direct ? w.schade * 1.1 : d < R ? w.schade * Math.pow(1 - d / R, 0.65) : 0;
+      const dmg = u === direct ? w.schade * 1.1 : d < R ? w.schade * Math.pow(1 - d / R, 0.65) * (achter.has(u) ? 0.35 : 1) : 0;
       if (dmg < 1) continue;
       this.raak(u, dmg, s?.team);
       const dx = (cx - x) / (d || 1), dy = (cy - y) / (d || 1) + 0.6, n = Math.hypot(dx, dy) || 1, kr = w.duw * Math.min(1, dmg / w.schade + 0.2);
@@ -249,7 +264,7 @@ export class Spel {
     }
     if (this.rust > 0) this.rust -= dt;
     if (b.fase === 'actie' || b.fase === 'rijden') { b.tijd -= dt; const e = this.actief(); if (b.tijd <= 0 || !e || e.dood) this.stopBeurt(); }
-    else if (b.fase === 'terug') { b.terug -= dt; b.tijd -= dt; const e = this.actief(); if (b.terug <= 0 || !e || e.dood) { b.fase = 'na'; } }
+    else if (b.fase === 'terug') { if (!this.schoten.some(s => !s.lont)) b.terug -= dt; b.tijd -= dt; const e = this.actief(); if (b.terug <= 0 || !e || e.dood) { b.fase = 'na'; } }
     else if (b.fase === 'na') {
       b.naTijd += dt;
       const stil = !this.straks.length && !this.schoten.length && !this.vliegers.length && this.eenheden.every(e => !e.vliegt || e.dood) && this.objecten.every(o => o.weg || !o.vliegt && o.lont < 0) && (this.bouw.rustig() || b.naTijd > 7);

@@ -12,7 +12,7 @@ export class Geluid {
   }
   zetAan(aan) { this.aan = aan; localStorage.setItem('beleg-geluid', aan ? 'aan' : 'uit'); if (this.uit) this.uit.gain.setTargetAtTime(aan ? 1 : 0, this.ctx.currentTime, 0.05); }
   speel(naam, { volume = 1, toon = 1, variatie = 0.06, x = null, camX = null } = {}) {
-    const b = this.buf[naam]; if (!b || !this.ctx) return;
+    const b = this.buf[naam]; if (!b || !this.ctx || this.stil) return;
     const bron = this.ctx.createBufferSource(); bron.buffer = b; bron.playbackRate.value = toon * (1 + (Math.random() - 0.5) * variatie * 2);
     const g = this.ctx.createGain(); g.gain.value = volume; let laatste = g;
     if (x !== null && camX !== null && this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, (x - camX) / 500)); g.connect(p); laatste = p; }

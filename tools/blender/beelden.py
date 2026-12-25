@@ -47,7 +47,7 @@ def zet(pad,x=0,y=0,z=0,h=None,w=None,rz=0,naam=None,schaal=None):
     for me,mw in _mal[pad]: o=bpy.data.objects.new('m',me); C.objects.link(o); o.parent=r; o.matrix_basis=mw; n.append(o)
     r.rotation_euler=(0,0,math.radians(rz)); a,b=grenzen(n); s=schaal or (h/(b.z-a.z) if h else w/(b.x-a.x) if w else 1); r.scale=(s,)*3; a,b=grenzen(n)
     r.location=(x-(a.x+b.x)/2,y-(a.y+b.y)/2,z-a.z); bpy.context.view_layer.update(); return r,n
-if G!='mens':
+if G not in('mens','mik'):
     def ph(i,**k): return zet(f'{P}m/{i}/{i}.gltf',**k)
 else:
     from lib import zet
@@ -244,31 +244,85 @@ if G=='spul':
         return n
     spul('schuur',schuur,80)
 
+if G=='muur':
+    steenmuur=tex('red_brick_03',.62,val=1.05,sat=1.1); grijs=tex('concrete_wall_008',.9,(.82,.82,.80),val=1.05)
+    doos(0,.7,0,.6,0,.65,steenmuur,.02); foto('muurtje_onder',0,.7,0,.65,150); schoon()
+    doos(.0,.7,0,.6,0,.55,steenmuur,.02); doos(-.02,.72,-.05,.65,.52,.65,grijs,.03); foto('muurtje_boven',-.02,.72,0,.65,150); schoon()
+    # grafsteen: verweerde steen met kruis en wat gras
+    b=[doos(.12,.88,0,.2,.1,.72,grijs,.03),buis((.5,-.006,.72),(.5,.194,.72),.38,grijs,48),doos(0,1,-.12,.35,0,.13,grijs,.03)]; dk=vlak('gegrift',(.10,.10,.10),.9); doos(.47,.53,-.02,.03,.62,1.0,dk,.005); doos(.38,.62,-.024,.03,.82,.88,dk,.005)
+    g=fris(los('grass_medium_01'))
+    for i in range(70): strooi(g,random.uniform(-.1,1.1),random.uniform(-.25,.05),-.02,random.uniform(.16,.32))
+    foto('s_grafsteen',-.15,1.15,0,1.14,150,56); schoon()
+
 # ================= gezinnen =================
-if G=='mens':
+if G in('mens','mik'):
+    import re
     WIE=[('male1','Casual_Male',(.80,.50,.34)),('female1','Casual2_Female',(.86,.58,.42)),('male2','OldClassy_Male',(.84,.56,.42)),('female2','Casual_Female',(.36,.19,.11)),('male3','Worker_Male',(.82,.52,.36)),('female3','Doctor_Female_Young',(.45,.25,.15)),('male4','Casual3_Male',(.40,.22,.13)),('female4','Chef_Female',(.86,.60,.46))]
-    P20=[('Idle',.3,42)]+[('Walk',i/8,68) for i in range(8)]+[('Jump',.38,60),('Jump',.62,60),('RecieveHit',.45,40),('Shoot_OneHanded',.4,60),('Victory',.3,18),('Victory',.6,18),('Death',.45,50),('Death',.98,55),('SitDown',.45,50),('Idle',.7,25),('Punch',.5,50)]
-    bg.inputs[1].default_value=.8; S.view_settings.exposure=0; import re
+    bg.inputs[1].default_value=.8; S.view_settings.exposure=0
+    def uiterst(ms): # echte punten in de huidige houding
+        bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); p=[]
+        for o in ms: q=o.evaluated_get(dg); me=q.to_mesh(); p+=[q.matrix_world@v.co for v in me.vertices]; q.to_mesh_clear()
+        return p
     for naam,f,huid in WIE:
         r,n=zet(P+f'mens/m_{f}.glb',h=2.0); arm=[o for o in n if o.type=='ARMATURE'][0]; ms=[o for o in n if o.type=='MESH']; arm.animation_data_create()
         for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
         for o in ms:
-            for s in o.material_slots:
-                b=s.material.node_tree.nodes.get('Principled BSDF')
-                if b: b.inputs['Metallic'].default_value=0; b.inputs['Roughness'].default_value=.6; 
-                if b and s.material.name.lower().startswith('skin'): b.inputs['Base Color'].default_value=tuple(v**1.35 for v in huid)+(1,)
-                if b and s.material.name.lower().startswith('face'): b.inputs['Base Color'].default_value=(.018,.012,.01,1); b.inputs['Roughness'].default_value=.2
+            for sl in o.material_slots:
+                b=sl.material.node_tree.nodes.get('Principled BSDF'); m=sl.material.name.lower()
+                if not b: continue
+                b.inputs['Metallic'].default_value=0; b.inputs['Roughness'].default_value=.6
+                if m.startswith('skin'): b.inputs['Base Color'].default_value=tuple(v**1.35 for v in huid)+(1,)
+                if m.startswith('face'): b.inputs['Base Color'].default_value=(.018,.012,.01,1); b.inputs['Roughness'].default_value=.2
             for p in o.data.polygons: p.use_smooth=True
         ac={}
         for a in bpy.data.actions: ac.setdefault(a.name.split('.')[0],[]).append(a)
-        laag0=r.location.copy()
-        for i,(an,fr,rz) in enumerate(P20):
-            sl=[k for k in ac if an in re.split(r'[|]',k) or k==an] or sorted([k for k in ac if an in k],key=len); L=ac[sl[0]]
-            if i in(0,1) and naam=='male1': print('ACTIES',sorted(ac),'->',sl[0])
-            A=L[-1]; arm.animation_data.action=A; e=A.frame_range; S.frame_set(int(e[0]+(e[1]-e[0])*fr)); r.rotation_euler=(0,0,math.radians(rz)); r.location=laag0; bpy.context.view_layer.update()
-            dg=bpy.context.evaluated_depsgraph_get(); lo=1e9; xs=[]
-            for o in ms: q=o.evaluated_get(dg); me=q.to_mesh(); pts=[q.matrix_world@v.co for v in me.vertices]; lo=min(lo,min(p.z for p in pts)); xs+=[p.x for p in pts]; q.to_mesh_clear()
-            r.location.z+=-lo-(.42 if an=='Jump' else 0); r.location.x-=(min(xs)+max(xs))/2 if an not in('Shoot_OneHanded','Walk','Punch') else sum(xs)/len(xs); bpy.context.view_layer.update(); foto(f'{naam}_{i:02d}',-1.0213,1.0213,-.01,2.7134,94,28)
+        def houding(an,fr):
+            k=[k for k in ac if an in re.split(r'[|]',k) or k==an] or sorted([k for k in ac if an in k],key=len); A=ac[k[0]][-1]; arm.animation_data.action=A; e=A.frame_range; S.frame_set(int(e[0]+(e[1]-e[0])*fr))
+        def neer(rz,midden=None):
+            r.rotation_euler=(0,0,math.radians(rz)); r.location=(0,0,0); p=uiterst(ms); xs=[q.x for q in p]; r.location=(-((min(xs)+max(xs))/2 if midden=='rand' else sum(xs)/len(xs)),0,-min(q.z for q in p)); bpy.context.view_layer.update()
+        houding('Idle',.3); r.scale=[1]*3 if 0 else r.scale; p=uiterst(ms); hg=max(q.z for q in p)-min(q.z for q in p); r.scale=[v*(2.0 if naam!='male2' else 2.25)/hg for v in r.scale] # opa mag zijn hoed bovenop de 2 m
+        if G=='mens':
+            P20=[('Idle',.3,42)]+[('Walk',i/8,68) for i in range(8)]+[('Jump',.38,60),('Jump',.62,60),('RecieveHit',.45,40),('Shoot_OneHanded',.4,60),('Victory',.3,18),('Victory',.6,18),('Death',.45,50),('Death',.98,55),('SitDown',.45,50),('Idle',.7,25),('Punch',.5,50)]
+            for i,(an,fr,rz) in enumerate(P20): houding(an,fr); neer(rz,'rand' if an not in('Shoot_OneHanded','Walk','Punch') else None); foto(f'{naam}_{i:02d}',-1.0213,1.0213,-.01,2.7134,94,28)
+        else:
+            Q=Vector
+            def vat(x): o=bpy.data.objects.new(x,None); C.objects.link(o); return o
+            doel={k:vat('hand'+k) for k in 'LR'}; ik={}
+            for k in 'LR': c=arm.pose.bones['Fist.'+k].constraints.new('IK'); c.target=doel[k]; c.chain_count=3; c.iterations=200; ik[k]=c
+            def wapen(pad,schaal):
+                n=laad(pad); k=vat('w'); k.rotation_mode='QUATERNION'
+                for o in n:
+                    if o.parent is None: o.parent=k
+                k.scale=(schaal,)*3; return k,n
+            baz,bn=wapen(SPUL+'bazooka.glb',.50); sho,sn=wapen(SPUL+'shotgun.glb',.235); gra,gn=wapen(SPUL+'granaat.glb',1.7)
+            def toon(l):
+                for q in (bn,sn,gn):
+                    for o in q: o.hide_render=q is not l
+            def hoofd(a):
+                pb=arm.pose.bones['Head']; mw=arm.matrix_world@pb.matrix; t=mw.translation; M=Matrix.Translation(t)@Matrix.Rotation(-a*.45,4,'Y')@Matrix.Translation(-t); pb.matrix=arm.matrix_world.inverted()@M@mw
+            houding('Idle',.3); arm.animation_data.action=None; basis={b.name:b.matrix_basis.copy() for b in arm.pose.bones}
+            def begin(rz):
+                for c in ik.values(): c.influence=0
+                for b in arm.pose.bones: b.matrix_basis=basis[b.name]
+                neer(rz); return arm.matrix_world@arm.pose.bones['UpperArm.R'].head
+            def schiet(naamf,kind,a):
+                s0=begin(74); d=Q((math.cos(a),0,math.sin(a))); u=Q((-math.sin(a),0,math.cos(a))); z=Q((0,-1,0)); hoofd(a)
+                if kind=='baz': c=s0+u*.13+z*.10+d*.16; baz.location=c; baz.rotation_quaternion=d.to_track_quat('Y','Z'); toon(bn); R_,L_=c+d*.12-u*.07,c+d*.42-u*.06+Q((0,.06,0))
+                elif kind=='sho': c=s0-u*.03+z*.06+d*.36; sho.location=c; sho.rotation_quaternion=d.to_track_quat('X','Z'); toon(sn); R_,L_=c-d*.10-u*.05,c+d*.34-u*.02
+                else: R_=s0-d*.34+u*.36+z*.10; L_=s0+d*.62+Q((0,.25,0)); gra.location=R_+u*.10; gra.rotation_quaternion=Q((0,0,1)).to_track_quat('Z','Y'); toon(gn)
+                doel['R'].location=R_; doel['L'].location=L_
+                for c in ik.values(): c.influence=1
+                bpy.context.view_layer.update(); foto(naamf,-1.532,1.532,-.01,2.7134,94,28)
+            H=[math.radians(-80+i*16.5) for i in range(11)]
+            for j,kind in enumerate(('baz','sho','gra')):
+                for i,a in enumerate(H): schiet(f'mik_{naam}_{j*11+i:02d}',kind,a)
+            toon(None); s0=begin(66); doel['R'].location=s0+Q((.46,-.02,-.16)); doel['L'].location=s0+Q((.46,.14,-.16))
+            for c in ik.values(): c.influence=1
+            foto(f'mik_{naam}_33',-1.532,1.532,-.01,2.7134,94,28)
+            for c in ik.values(): c.influence=0
+            houding('SitDown',.62); neer(62); k=arm.matrix_world@arm.pose.bones['Head'].head; doel['R'].location=k+Q((.10,-.30,.22)); doel['L'].location=k+Q((.10,.30,.22))
+            for c in ik.values(): c.influence=1
+            foto(f'mik_{naam}_34',-1.532,1.532,-.01,2.7134,94,28); arm.animation_data.action=None
         schoon()
         for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 print('GROEP KLAAR',G)

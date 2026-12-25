@@ -54,7 +54,7 @@ function begin(o, bewaard = null) {
   geluid.start();
   try { spel = bewaard ? new Spel({}, bewaard) : new Spel(o); } catch { if (!online.aan) { localStorage.removeItem(OPSLAG); toonVerder(); } return; }
   opties = { modus: spel.modus, moeilijk: spel.moeilijk }; demo = false; computer = new Computer(spel);
-  Object.assign(stand, { laden: false, kracht: 0, herhaling: null, tijdSchaal: 1, aiLopen: false, vrij: false, aiRicht: null, live: null, aiTerug: false });
+  Object.assign(stand, { laden: false, kracht: 0, herhaling: null, tijdSchaal: 1, aiLopen: false, vrij: false, aiRicht: null, live: null, aiTerug: false, inslagTot: 0, traagSinds: 0, vorigeSom: null });
   if (online.aan) koppelOnline();
   spel.voorAfronden = voorAfronden; beeld.koppel(spel); koppelGebeurtenissen();
   ['begin', 'menu', 'einde'].forEach(id => $(id).classList.add('verborgen')); $('boven').classList.remove('verborgen');
@@ -135,6 +135,7 @@ function koppelGebeurtenissen() {
   s.op('tijdOp', () => { stand.laden = false; beeld.verbergRichten(); werkHudBij(); });
   s.op('terug', () => werkHudBij());
   s.op('schot', ({ eenheid, wapen }) => {
+    if (!stand.herhaling?.bezig && s.beurt.schoten <= 1) { stand.stapTel = 0; stand.inslagStap = null; } stand.inslagTot = 0;
     if (wapen === 'granaat') zeg('grenade', eenheid); else if (wapen === 'dynamiet' || wapen === 'mijn') zeg('runaway', eenheid, { belangrijk: true });
     else if (wapen === 'luchtaanval') setTimeout(() => zeg(STEM.lucht, iemandVan(1 - eenheid.team)), 900); else if (Math.random() < 0.4) zeg('fire', eenheid);
     stand.vrij = false; stand.kijkNaar = null; werkHudBij();
@@ -145,7 +146,7 @@ function koppelGebeurtenissen() {
   s.op('nogEens', () => { werkHudBij(); });
   s.op('hagel', d => beeld.hagel(d));
   s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
-  s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
+  s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; stand.inslagTot = performance.now() + 2600; if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
   s.op('veld', vak => beeld.werkVeldBij(s.grond, vak));
   s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : d.mat === 'hout' || d.mat === 'inboedel' ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
   s.op('kosten', d => { beeld.huis.euro(d.x, d.y, d.euro); hudLater(); });
@@ -164,7 +165,7 @@ function koppelGebeurtenissen() {
     else if (b.schade > 0 || b.euro > 0) { if (Math.random() < 0.6) zeg(STEM.wraak, iemandVan(1 - b.team)); }
     else zeg(STEM.mis, dader?.dood ? iemandVan(b.team) : dader);
   });
-  s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, ...waar(d.x) }); stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
+  s.op('plons', d => { beeld.plons(d); geluid.speel('plons', { volume: d.groot ? 1 : 0.6, ...waar(d.x) }); if (d.groot || !stand.kijkNaar) stand.kijkNaar = { x: d.x, y: d.y + 40 }; });
   s.op('piep', o => geluid.speel('klik', { volume: 0.8, toon: 1.8, ...waar(o.x) }));
   s.op('bomLos', d => { geluid.speel('doek', { volume: 0.6, toon: 0.7, ...waar(d.x) }); if (s.beurt?.fase === 'rijden') zeg('drop', s.actief()); });
   s.op('instappen', () => { geluid.speel('heli', { volume: 0.9 }); werkHudBij(); });
@@ -226,7 +227,7 @@ $('wapenLijst').addEventListener('click', ev => { const k = ev.target.closest('[
 $('lontRij').addEventListener('click', ev => { const n = +ev.target.closest('[data-lont]')?.dataset.lont; if (n) { spel.zetLont(n); vulWapenPaneel(); wisselPaneel(false); } });
 
 // ---------- besturing ----------
-// Laptop: A/D of ←/→ lopen, spatie of W/↑ springen, Backspace salto achterover. Muis = richten (je figuur kijkt mee).
+// Laptop: A/D of ←/→ lopen, W/S of ↑/↓ richten, spatie springen, Enter vasthouden = kracht, Backspace salto achterover. Muis = richten (je figuur kijkt mee).
 //         Linkermuisknop vasthouden = kracht opladen, loslaten = schieten. Rechtermuisknop = wapenmenu. 1–5 = lont. Wieltje = zoomen.
 //         Zoekraket en luchtaanval: eerst met de linkermuisknop het doel aanklikken. Helikopter: WASD sturen, spatie of klik = bom.
 // Telefoon: ◀ ▶ lopen, ▲ springen, vinger op het veld = richten, vuurknop vasthouden = kracht, loslaten = schieten, wapenknop = menu.
@@ -272,7 +273,7 @@ window.addEventListener('keydown', ev => {
   if (TOETS[ev.key] || [' ', 'Backspace', 'Enter'].includes(ev.key)) ev.preventDefault();
   if (ev.key === 'Escape') { $('wapenPaneel').classList.add('verborgen'); return; }
   if (!mensAanZet()) return;
-  if (TOETS[ev.key]) { toets[TOETS[ev.key]] = true; if (TOETS[ev.key] === 'op' && spel.beurt.fase !== 'rijden' && !ev.repeat) spel.spring(); }
+  if (TOETS[ev.key]) { toets[TOETS[ev.key]] = true; }
   else if (ev.key === ' ' && !ev.repeat) { if (spel.beurt.fase === 'rijden') spel.bomLos(); else spel.spring(); }
   else if (ev.key === 'Enter' && !ev.repeat) drukVuur();
   else if (ev.key === 'Backspace' && !ev.repeat) spel.spring(true);
@@ -401,7 +402,11 @@ function besturingStap(dt) {
   if (b.fase === 'rijden' && pad.on && Math.hypot(padStand.lx, padStand.ly) > 0.05) { spel.stuur(padStand.lx, -padStand.ly); return { lopen: 0 }; }
   if (b.fase === 'rijden') { spel.stuur((rechts ? 1 : 0) - (links ? 1 : 0), (toets.op || knop.op ? 1 : 0) - (toets.neer ? 1 : 0) - (toets.op || knop.op || toets.neer ? 0 : 0.05)); return { lopen: 0 }; }
   if (stand.laden) { stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (stand.kracht >= 1) losVuur(); }
-  const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen) stand.vrij = false;
+  { // ▲▼ (of W/S): richten, eerst langzaam en dan sneller
+    const v = (toets.op ? 1 : 0) - (toets.neer ? 1 : 0); stand.richtV = v ? Math.min(1.9, (stand.richtV || 0.35) + dt * 2.2) : 0;
+    if (v && b.fase === 'actie') stand.richtHoek = Math.max(-1.5, Math.min(1.55, stand.richtHoek + v * stand.richtV * dt));
+  }
+  const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen) { stand.vrij = false; if (b.fase === 'terug' && !spel.schoten.length && performance.now() > (stand.traagSinds || 0) + 1500) stand.kijkNaar = null; } // zelf weglopen: camera terug naar je figuur
   return { lopen };
 }
 function tekenBesturing() {
@@ -412,7 +417,7 @@ function tekenBesturing() {
   const richten = e && b.fase === 'actie' && !e.vliegt && (mensAanZet() || stand.aiRicht);
   if (f) { f.richt = richten ? (stand.aiRicht ? stand.aiRicht.hoek : (e.kijk > 0 ? stand.richtHoek : stand.richtHoek)) : undefined; f.wapenNaam = b.wapen; if (f.richt !== undefined) f.richt = stand.aiRicht ? (e.kijk > 0 ? stand.aiRicht.hoek : Math.PI - stand.aiRicht.hoek) : stand.richtHoek; }
   const toonRicht = richten && ['schiet', 'gooi', 'schot'].includes(w.soort);
-  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0)); else if (beeld.vizier) beeld.vizier.g.visible = false;
+  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0), w, mensAanZet() ? spel.wind : null); else if (beeld.vizier) beeld.vizier.g.visible = false;
   if (b.doel && b.fase === 'actie') beeld.toonDoel(b.doel.x, b.doel.y); else if (padStand.doel && doelNodig()) beeld.toonDoel(padStand.doel.x, padStand.doel.y); else if (beeld.doelObj) beeld.doelObj.visible = false;
 }
 
@@ -453,12 +458,15 @@ function voorAfronden() {
   if (online.aan) return false; // online geen herhaling: iedereen moet gelijk door kunnen
   const b = spel.beurt, h = stand.herhaling;
   if (h?.bezig) { if (h.wacht > 0) return true; stand.herhaling = { klaar: true }; stand.tijdSchaal = 1; $('film').classList.add('verborgen'); return false; }
-  if (h?.klaar || !spel.momentopname || !(b.schade >= 40 || b.doden > 0)) return false;
+  if (h?.klaar || !spel.momentopname || !(b.schade >= 40 || b.doden > 0 || b.euro >= 40000)) return false;
   stand.herhaling = { bezig: true, wacht: 0.8 }; return true;
 }
 function startHerhaling() {
   const o = spel.momentopname; spel.terugNaar(o); werkHudBij(); spel.vuur(o.arg);
-  stand.herhaling.stand = 'snel'; stand.tijdSchaal = 4; $('film').classList.remove('verborgen');
+  // niet doorspoelen in beeld: onzichtbaar naar vlak voor de klap rekenen en dan vertraagd laten zien (Bob 26-12)
+  $('film').classList.remove('verborgen'); stand.herhaling.stand = 'traag'; stand.herhaling.traagTot = performance.now() + 5000; stand.tijdSchaal = 0.25;
+  const n = Math.max(0, (stand.inslagStap ?? 0) - 40); geluid.stil = true; for (let i = 0; i < n; i++) spel.stap(DT); geluid.stil = false;
+  const k = spel.schoten[0] || stand.kijkNaar; if (k) Object.assign(beeld.cam, { x: k.x, doelX: k.x, y: k.y, doelY: k.y });
   const traag = () => { const h = stand.herhaling; if (h?.bezig && h.stand === 'snel') { h.stand = 'traag'; h.traagTot = performance.now() + 4000; stand.tijdSchaal = 0.3; } };
   spel.op('ontploffing', traag); spel.op('geraakt', traag);
 }
@@ -510,10 +518,13 @@ function lus(nu) {
   if (spel) {
     const h = stand.herhaling;
     if (h?.bezig && h.wacht > 0) { h.wacht -= dt; if (h.wacht <= 0) startHerhaling(); }
-    if (h?.bezig && h.stand === 'traag' && performance.now() > h.traagTot) { h.stand = 'rest'; stand.tijdSchaal = 2; }
+    if (h?.bezig && h.stand === 'traag' && performance.now() > h.traagTot) { h.stand = 'rest'; stand.tijdSchaal = 1; }
     padStap(dt);
     const ik = besturingStap(dt);
-    rest += dt * stand.tijdSchaal; let liep = false;
+    // zware klap: het spel zelf gaat even in slow motion (geld of levens die in één beeld verdwijnen)
+    { const b = spel.beurt, som = (b.euro || 0) + (b.schade || 0) * 250; if (!demo && !h?.bezig && som - (stand.vorigeSom ?? som) > 7000 && nu - (stand.traagSinds || 0) > 4000) { stand.traagSinds = nu; stand.inslagTot = nu + 4200; } stand.vorigeSom = som; }
+    const sinds = nu - (stand.traagSinds || -9999), slow = h?.bezig ? 1 : sinds < 1700 ? 0.28 : sinds < 2500 ? 0.28 + 0.72 * (sinds - 1700) / 800 : 1, tempo = stand.tijdSchaal * slow; stand.tempo = tempo;
+    rest += dt * tempo; let liep = false;
     while (rest >= DT) {
       rest -= DT;
       if (!demo && !stand.herhaling?.bezig) {
@@ -521,10 +532,12 @@ function lus(nu) {
         if (spel.volger) { if (stand.live && e && !e.vliegt && ['actie', 'terug'].includes(spel.beurt.fase)) { e.x += (stand.live.x - e.x) * 0.12; e.y += (stand.live.y - e.y) * 0.12; liep = stand.live.loopt; } }
         else if (aiAan(spel.beurt.team)) {
           if (stand.aiLopen && spel.inActie()) { const r = computer.lopen(DT); if (r) { if (spel.loop(r, DT)) liep = true; } else if (!e.vliegt) stand.aiLopen = false; }
-          if (stand.aiTerug && spel.beurt.fase === 'terug' && e && !e.vliegt) { const v = spel.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (v && Math.abs(v.x - e.x) < 220 && spel.loop(-Math.sign(v.x - e.x) || 1, DT)) liep = true; }
+          if (stand.aiTerug && spel.beurt.fase === 'terug' && e && !e.vliegt) { const v = spel.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; const kant = e.team ? 1 : -1, dk = spel.bouw.el.filter(d => d.tex === 'muurtje_boven' && d.staat === 'vast').map(d => d.x + kant * 13).sort((a, b) => Math.abs(a - e.x) - Math.abs(b - e.x))[0];
+            if (dk !== undefined && Math.abs(dk - e.x) < 170) { if (Math.abs(dk - e.x) > 2 && spel.loop(Math.sign(dk - e.x), DT)) liep = true; } // achter een muurtje duiken
+            else if (v && Math.abs(v.x - e.x) < 220 && spel.loop(-Math.sign(v.x - e.x) || 1, DT)) liep = true; }
         } else if (ik.lopen && e && !e.vliegt && spel.kanBewegen()) { if (spel.loop(ik.lopen, DT)) liep = true; }
       }
-      spel.stap(DT);
+      spel.stap(DT); stand.stapTel = (stand.stapTel || 0) + 1;
     }
     // klok
     if (!demo) { const b = spel.beurt, t = b.fase === 'terug' ? Math.ceil(b.terug) : b.fase === 'na' ? '' : Math.max(0, Math.ceil(b.tijd)); if (String(t) !== klokTekst) { klokTekst = String(t); if (t === 10 && b.fase === 'actie' && mensAanZet()) zeg('hurry', spel.actief()); $('klok').firstElementChild.textContent = t; $('klok').classList.toggle('bijna', b.fase === 'terug' || (t !== '' && t <= 10)); } }
@@ -542,10 +555,10 @@ function lus(nu) {
       if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 15 + zichtHoogte() * 0.06; } c.snel = 1.5; }
       else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = zoomNiveau() * (traag ? 0.7 : 1); }
       else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - zichtHoogte() * 0.15; c.snel = 3; c.doelZicht = zoomNiveau(); }
-      else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
+      else if (stand.kijkNaar && (spel.beurt.fase === 'na' || spel.beurt.fase === 'terug' || nu < (stand.inslagTot || 0))) { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
       else if (padStand.doel && doelNodig()) { c.doelX = padStand.doel.x; c.doelY = padStand.doel.y; c.snel = 4; }
       else if (e) { c.doelX = e.x; c.doelY = e.y + 20 + (beeld.b < beeld.h ? zichtHoogte() * 0.04 : 0); c.snel = 3.5; c.doelZicht = zoomNiveau(); }
     }
   }
-  beeld.teken(dt * (stand.tijdSchaal < 1 ? stand.tijdSchaal : 1));
+  beeld.teken(dt * Math.min(1, stand.tempo ?? 1));
 }
