@@ -9,10 +9,15 @@
 <meta name="apple-mobile-web-app-title" content="Burenruzie">
 <meta name="theme-color" content="#5d8fc4">
 <title>Burenruzie</title>
+<meta name="description" content="Schiet het huis van de buren in puin. Om de beurt, ieder op zijn eigen telefoon.">
+<meta property="og:title" content="Burenruzie">
+<meta property="og:description" content="Schiet het huis van de buren in puin.">
+<meta property="og:image" content="https://bobvindt.nl/burenruzie/icon-512.png">
+<meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=6.2.1-c0877a92">
+<link rel="stylesheet" href="src/stijl.css?v=6.3.0-f887bb01">
 </head>
 <body>
 <div id="spel"></div>
@@ -58,11 +63,30 @@
         <button class="knop" data-niveau="2">Normaal</button>
         <button class="knop" data-niveau="3">Moeilijk</button>
       </div>
+      <div class="kop">Met anderen</div>
+      <button class="knop" id="onlineKnop">Online met vrienden</button>
       <button class="knop" id="samen">Samen op één telefoon</button>
     </div>
     <button class="versie" id="versieKnop"></button>
   </div>
 </div>
+
+<!-- Online: naam, wie er zijn, uitnodigen en starten -->
+<div id="online" class="scherm verborgen">
+  <div class="beginKaart">
+    <h2 id="onlineKop">Online potje</h2>
+    <form id="onlineNaamRij"><input id="onlineNaam" maxlength="12" placeholder="Je naam" autocomplete="nickname" enterkeyhint="go" aria-label="Je naam"><button class="knop" id="onlineIn">Verder</button></form>
+    <div id="onlineKamer" class="verborgen">
+      <div id="onlinePlekken"></div>
+      <a class="knop whatsapp" id="onlineApp" target="_blank" rel="noopener">Nodig uit via WhatsApp</a>
+      <button class="knop" id="onlineKopie">Kopieer de link</button>
+      <button class="knop" id="onlineStart">Start</button>
+    </div>
+    <p id="onlineMelding" class="verborgen"></p>
+    <button class="versie" id="onlineWeg">Terug</button>
+  </div>
+</div>
+<div id="geenVerbinding" class="verborgen" role="status" aria-label="Verbinding zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"/></svg></div>
 
 <!-- Menu -->
 <div id="menu" class="scherm verborgen">
@@ -95,8 +119,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=6.2.1-c0877a92","./src/beeld.js":"./src/beeld.js?v=6.2.1-c0877a92","./src/bouw.js":"./src/bouw.js?v=6.2.1-c0877a92","./src/gamepad.js":"./src/gamepad.js?v=6.2.1-c0877a92","./src/geluid.js":"./src/geluid.js?v=6.2.1-c0877a92","./src/huisbeeld.js":"./src/huisbeeld.js?v=6.2.1-c0877a92","./src/iconen.js":"./src/iconen.js?v=6.2.1-c0877a92","./src/main.js":"./src/main.js?v=6.2.1-c0877a92","./src/regels.js":"./src/regels.js?v=6.2.1-c0877a92","./src/versies.js":"./src/versies.js?v=6.2.1-c0877a92","./src/wereld.js":"./src/wereld.js?v=6.2.1-c0877a92","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=6.2.1-c0877a92","./lib/planck.mjs":"./lib/planck.mjs?v=6.2.1-c0877a92","./lib/three-addons.js":"./lib/three-addons.js?v=6.2.1-c0877a92","./lib/three.module.js":"./lib/three.module.js?v=6.2.1-c0877a92"}}</script>
-<script type="module" src="./src/main.js?v=6.2.1-c0877a92"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=6.3.0-f887bb01","./src/beeld.js":"./src/beeld.js?v=6.3.0-f887bb01","./src/bouw.js":"./src/bouw.js?v=6.3.0-f887bb01","./src/gamepad.js":"./src/gamepad.js?v=6.3.0-f887bb01","./src/geluid.js":"./src/geluid.js?v=6.3.0-f887bb01","./src/huisbeeld.js":"./src/huisbeeld.js?v=6.3.0-f887bb01","./src/iconen.js":"./src/iconen.js?v=6.3.0-f887bb01","./src/main.js":"./src/main.js?v=6.3.0-f887bb01","./src/online.js":"./src/online.js?v=6.3.0-f887bb01","./src/regels.js":"./src/regels.js?v=6.3.0-f887bb01","./src/versies.js":"./src/versies.js?v=6.3.0-f887bb01","./src/wereld.js":"./src/wereld.js?v=6.3.0-f887bb01","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=6.3.0-f887bb01","./lib/planck.mjs":"./lib/planck.mjs?v=6.3.0-f887bb01","./lib/three-addons.js":"./lib/three-addons.js?v=6.3.0-f887bb01","./lib/three.module.js":"./lib/three.module.js?v=6.3.0-f887bb01"}}</script>
+<script type="module" src="./src/main.js?v=6.3.0-f887bb01"></script>
 <!-- /versie -->
 </body>
 </html>

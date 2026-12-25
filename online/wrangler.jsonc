@@ -1,0 +1,10 @@
+{
+  "name": "burenruzie-online",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "burenruzie-online.bobvindt.nl", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "KAMER", "class_name": "Kamer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kamer"] }]
+}

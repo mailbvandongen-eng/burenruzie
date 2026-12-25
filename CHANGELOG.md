@@ -1,5 +1,11 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.3.0 · 25 december 2026
+- Online met een WhatsApp-link (Bob: "ja, met link via WhatsApp"): 2–4 spelers, geen account. Server `online/worker.js` (Cloudflare Worker, één Durable Object per potje) op burenruzie-online.bobvindt.nl; past in het gratis deel (100.000 verzoeken per dag, een potje kost er grofweg 500; boven de grens stopt het, er komt geen rekening).
+- Wie aan de beurt is rekent; anderen krijgen ~12 bewegingen per seconde en spelen het schot na (`spel.volger`). Aan het eind van de beurt laadt iedereen dezelfde stand. Speler 20 s weg of beurt langer dan 100 s: de computer neemt die beurt over op de telefoon van een ander. Potje blijft een week bewaard. Online geen vertraagde herhaling.
+- Wapen wees naar rechts als je naar links keek (schermafbeelding Bob).
+- Getest: `tools/online.cjs` met twee nagebootste telefoons.
+
 ## 6.2.1 · 25 december 2026
 - Bob zag weer alleen lucht. Oorzaak: bij draaien meldt de iPhone 'resize' soms voordat de nieuwe hoogte klopt; het tekenvlak bleef dan zo hoog als rechtop en de grond viel onder het scherm. Nu controleert `beeld.kijkMaat()` elk beeld de maat. (De uitleg bij 6.1.1, een gemiste vinger, was een echte fout maar niet de oorzaak van die schermafbeelding.)
 - Camera-verschuiving schaalt mee met de zoom; bewaarde zoom hoort bij de echte stand van het beeld; vuurknop schoof over de wapenknop (oude CSS-plek telde mee).

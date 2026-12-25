@@ -21,6 +21,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 - **Laptop:** A/D of ←/→ lopen · spatie of W/↑ springen · Backspace salto achterover · muis = richten (figuur kijkt mee) · linkermuisknop vasthouden = kracht opladen, loslaten = schieten · rechtermuisknop = wapenmenu · Q/E = vorig/volgend wapen · 1–5 = lont · Enter = schieten zonder muis · wieltje = zoomen.
 - **Telefoon:** ◀ ▲ ▶ lopen en springen · vinger op het veld = richten · rode knop vasthouden = kracht, loslaten = schieten · knop met het wapen = wapenmenu · twee vingers = rondkijken en zoomen (de zoom blijft staan en wordt per stand van de telefoon bewaard).
 - **Controller** (GameSir, Xbox, PlayStation; `src/gamepad.js`, uit het steentijdspel): linkerstick/◀▶ lopen · rechterstick richten · A springen · B salto · R2 of X vasthouden = kracht, los = schieten · L1/R1 wapen · Y wapenmenu · ▲▼ zoomen · Start menu · zoekraket/luchtaanval: rechterstick schuift het doelkruis, R2 kiest · helikopter: linkerstick, bom met A/R2 · menu's: kruistoetsen of stick + A, B terug. Met controller of toetsenbord verdwijnen de schermknoppen; aanraken haalt ze terug.
+- **Online met vrienden:** link via WhatsApp, 2–4 spelers. Plek 1 en 3 zijn Blauw, 2 en 4 Rood; de figuren van een gezin worden om en om verdeeld. Spel: `src/online.js` + stuk "online" in `src/main.js`; server: `online/worker.js`.
 - **Zoekraket en luchtaanval:** eerst het doel aanklikken (luchtaanval komt dan meteen). **Helikopter:** WASD of ◀ ▲ ▶ sturen, spatie, klik of de rode knop = bom.
 
 | Wapen | Wat |
@@ -45,6 +46,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 | Lokaal spelen | `python3 -m http.server 8790 --bind 127.0.0.1` |
 | Regels en computer | `node tools/test.mjs` (79 controles, o.a. huizen: gat, glas, instorten, puin, herhaling met brokken, opslaan, winnen op schade, rekentijd; lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
 | In de browser | `node tools/speel.cjs` (laptop: toetsen, muis, laden, wapenmenu, granaat, luchtaanval, helikopter; telefoon staand licht en liggend donker: knoppen ≥ 44 px, lopen, richten, schieten) |
+| Online | server: `cd online && PATH=/opt/node22/bin:$PATH /root/apps/bobvindt/node_modules/.bin/wrangler dev --port 8842`, dan `node tools/online.cjs`; publiceren: zelfde met `deploy` (sleutel in `/root/.config/bobvindt-cf.env`) |
 | Controller | `node tools/pad.cjs` (nagebootste controller) |
 | Vastzittende knop/camera | `node tools/vast.cjs` (regressie 24-12) |
 | Hele potjes | `node tools/potje.cjs [url] [beurten]` (tegen elk niveau, kijkt of beurten nooit vastlopen) |

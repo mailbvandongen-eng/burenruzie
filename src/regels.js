@@ -72,7 +72,7 @@ export class Spel {
   waarde(team) { return WAARDE - this.bouw.schadeTotaal(team); }
   op(naam, fn) { (this.luisteraars[naam] ||= []).push(fn); }
   zend(naam, d) { for (const fn of this.luisteraars[naam] || []) fn(d); }
-  toestand() { const { luisteraars, schoten, vliegers, m, grond, bouw, momentopname, voorAfronden, ...rest } = this; return rest; }
+  toestand() { const { luisteraars, schoten, vliegers, m, grond, bouw, momentopname, voorAfronden, volger, ...rest } = this; return rest; }
   bewaar() { return JSON.parse(JSON.stringify({ ...this.toestand(), grond: inpakken(this.grond), bouw: this.bouw.toestand() })); }
   rnd() { const r = rng(this.randZaad); this.randZaad = Math.floor(r() * 4294967296); return r(); }
 
@@ -241,6 +241,10 @@ export class Spel {
     }
     this.stapEenheden(dt);
     const b = this.beurt; if (!b) return;
+    if (this.volger) { // online meekijken: alleen de klok; het verloop van de beurt komt van de speler zelf
+      if (b.fase === 'actie' || b.fase === 'rijden') b.tijd = Math.max(0, b.tijd - dt); else if (b.fase === 'terug') b.terug = Math.max(0, b.terug - dt);
+      return;
+    }
     if (this.rust > 0) this.rust -= dt;
     if (b.fase === 'actie' || b.fase === 'rijden') { b.tijd -= dt; const e = this.actief(); if (b.tijd <= 0 || !e || e.dood) this.stopBeurt(); }
     else if (b.fase === 'terug') { b.terug -= dt; b.tijd -= dt; const e = this.actief(); if (b.terug <= 0 || !e || e.dood) { b.fase = 'na'; } }

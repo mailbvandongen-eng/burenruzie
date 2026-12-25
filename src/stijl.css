@@ -214,3 +214,12 @@ body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
 #doorgeven.pf { outline-offset: -10px; }
 /* vuurknop: oude vaste plek (regel 96) telde nog mee en schoof hem over de wapenknop, het meest op een iPhone met veilige rand */
 #vuurKnoppen #kVuur { right: auto; bottom: auto; flex: none; } #vuurKnoppen #kWapen { flex: none; }
+/* online */
+#online h2 { margin: 0 0 4px; } #onlineNaamRij { display: flex; gap: 8px; } #onlineNaamRij input { flex: 1; min-width: 0; font: 700 18px system-ui, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--knopRand); background: var(--knop); color: var(--tekst); user-select: text; -webkit-user-select: text; touch-action: auto; }
+#onlineKamer { display: flex; flex-direction: column; gap: 10px; } #onlinePlekken { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plek { min-height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: #2f6fd6; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
+.plek.rood { background: #d23c32; } .plek.leeg { opacity: 0.25; } .plek.weg { opacity: 0.5; } .plek.jij { box-shadow: 0 0 0 3px var(--goud); }
+#online a.knop { text-decoration: none; display: flex; align-items: center; justify-content: center; } .knop.whatsapp { background: #1f8f4e; border-color: #17693a; color: #fff; }
+#onlineStart:disabled { opacity: 0.4; } #onlineMelding { margin: 0; text-align: center; font-weight: 700; }
+#geenVerbinding { position: fixed; z-index: 9; top: calc(68px + var(--veilig-b)); left: 50%; margin-left: -24px; width: 48px; height: 48px; padding: 10px; border-radius: 50%; background: #d97706; color: #fff; animation: knipper 1.2s infinite alternate; } @keyframes knipper { to { opacity: 0.45; } }
+@media (max-width: 430px) { body.online .teamNaam { display: none; } }

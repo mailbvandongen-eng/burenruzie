@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.3.0', datum: '25 december 2026',
+    tekst: [
+      'Online met vrienden: maak een potje, stuur de link via WhatsApp en speel met twee tot vier mensen, ieder op zijn eigen telefoon.',
+      'Je ziet de ander live lopen, richten en schieten. Bij elke figuur staat de naam van de speler.',
+      'Valt iemand weg, dan doet de computer zijn beurt. Met dezelfde link kom je weer terug in het potje.',
+      'Kijk je naar links, dan wijst je wapen nu ook naar links.',
+    ],
+  },
+  {
     versie: '6.2.1', datum: '25 december 2026',
     tekst: [
       'Draaide je de telefoon, dan zag je soms alleen lucht: het speelveld viel onder het scherm. Opgelost.',

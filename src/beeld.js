@@ -209,7 +209,7 @@ export class Beeld {
   tekenLabel(f) {
     const g = f.c.getContext('2d'), e = f.e, kl = KLEUR_CSS[e.team]; g.clearRect(0, 0, 128, 64);
     g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = '#1b1b1b';
-    g.strokeText(e.naam, 64, 16); g.fillStyle = kl; g.fillText(e.naam, 64, 16);
+    g.strokeText(e.naam, 64, 16, 120); g.fillStyle = kl; g.fillText(e.naam, 64, 16, 120);
     const t = String(Math.max(0, e.hp)); g.fillStyle = '#1b1b1b'; g.fillRect(64 - 26, 34, 52, 28); g.fillStyle = kl; g.fillRect(64 - 24, 36, 48, 24);
     g.fillStyle = '#fff'; g.font = 'bold 21px system-ui, sans-serif'; g.fillText(t, 64, 49);
     f.label.material.map.needsUpdate = true; f.hpGetekend = e.hp;
@@ -295,7 +295,7 @@ export class Beeld {
         this.zetFrame(f, frame);
         // wapen in de hand van wie aan de beurt is
         f.wapen.visible = a === e && f.richt !== undefined && !e.vliegt;
-        if (f.wapen.visible) { const w = WAPENS[f.wapenNaam]; const t = this.tex[w?.beeld] || this.tex.w_bazooka; if (f.wapen.material.map !== t) { f.wapen.material.map = t; const r = t.image.width / t.image.height; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(Math.min(34, 16 * r), Math.min(34, 16 * r) / r); } const h = f.richt; f.wapen.position.set(Math.cos(h) * 10, 22 + Math.sin(h) * 10, 6); f.wapen.rotation.z = e.kijk > 0 ? h : h - Math.PI; f.wapen.scale.x = e.kijk; }
+        if (f.wapen.visible) { const w = WAPENS[f.wapenNaam]; const t = this.tex[w?.beeld] || this.tex.w_bazooka; if (f.wapen.material.map !== t) { f.wapen.material.map = t; const r = t.image.width / t.image.height; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(Math.min(34, 16 * r), Math.min(34, 16 * r) / r); } const h = f.richt; f.wapen.position.set(Math.cos(h) * 10 * e.kijk, 22 + Math.sin(h) * 10, 6); f.wapen.rotation.z = h * e.kijk; f.wapen.scale.x = e.kijk; }
         f.label.visible = true; f.label.position.y = FIGHOOGTE + 18 + (a === e && sp.beurt.fase !== 'na' ? Math.sin(this.klok * 5) * 2.5 : 0);
       }
       // projectielen
