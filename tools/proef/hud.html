@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;width:956px;height:440px;position:relative;overflow:hidden;font-family:"Baloo 2","Nunito",system-ui,sans-serif;background:url(file:///tmp/kies/scene.png) 0 0/956px 440px}
+.t{position:absolute;top:10px;height:34px;border-radius:12px;border:2.5px solid #2b1d12;box-shadow:0 3px 0 #2b1d12;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff;font-weight:800;font-size:15px;text-shadow:0 1.5px 0 #0006}
+.b{background:linear-gradient(#4d95f7,#2a63cf)}.r{background:linear-gradient(#f0645a,#c2332a)}
+.hp{width:74px;height:10px;border-radius:5px;border:2px solid #2b1d12;background:#2b1d1288;overflow:hidden}.hp i{display:block;height:100%;background:linear-gradient(#b6f06a,#5fbf2c)}
+.k{position:absolute;border:3px solid #2b1d12;box-shadow:0 4px 0 #2b1d12;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.h{background:linear-gradient(#fff3d6,#eccb8a)}.n{position:absolute;transform:translateX(-50%);text-align:center;font-weight:800;font-size:11px;color:#fff;-webkit-text-stroke:3px #2b1d12;paint-order:stroke fill;line-height:1.05}
+.n span{display:block;margin:1px auto 0;width:34px;height:6px;border:1.5px solid #2b1d12;border-radius:4px;background:#2b1d12aa;overflow:hidden}.n span i{display:block;height:100%;background:linear-gradient(#b6f06a,#5fbf2c)}
+</style><body>
+<div class="k h" style="left:14px;top:8px;width:36px;height:36px;border-radius:12px"><svg width=20 viewBox="0 0 24 24" stroke="#2b1d12" stroke-width=3.4 stroke-linecap=round><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+<div class="t b" style="left:64px">Bob <span>€ 400.000</span><div class=hp><i style="width:100%"></i></div></div>
+<div class="t r" style="right:14px"><div class=hp><i style="width:78%"></i></div><span>€ 367.150</span> Jan</div>
+<div class="k h" style="left:640px;top:6px;width:42px;height:42px;font-weight:900;font-size:20px;color:#2b1d12">17</div>
+<div id=nm></div>
+<svg style="position:absolute;left:0;top:0" width=956 height=440><g fill="#fff" stroke="#2b1d12" stroke-width="1.4" id=st></g><g id=vz></g></svg>
+<div class="k h" style="left:18px;bottom:16px;width:58px;height:58px"><svg width=26 viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z" fill="#2b1d12"/></svg></div>
+<div class="k h" style="left:92px;bottom:16px;width:58px;height:58px"><svg width=26 viewBox="0 0 24 24"><path d="M8 4l9 8-9 8z" fill="#2b1d12"/></svg></div>
+<div class="k h" style="left:60px;bottom:78px;width:48px;height:48px"><svg width=22 viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z" fill="#2b1d12"/></svg></div>
+<div class="k h" style="right:108px;bottom:18px;width:54px;height:54px;border-radius:16px"><img src="file:///root/apps/burenruzie/assets/2d/w_bazooka.png" style="width:46px;transform:rotate(-20deg)"></div>
+<div class="k" style="right:18px;bottom:16px;width:76px;height:76px;background:radial-gradient(circle at 35% 28%,#ff8f6e,#d2341f 70%)"><svg width=40 viewBox="0 0 40 40" fill=none stroke="#fff" stroke-width=3.4 stroke-linecap=round><circle cx=20 cy=20 r=11 /><path d="M20 3v9M20 28v9M3 20h9M28 20h9"/></svg></div>
+<script>
+const N=[['Bob',676,254,100],['Bob',752,240,100],['Bob',360,250,100],['Bob',450,177,100]];
+nm.innerHTML=N.map(n=>`<div class=n style="left:${n[1]}px;top:${n[2]-19}px">${n[0]}<span><i style="width:${n[3]}%"></i></span></div>`).join('');
+let s='';for(let i=1;i<9;i++){const t=i*12;s+=`<circle cx="${722+t*.93}" cy="${268-t*.42+i*i*.25}" r="${3.4-i*.2}"/>`}st.innerHTML=s;
+vz.innerHTML='<g transform="translate(838,234)" fill="none" stroke="#2b1d12" stroke-width="6"><circle r="10"/><path d="M0-17v8M0 9v8M-17 0h8M9 0h8"/></g><g transform="translate(838,234)" fill="none" stroke="#fff" stroke-width="3"><circle r="10"/><path stroke="#ff4d3a" d="M0-17v8M0 9v8M-17 0h8M9 0h8"/></g>';
+</script>

@@ -1,0 +1,2 @@
+const { chromium } = require('/root/tools/pw/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:956,height:440},deviceScaleFactor:2});await p.goto('file://'+__dirname+'/hud.html');await p.waitForTimeout(800);await p.screenshot({path:'/tmp/kies/proef.png'});await b.close();})();
