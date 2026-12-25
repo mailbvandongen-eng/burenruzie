@@ -269,8 +269,14 @@ export class Beeld {
   verbergRichten() { if (this.vizier) this.vizier.g.visible = false; if (this.doelObj) this.doelObj.visible = false; }
 
   // ---------- elk beeld ----------
+  // iPhone: bij draaien komt 'resize' soms vóór de nieuwe hoogte klopt, en daarna niet meer (Bob 25-12: alleen lucht in beeld).
+  // Daarom elk beeld kijken of het tekenvlak nog even groot is als het scherm.
+  kijkMaat() {
+    const b = this.houder.clientWidth, h = this.houder.clientHeight; if (!b || !h || (b === this.b && h === this.h)) return;
+    this.maat(); this.opMaat?.();
+  }
   teken(dt) {
-    this.klok += dt; const sp = this.spel; this.spoelVeld();
+    this.kijkMaat(); this.klok += dt; const sp = this.spel; this.spoelVeld();
     if (sp) {
       const a = sp.actief();
       for (const [id, f] of this.figuren) {

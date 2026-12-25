@@ -15,12 +15,15 @@ const OPSLAG = 'burenruzie-spel';
 const beeld = new Beeld($('spel')), geluid = new Geluid();
 let spel = null, opties = null, demo = true, computer = null;
 // zoom: één niveau dat de speler kiest (knijpen, wieltje) en dat blijft, per stand van de telefoon bewaard
-const zoomSleutel = () => 'burenruzie-zoom-' + (innerWidth < innerHeight ? 'staand' : 'liggend');
+const zoomSleutel = () => 'burenruzie-zoom-' + (beeld.b < beeld.h ? 'staand' : 'liggend');
 const zoomNiveau = () => stand.zoom ?? beeld.standaardZicht;
+const zichtHoogte = () => beeld.cam.zicht / beeld.aspect; // hoeveel wereld er in de hoogte in beeld is
 function zetZoom(z) { stand.zoom = Math.max(260, Math.min(2100, z)); beeld.cam.doelZicht = stand.zoom; try { localStorage.setItem(zoomSleutel(), String(Math.round(stand.zoom))); } catch { } }
-const stand = { zoom: +localStorage.getItem('burenruzie-zoom-' + (innerWidth < innerHeight ? 'staand' : 'liggend')) || null, richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
+const bewaardeZoom = (sl) => { const z = +localStorage.getItem(sl); return z ? Math.max(260, Math.min(2100, z)) : null; };
+const stand = { zoom: bewaardeZoom(zoomSleutel()), richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
 window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand, geluid };
-addEventListener('resize', () => { stand.zoom = +localStorage.getItem(zoomSleutel()) || null; });
+beeld.opMaat = () => { stand.zoom = bewaardeZoom(zoomSleutel()); };
+addEventListener('resize', beeld.opMaat);
 
 $('menuKnop').innerHTML = icoon('menu');
 const PIJL = (r) => `<svg viewBox="0 0 24 24"><path d="${r < 0 ? 'M15 4 7 12l8 8z' : 'M9 4l8 8-8 8z'}"/></svg>`;
@@ -470,12 +473,12 @@ function lus(nu) {
     else if (!stand.vrij) {
       const s = spel.schoten[0], v = spel.vliegers.find(v => !(v.wacht > 0));
       const traag = stand.herhaling?.bezig && stand.herhaling.stand === 'traag';
-      if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 60; } c.snel = 1.5; }
+      if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 15 + zichtHoogte() * 0.06; } c.snel = 1.5; }
       else if (s) { c.doelX = s.x + s.vx * 0.1; c.doelY = s.y; c.snel = 4; c.doelZicht = zoomNiveau() * (traag ? 0.7 : 1); }
-      else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - 80; c.snel = 3; c.doelZicht = zoomNiveau(); }
+      else if (v) { c.doelX = v.soort === 'vliegtuig' ? v.x + v.richting * 150 : v.x; c.doelY = v.y - zichtHoogte() * 0.15; c.snel = 3; c.doelZicht = zoomNiveau(); }
       else if (stand.kijkNaar && spel.beurt.fase === 'na') { c.doelX = stand.kijkNaar.x; c.doelY = stand.kijkNaar.y + 30; c.snel = 3; }
       else if (padStand.doel && doelNodig()) { c.doelX = padStand.doel.x; c.doelY = padStand.doel.y; c.snel = 4; }
-      else if (e) { c.doelX = e.x; c.doelY = e.y + (beeld.b < beeld.h ? 40 : 60); c.snel = 3.5; c.doelZicht = zoomNiveau(); }
+      else if (e) { c.doelX = e.x; c.doelY = e.y + 20 + (beeld.b < beeld.h ? zichtHoogte() * 0.04 : 0); c.snel = 3.5; c.doelZicht = zoomNiveau(); }
     }
   }
   beeld.teken(dt * (stand.tijdSchaal < 1 ? stand.tijdSchaal : 1));

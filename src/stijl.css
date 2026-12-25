@@ -212,3 +212,5 @@ h1 { margin: 0 0 4px; text-align: center; font-family: Georgia, "Times New Roman
 body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
 .pf { outline: 4px solid #ff9d2e !important; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(255, 157, 46, 0.35) !important; }
 #doorgeven.pf { outline-offset: -10px; }
+/* vuurknop: oude vaste plek (regel 96) telde nog mee en schoof hem over de wapenknop, het meest op een iPhone met veilige rand */
+#vuurKnoppen #kVuur { right: auto; bottom: auto; flex: none; } #vuurKnoppen #kWapen { flex: none; }

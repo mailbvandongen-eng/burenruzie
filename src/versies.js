@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '6.2.1', datum: '25 december 2026',
+    tekst: [
+      'Draaide je de telefoon, dan zag je soms alleen lucht: het speelveld viel onder het scherm. Opgelost.',
+      'De camera houdt je figuur nu bij elke zoom goed in beeld.',
+      'De wapenknop zit niet meer half achter de vuurknop.',
+    ],
+  },
+  {
     versie: '6.2.0', datum: '25 december 2026',
     tekst: [
       'Speel met een controller (GameSir, Xbox, PlayStation): linkerstick lopen, rechterstick richten, A springen, B salto, R2 of X vasthouden voor kracht en loslaten om te schieten.',

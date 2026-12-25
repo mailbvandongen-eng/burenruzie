@@ -1,5 +1,10 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 6.2.1 · 25 december 2026
+- Bob zag weer alleen lucht. Oorzaak: bij draaien meldt de iPhone 'resize' soms voordat de nieuwe hoogte klopt; het tekenvlak bleef dan zo hoog als rechtop en de grond viel onder het scherm. Nu controleert `beeld.kijkMaat()` elk beeld de maat. (De uitleg bij 6.1.1, een gemiste vinger, was een echte fout maar niet de oorzaak van die schermafbeelding.)
+- Camera-verschuiving schaalt mee met de zoom; bewaarde zoom hoort bij de echte stand van het beeld; vuurknop schoof over de wapenknop (oude CSS-plek telde mee).
+- Getest: `tools/vast.cjs` doet het draaien met een oude hoogte na (gaf eerst hetzelfde beeld als Bobs schermafbeelding) en controleert vijf zooms, dwars en rechtop.
+
 ## 6.2.0 · 25 december 2026
 - Controller (Bob: "ja, bouw dat in"): `src/gamepad.js` overgenomen uit het steentijdspel (zelfde gedrag: Gamepad-API, ook Safari op iPhone; knoppen voor vingers weg bij controller/toetsenbord, aanraken haalt ze terug; menu's met oranje rand). Indeling: linkerstick/◀▶ lopen, rechterstick richten, A springen, B salto, R2/X kracht en schieten, L1/R1 wapen, Y wapenmenu, ▲▼ zoomen, Start menu; doelkruis met de rechterstick voor zoekraket en luchtaanval; helikopter met de linkerstick, bom met A/R2.
 - Test `tools/pad.cjs` met een nagebootste controller (23 controles). speel.cjs: helikopter stijgt eerst en vliegt naar het midden (vloog eerder tegen het huis: terecht neergestort, test stuurde verkeerd).
