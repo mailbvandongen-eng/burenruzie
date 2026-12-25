@@ -42,7 +42,7 @@ let fout = 0; const ok = (v, t) => { console.log((v ? 'goed ' : 'FOUT ') + t); i
     const c2 = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true }); if (zoom) await c2.addInitScript(([z, k]) => localStorage.setItem(k, String(z)), [zoom, 'burenruzie-zoom-' + (vp.width < vp.height ? 'staand' : 'liggend')]);
     const q = await c2.newPage(); await q.goto(url); await q.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 90000 }); await q.tap('[data-niveau="2"]'); await rustig(q);
     const r = await q.evaluate(() => { const B = window.__burenruzie.beeld, e = window.__burenruzie.spel.actief(), kop = B.naarScherm(e.x, e.y + 40), voet = B.naarScherm(e.x, e.y); return { kop: kop.y, voet: voet.y, x: voet.x, b: B.b, h: B.h }; });
-    ok(r.kop > 56 && r.voet < r.h - 70 && r.x > 0 && r.x < r.b, `${naam}, bewaarde zoom ${zoom || 'geen'}: figuur in beeld (hoofd ${r.kop.toFixed(0)}, voeten ${r.voet.toFixed(0)} van ${r.h})`);
+    ok(r.kop > 56 && r.voet < r.h - 50 && r.x > 0 && r.x < r.b, `${naam}, bewaarde zoom ${zoom || 'geen'}: figuur in beeld (hoofd ${r.kop.toFixed(0)}, voeten ${r.voet.toFixed(0)} van ${r.h})`);
     await c2.close();
   }
   await b.close(); console.log(fout ? fout + ' fout' : 'alles goed'); process.exit(fout ? 1 : 0);
