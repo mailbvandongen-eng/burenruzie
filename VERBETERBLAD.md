@@ -1,4 +1,4 @@
-# Verbeterblad Burenruzie (25-12-2026, voorstel, wacht op akkoord)
+# Verbeterblad Burenruzie (akkoord Bob 25-12-2026)
 
 Uitgangspunt: Bobs schermafbeelding van 25-12: kaal en lelijk.
 
@@ -16,3 +16,5 @@ Uitgangspunt: Bobs schermafbeelding van 25-12: kaal en lelijk.
 
 Volgorde: 1. proefbeeld van één perceel (akkoord Bob), 2. achtergrond, licht en grond, 3. huis en eigendommen, 4. gezinnen, 5. vuur, klappen en schadeformulier.
 Bronnen: eerst echte modellen (Poly Haven, Kenney, Quaternius, Sketchfab CC0/CC-BY), in Blender 4.3 (staat op de server) in één stijl gebracht en als 2D-plaatjes gerenderd.
+
+Stand 26-12 (7.0.0): achtergrond, licht, grond, huis, tuinspullen, gezinnen en knoppen klaar. Nog: vuur dat overslaat en narookt, grotere klappen, blik op de buren, doelwit-pijl, schadeformulier.

@@ -1,6 +1,17 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.0.0', datum: '26 december 2026',
+    tekst: [
+      'Alles is opnieuw getekend: huizen met echte bakstenen en gevulde kamers, een Hollandse wijk met een molen, hoog gras en een bodem met leidingen, stenen en oude troep.',
+      'Nieuwe gezinnen met eigen kleren en houdingen.',
+      'In de tuin en op straat staan spullen die geld kosten als ze kapotgaan: een auto, caravan, schuurtje, trampoline, barbecue en meer.',
+      'Pas op voor de gasfles: raak je die, dan gaat hij de lucht in.',
+      'Kleinere, vrolijkere knoppen en balken, zodat je het dak goed ziet.',
+      'Een potje dat je in een oudere versie had bewaard, kun je niet verder spelen.',
+    ],
+  },
+  {
     versie: '6.3.0', datum: '25 december 2026',
     tekst: [
       'Online met vrienden: maak een potje, stuur de link via WhatsApp en speel met twee tot vier mensen, ieder op zijn eigen telefoon.',

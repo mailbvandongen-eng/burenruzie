@@ -3,52 +3,39 @@
 // en "− € 3.200" bij elke klap.
 import * as THREE from '../lib/three.module.js';
 import { MAT } from './bouw.js';
+import { VERSIE } from './versies.js';
 
-// textuur per soort: [bestand, pixels per tegel, tint]
-const TEX = {
-  baksteen_a: ['./assets/beeld/baksteen_a.jpg', 46, 0xffffff], baksteen_b: ['./assets/beeld/baksteen_b.jpg', 46, 0xffffff],
-  pannen_a: ['./assets/beeld/pannen_a.jpg', 42, 0xffffff], pannen_b: ['./assets/beeld/pannen_b.jpg', 42, 0xffffff],
-  vloer: ['./assets/beeld/vloer.jpg', 70, 0xffffff], stuc: ['./assets/beeld/stuc.jpg', 80, 0xf4efe6],
-  deur: ['./assets/beeld/planken.jpg', 40, 0x6f8f5a], planken: ['./assets/beeld/planken.jpg', 50, 0xffffff],
-};
-const MEUBELS = ['m_loungeSofa', 'm_cabinetTelevision', 'm_televisionModern', 'm_kitchenCabinet', 'm_kitchenStove', 'm_kitchenFridge', 'm_bedDouble', 'm_pottedPlant', 'm_desk', 'm_computerScreen', 'm_bookcaseClosed', 'm_cardboardBoxClosed', 'm_washer', 'm_lampRoundFloor', 'm_chair'];
+// plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
+const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel' };
+const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'plant', 'bureau', 'scherm', 'boekenkast', 'doos', 'wasmachine', 'lamp', 'stoel', 'auto_a', 'auto_b', 'caravan', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schutting', 'schuur'].map(n => 's_' + n);
+const KAMERS = ['a0', 'a1', 'a2', 'a3', 'b0', 'b1', 'b2', 'b3', 'zolder'].map(n => 'kamer_' + n);
 // kleur van stof en brokjes per materiaal
 const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55] };
 
-const laadT = (url) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }));
+const laadT = (url) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => { console.warn('ontbreekt', url); const c = document.createElement('canvas'); c.width = c.height = 2; ok(new THREE.CanvasTexture(c)); }));
 
 const VERT = `attribute vec2 lok; attribute vec3 maat; varying vec2 vUv; varying vec2 vLok; varying vec3 vMaat;
   void main(){ vUv = uv; vLok = lok; vMaat = maat; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const FRAG = `uniform sampler2D map; uniform vec3 tint; uniform float glas; varying vec2 vUv; varying vec2 vLok; varying vec3 vMaat;
+const FRAG = `uniform sampler2D map; uniform float glas; varying vec2 vUv; varying vec2 vLok; varying vec3 vMaat;
   float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
   void main(){
-    vec3 kl = texture2D(map, vUv).rgb * tint;
-    float rand = min(vMaat.x - abs(vLok.x), vMaat.y - abs(vLok.y));
-    if (glas > 0.5) { // glas: lichtblauw, doorzichtig, met een schuine glimlijn
-      float glim = smoothstep(0.9, 1.0, sin((vLok.x + vLok.y) * 0.35)) * 0.6;
-      gl_FragColor = vec4(mix(vec3(0.7, 0.86, 0.95), vec3(1.0), glim), 0.42 + glim * 0.4);
-      if (rand < 1.4) gl_FragColor = vec4(0.18, 0.2, 0.24, 1.0);
-      #include <colorspace_fragment>
-      return;
-    }
-    kl *= 0.92 + 0.12 * smoothstep(0.0, 3.0, rand);                    // rand iets donkerder: vorm
-    float s = vMaat.z;                                                    // schade 0..1: donkerder en barsten
-    if (s > 0.05) { vec2 c = floor(vLok / 3.0); float b = step(1.0 - s * 0.35, h(c)) * step(0.5, h(c + 3.1)); kl = mix(kl, kl * 0.35, b); kl *= 1.0 - s * 0.25; }
-    kl = mix(kl, vec3(0.16, 0.1, 0.07), 1.0 - smoothstep(0.6, 1.5, rand));  // donkere cartoonrand
-    gl_FragColor = vec4(kl, 1.0);
+    vec4 t = texture2D(map, vUv); vec3 kl = t.rgb; float a = t.a;
+    if (glas > 0.5 && a < 0.6) { float glim = smoothstep(0.93, 1.0, sin((vLok.x + vLok.y) * 0.35)) * 0.5; kl = mix(vec3(0.55, 0.78, 0.92), vec3(1.0), glim); a = 0.34 + glim * 0.4; }
+    if (a < 0.05) discard;
+    float s = vMaat.z;                                                    // schade 0..1: roet en barsten
+    if (s > 0.05) { vec2 c = floor(vLok / 1.6); float b = step(1.0 - s * 0.35, h(c)) * step(0.5, h(c + 3.1)); kl = mix(kl, kl * 0.25, b); kl *= 1.0 - s * 0.35;
+      float rand = min(vMaat.x - abs(vLok.x), vMaat.y - abs(vLok.y)); kl *= 0.55 + 0.45 * smoothstep(0.0, 1.6, rand); }
+    gl_FragColor = vec4(kl, a);
     #include <colorspace_fragment>
   }`;
 
 export class HuisBeeld {
   constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; this.labels = []; }
   async laad() {
-    this.tex = {};
-    await Promise.all(Object.entries(TEX).map(async ([k, [url]]) => { const t = await laadT(url); t.wrapS = t.wrapT = THREE.RepeatWrapping; this.tex[k] = t; }));
-    await Promise.all(MEUBELS.map(async k => { this.tex[k] = await laadT(`./assets/2d/${k}.png`); }));
-    this.mat = {};
-    for (const k of Object.keys(TEX)) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, tint: { value: new THREE.Color(TEX[k][2]) }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG });
-    this.mat.glas = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex.stuc }, tint: { value: new THREE.Color(1, 1, 1) }, glas: { value: 1 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
-    for (const k of MEUBELS) this.mat[k] = new THREE.MeshBasicMaterial({ map: this.tex[k], transparent: true, alphaTest: 0.3, depthWrite: false });
+    this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/mooi/${k}.webp?v=${VERSIE}`); };
+    await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS].map(haal)); this.mat = {};
+    for (const k of Object.keys(TEX)) { if (TEX[k] !== 'heel') this.tex[k].wrapS = this.tex[k].wrapT = THREE.RepeatWrapping; this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: k === 'raam' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }); }
+    for (const k of MEUBELS) this.mat[k] = new THREE.MeshBasicMaterial({ map: this.tex[k], transparent: true, alphaTest: 0.05, depthWrite: false });
   }
   koppel(spel) {
     this.wis(); this.spel = spel; const bouw = spel.bouw;
@@ -62,25 +49,17 @@ export class HuisBeeld {
 
   // ---------- kamers (de zijgevel van binnen): behang, tegels of planken, met gaten na een klap ----------
   maakKamer(k) {
-    const patroon = { 0xf3e3c4: 0, 0xdbe8e0: 1, 0xe3dcef: 0, 0xf1dccf: 2, 0xd9c3a5: 3 }[k.kleur] ?? 2;
-    const uni = { kleur: { value: new THREE.Color(k.kleur) }, patroon: { value: patroon }, driehoek: { value: k.vorm === 'driehoek' ? 1 : 0 }, maat: { value: new THREE.Vector2(k.w, k.h) },
-      gaten: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 0, 0)) }, n: { value: 0 }, plank: { value: this.tex.planken }, midden: { value: new THREE.Vector2(k.x, k.y) } };
+    const uni = { map: { value: this.tex[k.beeld === 'zolder' ? 'kamer_zolder' : 'kamer_' + (k.team ? 'b' : 'a') + k.beeld] }, driehoek: { value: k.vorm === 'driehoek' ? 1 : 0 }, maat: { value: new THREE.Vector2(k.w, k.h) }, gaten: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 0, 0)) }, n: { value: 0 } };
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false,
       vertexShader: `varying vec2 vP; varying vec2 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform vec3 kleur; uniform float patroon, driehoek; uniform vec2 maat; uniform vec3 gaten[24]; uniform float n; uniform sampler2D plank; varying vec2 vP; varying vec2 vW;
+      fragmentShader: `uniform sampler2D map; uniform float driehoek; uniform vec2 maat; uniform vec3 gaten[24]; uniform float n; varying vec2 vP; varying vec2 vW;
         void main(){
           vec2 f = vP / maat + 0.5;
           if (driehoek > 0.5 && abs(f.x - 0.5) * 2.0 > 1.0 - f.y) discard;
           float rand = 1e3;
-          for (int i = 0; i < 24; i++) { if (float(i) >= n) break; vec3 g = gaten[i]; float d = length(vW - g.xy) - g.z; if (d < 0.0) discard; rand = min(rand, d); }
-          vec3 kl = kleur;
-          if (patroon < 0.5) kl *= mix(1.0, 0.93, step(0.5, fract(vP.x / 9.0)));                                  // behang met strepen
-          else if (patroon < 1.5) { vec2 t = fract(vP / 10.0); kl *= 1.0 - 0.18 * (1.0 - step(0.08, t.x) * step(0.08, t.y)); } // tegels
-          else if (patroon < 2.5) kl *= 0.97 + 0.03 * sin(vP.y * 0.8);                                             // stuc
-          else kl = texture2D(plank, vW / 60.0).rgb * vec3(1.15, 1.08, 1.0) + 0.06;                                   // zolder: lichte planken
-          kl *= 0.78 + 0.22 * smoothstep(0.0, maat.y * 0.9, vP.y + maat.y * 0.5);                                  // onder iets donkerder
-          if (driehoek < 0.5 && f.y * maat.y < 5.0) kl = vec3(0.45, 0.32, 0.22);                                   // plint
-          kl = mix(vec3(0.12, 0.08, 0.05), kl, smoothstep(0.0, 5.0, rand));                                        // geschroeide rand rond een gat
+          for (int i = 0; i < 24; i++) { if (float(i) >= n) break; vec3 g = gaten[i]; vec2 v = vW - g.xy; float hk = atan(v.y, v.x); float d = length(v) - g.z * (0.9 + 0.07 * sin(hk * 7.0 + g.x) + 0.05 * sin(hk * 13.0 + g.y)); if (d < 0.0) discard; rand = min(rand, d); }
+          vec3 kl = texture2D(map, f).rgb;
+          kl *= mix(vec3(0.10, 0.07, 0.05), vec3(1.0), smoothstep(0.0, 9.0, rand)); // geschroeide rand rond een gat
           gl_FragColor = vec4(kl, 1.0);
           #include <colorspace_fragment>
         }` });
@@ -92,22 +71,22 @@ export class HuisBeeld {
   geometrie(d, q) { // vier hoeken van (een stukje van) een onderdeel, met textuurcoördinaten
     const w = q.w, h = q.h, g = new THREE.BufferGeometry(), pos = [], uv = [], lok = [], maat = [];
     const ex0 = -d.w / 2 + q.u0 * d.w, ey0 = -d.h / 2 + q.v0 * d.h, ex1 = -d.w / 2 + q.u1 * d.w, ey1 = -d.h / 2 + q.v1 * d.h; // deel van het onderdeel
-    const sprite = d.mat === 'inboedel', T = TEX[d.tex]?.[1] || 50, c = Math.cos(d.a), s = Math.sin(d.a), langs = d.x * c + d.y * s, dwars = -d.x * s + d.y * c;
+    const T = TEX[d.tex], sprite = !T || T === 'heel', om = (u) => d.om && d.soort !== 'vloer' ? 1 - u : u, c = Math.cos(d.a), s = Math.sin(d.a), langs = d.x * c + d.y * s, dwars = -d.x * s + d.y * c;
     for (const [fx, fy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
       pos.push((fx - 0.5) * w, (fy - 0.5) * h, 0); lok.push((fx - 0.5) * w, (fy - 0.5) * h); maat.push(w / 2, h / 2, 0);
       const ex = ex0 + (ex1 - ex0) * fx, ey = ey0 + (ey1 - ey0) * fy;
-      if (sprite) uv.push(q.u0 + (q.u1 - q.u0) * fx, q.v0 + (q.v1 - q.v0) * fy); else uv.push((langs + ex) / T, (dwars + ey) / T);
+      if (sprite) uv.push(om(q.u0 + (q.u1 - q.u0) * fx), q.v0 + (q.v1 - q.v0) * fy); else uv.push(T[0] ? (langs + ex) / T[0] : om(ex / d.w + 0.5), T[1] ? (dwars + ey) / T[1] : ey / d.h + 0.5);
     }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('lok', new THREE.Float32BufferAttribute(lok, 2)); g.setAttribute('maat', new THREE.Float32BufferAttribute(maat, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     return g;
   }
-  materiaalVan(d) { return d.mat === 'glas' ? this.mat.glas : this.mat[d.tex] || this.mat.stuc; }
+  materiaalVan(d) { return this.mat[d.tex] || this.mat.binnenmuur; }
   teken(dt) {
     const sp = this.spel; if (!sp) return; const bouw = sp.bouw, gezien = new Set();
     for (const q of bouw.delen()) {
       const d = bouw.el[q.id]; let m = this.meshes.get(q.sleutel);
-      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.mat === 'inboedel' ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
+      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schutting' ? 14 : 15) : d.mat === 'inboedel' ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
       m.position.set(q.x, q.y, d.mat === 'inboedel' ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
       const s = q.brok ? 0.5 : Math.min(1, d.schade / MAT[d.mat].sterkte);
       if (Math.abs(s - m.schade) > 0.02 && d.mat !== 'inboedel') { const a = m.geometry.getAttribute('maat'); for (let i = 0; i < 4; i++) a.setZ(i, s); a.needsUpdate = true; m.schade = s; }

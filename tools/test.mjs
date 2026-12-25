@@ -34,6 +34,13 @@ for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 
 
 
 // ---------- huizen van onderdelen ----------
+{ // 7.0: spullen buiten staan op de grond, kosten geld, en de gasfles gaat mee
+  const s = new Spel({ zaad: 31, modus: 'samen' }); s.begin(); s.beurt.team = 0; const b = s.bouw.el.filter(d => d.soort === 'buiten'); zeker(b.length === 25, `25 spullen buiten (${b.length})`);
+  for (let i = 0; i < 240; i++) s.stap(); zeker(b.every(d => d.staat === 'vast') && s.waarde(0) === 400000 && s.waarde(1) === 400000, 'alles staat stil en is heel');
+  const g = b.find(d => d.tex === 's_gasfles' && d.team === 1); let vat = 0; s.op('ontploffing', d => { if (d.wapen === 'vat') vat++; });
+  s.ontplof(g.x, g.y, 'bazooka', null, { team: 0 }); for (let i = 0; i < 60; i++) s.stap(); zeker(vat === 1, 'gasfles ontploft mee');
+  const a = b.find(d => d.tex === 's_auto_b'), voor = s.waarde(1); s.ontplof(a.x, a.y, 'dynamiet', null, { team: 0 }); for (let i = 0; i < 240; i++) s.stap(); zeker(voor - s.waarde(1) >= 18000, 'auto in puin kost minstens € 18.000');
+}
 const rust = (s, max = 120 * 12) => { let i = 0; while (i < max && !(s.bouw.rustig() && !s.schoten.length)) { s.stap(); i++; } return i; };
 const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team === team && d.soort === soort && f(d));
 { // bazooka tegen de achtergevel: een gat, brokken, schade in euro's bij Rood, niet bij Blauw
@@ -64,7 +71,7 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
   s.ontplof(1650, 195, 'dynamiet', null, { team: 0 }); rust(s); for (let i = 0; i < 240; i++) s.stap();
   zeker(s.bouw.el.filter(d => d.team === 1 && d.staat === 'los').length > 3, 'delen vallen los (instorten)');
   zeker(s.bouw.schadeTotaal(1) > 50000, `dynamiet binnen: zware schade (€ ${s.bouw.schadeTotaal(1)})`);
-  zeker(boven.hp <= 0 || boven.y < y0 - 20, 'figuur op de verdieping viel of is af');
+  zeker(!s.bouw.el.some(d => d.staat === 'vast' && d.soort === 'vloer' && Math.abs(d.x - boven.x) < 25 && Math.abs(d.y + 4 - y0) < 6) && (boven.hp < 100 || boven.y < y0 - 20), 'vloer onder de figuur boven is weg, hij is geraakt of gevallen');
   zeker(s.bouw.lichamen.every(l => l.statisch || !s.bouw.lijf.get(l.sleutel).isAwake()), 'puin ligt stil');
 }
 

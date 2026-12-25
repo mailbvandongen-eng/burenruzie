@@ -37,7 +37,7 @@ export function maakVeld(zaad) {
   // plekken in de achtertuinen (per kant)
   const tuinPlek = (x0, x1) => { const uit = []; for (let i = 0; i < 200 && uit.length < 6; i++) { const x = Math.round(x0 + r() * (x1 - x0)); if (uit.every(p => Math.abs(p - x) > 60)) uit.push(x); } return uit; };
   const plekken = [tuinPlek(500, W / 2 - 60), tuinPlek(W / 2 + 60, W - 500)];
-  const huizen = [{ team: 0, x0: HUIS_X[0], gy: STRAAT, spiegel: false }, { team: 1, x0: HUIS_X[1], gy: STRAAT, spiegel: true }];
+  const huizen = [{ team: 0, x0: HUIS_X[0], gy: STRAAT, spiegel: false, hoogte: h }, { team: 1, x0: HUIS_X[1], gy: STRAAT, spiegel: true, hoogte: h }];
   return { m, zaad, plekken, huizen, hoogte: h };
 }
 

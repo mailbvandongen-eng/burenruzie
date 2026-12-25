@@ -1,9 +1,10 @@
 // Alles wat je ziet, in 2D-cartoonstijl van opzij (three.js met een rechte camera, zonder perspectief).
-// Figuren: Kenney Toon Characters. Wapens, raketten, mijnen, vaten, vliegtuig, rook en explosies: Kenney 2D-pakketten en gerenderde modellen.
+// Figuren, huizen, wijk, bodem en tuin: gerenderd in Blender uit modellen van Poly Haven, Quaternius en Poly Pizza (tools/blender). Wapens, raketten, mijnen, vaten, vliegtuig, rook en explosies: Kenney 2D-pakketten en gerenderde modellen.
 import { HuisBeeld } from './huisbeeld.js';
 import * as THREE from '../lib/three.module.js';
-import { W, H, WATER } from './wereld.js';
-import { LIJF, WAPENS } from './regels.js';
+import { W, H, WATER, maakVeld } from './wereld.js';
+import { LIJF, WAPENS, FIGUUR } from './regels.js';
+import { VERSIE } from './versies.js';
 
 export const KLEUR = [0x2f7de1, 0xe0453a];
 export const KLEUR_CSS = ['#2f7de1', '#e0453a'];
@@ -11,7 +12,8 @@ const FIGHOOGTE = 40;                 // zichtbare hoogte van een figuur
 const HOUDING = { idle: 0, walk0: 1, jump: 9, fall: 10, hurt: 11, hold: 12, cheer0: 13, cheer1: 14, fallDown: 15, down: 16, duck: 17, think: 18, show: 19 };
 const RAND = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2], [3, 0], [-3, 0], [0, 3], [0, -3]];
 
-const laad = (url, herhaal = false) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (herhaal) t.wrapS = THREE.RepeatWrapping; ok(t); }));
+const laad = (url, herhaal = false) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (herhaal) t.wrapS = THREE.RepeatWrapping; ok(t); }, undefined, () => { console.warn('ontbreekt', url); ok(leeg()); }));
+function leeg() { const c = document.createElement('canvas'); c.width = c.height = 2; return new THREE.CanvasTexture(c); } // een gemist plaatje mag het laden nooit tegenhouden
 function rondje() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.5, 'rgba(255,255,255,0.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 function brokje() { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4, 10); g.lineTo(20, 2); g.lineTo(30, 16); g.lineTo(18, 30); g.lineTo(3, 24); g.closePath(); g.fill(); return new THREE.CanvasTexture(c); }
 
@@ -70,10 +72,10 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const namen = ['fig_malePerson', 'fig_femalePerson', 'fig_maleAdventurer', 'fig_femaleAdventurer', 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam', 'hills', 'hillsLarge', 'mountains', 'cloudLayer1', 'cloudLayer2'];
-    let n = 0; const t = await Promise.all(namen.map(x => laad(`./assets/2d/${x}.png`, /hills|mountains|cloud/.test(x)).then(r => { voortgang(++n / (namen.length + 1)); return r; })));
+    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f)], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
+    let n = 0; const t = await Promise.all(namen.map(x => laad(mooi.includes(x) ? `./assets/mooi/${x}.webp?v=${VERSIE}` : `./assets/2d/${x}.png`, /^(wijk|ver|gras)$/.test(x)).then(r => { voortgang(++n / (namen.length + 1)); return r; })));
     this.tex = Object.fromEntries(namen.map((x, i) => [x, t[i]]));
-    this.tex.aarde = await laad('./assets/beeld/aarde.jpg'); this.tex.aarde.wrapS = this.tex.aarde.wrapT = THREE.RepeatWrapping; voortgang(1);
+    voortgang(1);
     this.stof = new Deeltjes(this.scene, 700, rondje(), false, 30); this.gloed = new Deeltjes(this.scene, 500, rondje(), true, 31); this.gruisD = new Deeltjes(this.scene, 500, brokje(), false, 29);
     this.huis = new HuisBeeld(this); await this.huis.laad();
     this.maakAchtergrond(); this.maakWater();
@@ -85,7 +87,7 @@ export class Beeld {
   }
 
   koppel(spel) {
-    this.ontkoppel(); this.spel = spel; this.maakVeld(spel.grond); this.huis.koppel(spel);
+    this.ontkoppel(); this.spel = spel; this.maakVeld(spel.grond, maakVeld(spel.zaad).hoogte); this.maakGras(); this.huis.koppel(spel);
     for (const e of spel.eenheden) if (!e.dood) this.maakFiguur(e);
     this.cam.doelZicht = this.standaardZicht;
   }
@@ -93,7 +95,8 @@ export class Beeld {
     for (const f of this.figuren.values()) this.scene.remove(f.groep);
     for (const m of [this.schoten, this.objecten, this.toestellen]) { for (const o of m.values()) this.scene.remove(o); m.clear(); }
     this.figuren.clear(); for (const e of this.effecten) this.scene.remove(e.mesh); this.effecten = [];
-    if (this.veldMesh) { this.scene.remove(this.veldMesh, this.achterMesh); this.veldTex.dispose(); this.achterTex.dispose(); }
+    if (this.grasMesh) { this.scene.remove(this.grasMesh); this.grasMesh.geometry.dispose(); }
+    if (this.veldMesh) { this.scene.remove(this.veldMesh, this.achterMesh); this.hoogteTex.dispose(); this.veldTex.dispose(); this.achterTex.dispose(); }
     for (const o of [this.vizier, this.doelObj, this.hagelObj]) if (o) o.visible = false;
   }
 
@@ -111,7 +114,8 @@ export class Beeld {
       }
     }
   }
-  maakVeld(m) {
+  maakVeld(m, hoogte) {
+    this.hoogte = hoogte; const ht = new THREE.DataTexture(Float32Array.from(hoogte), W, 1, THREE.RedFormat, THREE.FloatType); ht.magFilter = ht.minFilter = THREE.NearestFilter; ht.needsUpdate = true; this.hoogteTex = ht;
     this.veldData = new Uint8Array(W * H * 4); this.vulVeld(m, 0, 0, W - 1, H - 1);
     const tex = new THREE.DataTexture(this.veldData, W, H, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; this.veldTex = tex;
     // achterwand: de grond zelf plus ingesloten holtes (grotten), zodat een grot een donkere holte is en geen gat naar de lucht
@@ -120,59 +124,56 @@ export class Beeld {
     for (let y = 0; y < H; y++) { let d = 999; for (let x = 0; x < W; x++) { const i = y * W + x; d = m[i] ? 0 : d + 1; li[i] = d; } d = 999; for (let x = W - 1; x >= 0; x--) { const i = y * W + x; d = m[i] ? 0 : d + 1; re[i] = d; } }
     for (let i = 0; i < m.length; i++) org[i] = m[i] || (bo[i] < R && on[i] < R && li[i] < R && re[i] < R) ? 255 : 0;
     const atex = new THREE.DataTexture(org, W, H, THREE.RedFormat); atex.magFilter = atex.minFilter = THREE.LinearFilter; atex.generateMipmaps = false; atex.needsUpdate = true; this.achterTex = atex;
-    const uni = { masker: { value: tex }, org: { value: atex }, aarde: { value: this.tex.aarde }, ruisT: { value: this.ruisT || (this.ruisT = ruisTextuur()) }, maat: { value: new THREE.Vector2(W, H) } };
+    const uni = { masker: { value: tex }, org: { value: atex }, bodem: { value: this.tex.grond }, hoogte: { value: ht }, ruisT: { value: this.ruisT || (this.ruisT = ruisTextuur()) }, maat: { value: new THREE.Vector2(W, H) } };
     const vert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-    const kop = `uniform sampler2D masker, org, aarde, ruisT; uniform vec2 maat; varying vec2 vUv;
+    // de bodem is een gerenderde doorsnede (50 x 10,8 m) die onder het oorspronkelijke maaiveld hangt; rechts gespiegeld
+    const kop = `uniform sampler2D masker, org, bodem, hoogte, ruisT; uniform vec2 maat; varying vec2 vUv;
       vec4 rt(vec2 p){ return texture2D(ruisT, p / 16.0); }
-      float ruis(vec2 p){ return rt(p).r; }`;
+      vec3 grond(vec2 p, out float d){ d = texture2D(hoogte, vec2(vUv.x, 0.5)).r - p.y; float x = p.x < 1000.0 ? p.x : 2000.0 - p.x; return texture2D(bodem, vec2(x / 1000.0, 1.0 - clamp(d, 1.0, 214.0) / 216.0)).rgb; }`;
     const frag = kop + `
       float m1(vec2 p){ return texture2D(masker, p / maat).r; }
       void main(){
         vec2 p = vUv * maat; vec4 inf = texture2D(masker, vUv);
         float v = 0.25 * (m1(p + vec2(0.6, 0.6)) + m1(p + vec2(-0.6, 0.6)) + m1(p + vec2(0.6, -0.6)) + m1(p + vec2(-0.6, -0.6)));
         float a = smoothstep(0.3, 0.6, v); if (a < 0.02) discard;
-        float diep = inf.b * 31.875, rand = inf.a, steen = smoothstep(0.5, 0.9, inf.g * 255.0 / 200.0);
-        // aarde: warm oranjebruin met donkere vlekken en steentjes
-        float n = ruis(p / 22.0) * 0.6 + rt(p / 7.0).g * 0.4;
-        vec3 kl = mix(vec3(0.80, 0.48, 0.24), vec3(0.62, 0.34, 0.16), smoothstep(0.45, 0.7, n));
-        kl = mix(kl, vec3(0.94, 0.66, 0.38), step(0.82, rt(p / 4.0).g) * 0.6);
-        // steen: grijze keien met donkere voegen (celpatroon)
-        vec4 vk = rt(p / 16.0); float d1 = vk.a, ed = vk.b;
-        vec3 kei = mix(vec3(0.55, 0.53, 0.56), vec3(0.72, 0.70, 0.72), ruis(p / 5.0)) * (1.05 - d1 * 0.35);
-        kei = mix(vec3(0.27, 0.25, 0.28), kei, smoothstep(0.08, 0.24, ed));
-        kl = mix(kl, kei, steen);
-        kl = mix(kl, vec3(0.24, 0.12, 0.05), (1.0 - abs(steen - 0.5) * 2.0) * 0.8);
-        kl *= mix(0.78, 1.0, clamp(p.y / 400.0, 0.0, 1.0));
-        // gras op de bovenkant
-        float gras = 9.0 + ruis(vec2(p.x / 9.0, 0.0)) * 5.0;
-        if (diep < gras && steen < 0.5) { kl = mix(vec3(0.44, 0.78, 0.25), vec3(0.24, 0.56, 0.14), diep / gras); if (diep < 2.5) kl = vec3(0.62, 0.9, 0.36); }
-        else if (diep < gras + 3.0 && steen < 0.5) kl *= 0.62;
-        // dikke donkere omlijning
-        kl = mix(kl, vec3(0.24, 0.12, 0.05), smoothstep(0.15, 0.55, rand));
+        float diep = inf.b * 31.875, rand = inf.a, steen = smoothstep(0.5, 0.9, inf.g * 255.0 / 200.0), d; vec3 kl = grond(p, d);
+        // steen: betonnen fundering en stoep (boven), grijze keien (diep)
+        float n = rt(p / 3.0).r * 0.6 + rt(p / 1.3).g * 0.4; vec3 beton = mix(vec3(0.34, 0.33, 0.31), vec3(0.50, 0.48, 0.45), n);
+        if (d < 9.0) beton *= 0.55 + 0.45 * smoothstep(0.0, 1.0, abs(fract(p.x / 12.0) - 0.5) * 24.0 - 0.6);
+        vec4 vk = rt(p / 30.0); float lum = dot(kl, vec3(0.33)); vec3 kei = mix(vec3(0.20, 0.19, 0.19), vec3(0.36, 0.33, 0.30), rt(p / 9.0).r) * (0.75 + rt(p / 1.5).g * 0.35 + lum * 0.4) * (1.15 - vk.a * 0.5); kei *= 0.45 + 0.55 * smoothstep(0.02, 0.16, vk.b); // rots: ruw, met diepe spleten
+        kl = mix(kl, d < 40.0 ? beton : kei, steen); kl *= 1.0 - 0.45 * (1.0 - abs(steen - 0.5) * 2.0);
+        kl *= 0.62 + 0.38 * smoothstep(0.0, 7.0, diep) + 0.55 * (1.0 - smoothstep(0.0, 1.6, diep)); // licht randje bovenop, schaduw eronder
+        kl *= 1.0 - 0.55 * smoothstep(0.2, 0.6, rand) * step(2.0, diep);
         gl_FragColor = vec4(kl, a);
         #include <colorspace_fragment>
       }`;
     const geo = new THREE.PlaneGeometry(W, H); geo.translate(W / 2, H / 2, 0);
     this.veldMesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: vert, fragmentShader: frag, transparent: true })); this.veldMesh.position.z = 0; this.veldMesh.renderOrder = 10; this.scene.add(this.veldMesh);
     // achterwand: waar grond was, donkere holte (kraters en grotten)
-    this.achterMesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: vert, transparent: true, depthWrite: false, fragmentShader: kop + `void main(){ vec2 p = vUv * maat; float a = smoothstep(0.3, 0.6, texture2D(org, vUv).r); if (a < 0.02) discard; vec3 kl = mix(vec3(0.36, 0.2, 0.1), vec3(0.28, 0.15, 0.08), ruis(p / 18.0)); gl_FragColor = vec4(kl, a);
+    this.achterMesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: vert, transparent: true, depthWrite: false, fragmentShader: kop + `void main(){ vec2 p = vUv * maat; float a = smoothstep(0.3, 0.6, texture2D(org, vUv).r); if (a < 0.02) discard; float d; vec3 kl = grond(p, d) * 0.34; gl_FragColor = vec4(kl, a);
         #include <colorspace_fragment>
       }` }));
     this.achterMesh.position.z = -1; this.achterMesh.renderOrder = 9; this.scene.add(this.achterMesh);
   }
   werkVeldBij(m, vak) { const v = this.vuil, n = { x0: Math.floor(vak.x0) - 3, y0: Math.floor(vak.y0) - 34, x1: Math.ceil(vak.x1) + 3, y1: Math.ceil(vak.y1) + 3 }; this.vuil = v ? { x0: Math.min(v.x0, n.x0), y0: Math.min(v.y0, n.y0), x1: Math.max(v.x1, n.x1), y1: Math.max(v.y1, n.y1) } : n; }
-  spoelVeld() { if (!this.vuil || !this.spel) return; const v = this.vuil; this.vuil = null; this.vulVeld(this.spel.m, v.x0, v.y0, v.x1, v.y1); this.veldTex.needsUpdate = true; }
+  spoelVeld() { if (!this.vuil || !this.spel) return; const v = this.vuil; this.vuil = null; this.vulVeld(this.spel.grond, v.x0, v.y0, v.x1, v.y1); this.veldTex.needsUpdate = true; this.maakGras(); }
 
-  // ---------- achtergrond: bergen, heuvels, wolken (bewegen trager mee = diepte) ----------
+  // hoog gras langs het maaiveld; waar de grond weg is (kuil) of waar steen ligt, groeit niets
+  maakGras() {
+    const g = this.spel.grond, S = 5, pos = [], uv = [], idx = [], heel = (x) => { const h = this.hoogte[x]; return h > WATER - 20 && g[(h - 1) * W + x] === 1; };
+    for (let x = 0; x + S < W; x += S) {
+      if (!heel(x) || !heel(x + S)) continue; const n = pos.length / 3, h0 = this.hoogte[x], h1 = this.hoogte[x + S];
+      pos.push(x, h0 - 7, 0, x + S, h1 - 7, 0, x + S, h1 + 21, 0, x, h0 + 21, 0); uv.push(x / 320, 0, (x + S) / 320, 0, (x + S) / 320, 1, x / 320, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    if (this.grasMesh) { this.grasMesh.geometry.dispose(); this.grasMesh.geometry = geo; if (!this.grasMesh.parent) this.scene.add(this.grasMesh); return; }
+    this.grasMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.tex.gras, transparent: true, depthWrite: false })); this.grasMesh.position.z = 8; this.grasMesh.renderOrder = 22; this.grasMesh.frustumCulled = false; this.scene.add(this.grasMesh);
+  }
+
+  // ---------- achtergrond: molen en dijk in de verte, de wijk erachter (bewegen trager mee = diepte); de lucht is de achtergrond van #spel ----------
   maakAchtergrond() {
-    const laag = (tex, hoogte, z, kleur, herhaal) => { herhaal *= 3; tex.repeat.set(herhaal, 3); tex.offset.y = -2; const m = vlak(tex, 1024 / 400 * hoogte * herhaal, hoogte * 3, 'onder', { color: kleur }); m.geometry.translate(0, -hoogte * 2, 0); m.position.z = z; m.renderOrder = z + 5; this.scene.add(m); return m; };
-    this.lagen = [
-      { m: laag(this.tex.mountains, 520, -40, 0xdfeaf5, 3), p: 0.85, y: 120 },
-      { m: laag(this.tex.cloudLayer2, 420, -38, 0xffffff, 3), p: 0.9, y: 380, wolk: 6 },
-      { m: laag(this.tex.hillsLarge, 420, -36, 0xcfe3c0, 3), p: 0.7, y: 60 },
-      { m: laag(this.tex.cloudLayer1, 380, -34, 0xffffff, 3), p: 0.75, y: 470, wolk: 12 },
-      { m: laag(this.tex.hills, 360, -32, 0xb9d6a5, 3), p: 0.5, y: 20 },
-    ];
+    const laag = (tex, b, h, z, keer) => { tex.repeat.set(keer, 3); tex.offset.y = -2; const m = vlak(tex, b * keer, h * 3, 'onder'); m.geometry.translate(0, -h * 2, 0); m.position.z = z; m.renderOrder = z + 5; m.frustumCulled = false; this.scene.add(m); return m; };
+    this.lagen = [{ m: laag(this.tex.ver, 990, 225, -40, 7), px: 0.78, py: 0.45, y: 205 }, { m: laag(this.tex.wijk, 1027, 208, -36, 7), px: 0.45, py: 0.2, y: 128 }];
   }
   maakWater() {
     this.waterUni = { tijd: { value: 0 }, peil: { value: WATER } };
@@ -183,8 +184,8 @@ export class Beeld {
         void main(){
           float g1 = peil + 4.0 + sin(vP.x * 0.03 + tijd * 1.6) * 5.0 + sin(vP.x * 0.071 - tijd * 1.1) * 2.5;
           if (vP.y > g1) discard;
-          float d = g1 - vP.y; vec3 kl = mix(vec3(0.26, 0.62, 0.86), vec3(0.06, 0.22, 0.46), clamp(d / 160.0, 0.0, 1.0));
-          float kam = 1.0 - smoothstep(0.0, 4.0, d); kl = mix(kl, vec3(0.92, 0.98, 1.0), kam);
+          float d = g1 - vP.y; vec3 kl = mix(vec3(0.10, 0.36, 0.46), vec3(0.02, 0.10, 0.18), clamp(d / 110.0, 0.0, 1.0));
+          float kam = 1.0 - smoothstep(0.0, 4.0, d); kl = mix(kl, vec3(0.70, 0.88, 0.92), kam * 0.85);
           float g2 = g1 - 26.0 + sin(vP.x * 0.045 + tijd * 2.0) * 4.0; kl = mix(kl, vec3(0.75, 0.9, 1.0), (1.0 - smoothstep(0.0, 2.5, abs(vP.y - g2))) * 0.6);
           gl_FragColor = vec4(kl, mix(0.82, 0.97, clamp(d / 60.0, 0.0, 1.0)));
           #include <colorspace_fragment>
@@ -194,12 +195,12 @@ export class Beeld {
 
   // ---------- figuren ----------
   maakFiguur(e) {
-    const tex = this.tex['fig_' + e.fig].clone(); tex.needsUpdate = true; tex.repeat.set(1 / 5, 1 / 4);
+    const tex = (this.tex['fig_' + e.fig] || this.tex.fig_male1).clone(); tex.needsUpdate = true; tex.repeat.set(1 / 5, 1 / 4);
     const hoog = FIGHOOGTE * 128 / 94, breed = hoog * 96 / 128;
     const lijf = vlak(tex, breed, hoog, 'onder'); lijf.renderOrder = 20; lijf.position.z = 5;
     const groep = new THREE.Group(); groep.add(lijf); groep.position.set(e.x, e.y, 0);
     // naam en levens in de teamkleur, zoals in de klassieke spellen
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const label = vlak(new THREE.CanvasTexture(c), 48, 24); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 18, 8);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 48, 24); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 18, 8);
     groep.add(label);
     const wapen = vlak(this.tex.w_bazooka, 30, 4); wapen.renderOrder = 21; wapen.position.z = 6; wapen.visible = false; groep.add(wapen);
     this.scene.add(groep);
@@ -207,11 +208,9 @@ export class Beeld {
     this.figuren.set(e.id, f); this.tekenLabel(f); return f;
   }
   tekenLabel(f) {
-    const g = f.c.getContext('2d'), e = f.e, kl = KLEUR_CSS[e.team]; g.clearRect(0, 0, 128, 64);
-    g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = '#1b1b1b';
-    g.strokeText(e.naam, 64, 16, 120); g.fillStyle = kl; g.fillText(e.naam, 64, 16, 120);
-    const t = String(Math.max(0, e.hp)); g.fillStyle = '#1b1b1b'; g.fillRect(64 - 26, 34, 52, 28); g.fillStyle = kl; g.fillRect(64 - 24, 36, 48, 24);
-    g.fillStyle = '#fff'; g.font = 'bold 21px system-ui, sans-serif'; g.fillText(t, 64, 49);
+    const g = f.c.getContext('2d'), e = f.e; g.clearRect(0, 0, 256, 128); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = '800 44px ui-rounded, "Nunito", system-ui, sans-serif'; g.lineWidth = 13; g.strokeStyle = '#2b1d12'; g.strokeText(e.naam, 128, 38, 236); g.fillStyle = ['#a9d0ff', '#ffb3a8'][e.team]; g.fillText(e.naam, 128, 38, 236);
+    const p = Math.max(0, Math.min(1, e.hp / e.max)); g.fillStyle = '#2b1d12'; g.beginPath(); g.roundRect(52, 76, 152, 32, 16); g.fill(); if (p > 0) { g.fillStyle = p > 0.5 ? '#7ed33d' : p > 0.25 ? '#f5b52e' : '#ee4b35'; g.beginPath(); g.roundRect(59, 83, Math.max(18, 138 * p), 18, 9); g.fill(); }
     f.label.material.map.needsUpdate = true; f.hpGetekend = e.hp;
   }
   zetFrame(f, i) { if (f.frame === i) return; f.frame = i; f.tex.offset.set((i % 5) / 5, 1 - (Math.floor(i / 5) + 1) / 4); }
@@ -224,8 +223,8 @@ export class Beeld {
 
   // ---------- effecten ----------
   effect(tex, frames, x, y, maat, duur, z = 35, extra = {}) {
-    const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1 / frames, 1);
-    const m = vlak(t, maat, maat, 'midden', extra); m.position.set(x, y, z); m.renderOrder = z; this.scene.add(m);
+    const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1 / frames, 1); const { beweeg, ...mat } = extra;
+    const m = vlak(t, maat, maat, 'midden', mat); m.position.set(x, y, z); m.renderOrder = z; this.scene.add(m);
     this.effecten.push({ mesh: m, tex: t, frames, t: 0, duur, ...extra.beweeg });
   }
   ontploffing({ x, y, wapen, straal }) {
@@ -350,8 +349,7 @@ export class Beeld {
     c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; c.schud *= Math.exp(-dt * 7);
     const cx = c.x + (Math.random() - 0.5) * c.schud, cy = c.y + (Math.random() - 0.5) * c.schud;
     Object.assign(this.camera, { left: cx - halfB, right: cx + halfB, top: cy + halfH, bottom: cy - halfH }); this.camera.updateProjectionMatrix();
-    for (const l of this.lagen || []) { l.m.position.x = cx * l.p; l.m.position.y = cy * l.p + l.y - (cy - 350) * 0.15; if (l.wolk) l.m.material.map.offset.x = (this.klok / l.wolk / 60) % 1; }
-    this.houder.style.backgroundPosition = `0 ${(-cy * 0.05).toFixed(1)}px`;
+    for (const l of this.lagen || []) l.m.position.set(cx * l.px + 180, l.y + (cy - 260) * l.py, l.m.position.z);
     this.renderer.render(this.scene, this.camera);
   }
   naarWereld(px, py) { return { x: this.camera.left + (px / this.b) * (this.camera.right - this.camera.left), y: this.camera.top - (py / this.h) * (this.camera.top - this.camera.bottom) }; }

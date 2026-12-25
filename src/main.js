@@ -44,7 +44,7 @@ const PLAATJE = Object.fromEntries(ARSENAAL.map(k => [k, `./assets/2d/${WAPENS[k
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); if (online.uitLink) { online.open(online.uitLink); if (localStorage.getItem('burenruzie-potje') === online.uitLink) online.naamKlaar(); } else toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 6; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 7; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 function startDemo() {
   demo = true; computer = null; spel = new Spel({ zaad: 20261220, modus: 'samen' }); spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;
@@ -482,11 +482,12 @@ function toonTekst(html, nietMeer = false) { $('tekstInhoud').innerHTML = html; 
 function wijzigingenHtml() { return '<h2>Wat is er nieuw</h2>' + VERSIES.map(v => `<h3>${v.versie} · ${v.datum}</h3><ul>${v.tekst.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); }
 function toonWijzigingenNaUpdate() { const g = localStorage.getItem('beleg-versie-gezien'); localStorage.setItem('beleg-versie-gezien', VERSIE); if (g && g !== VERSIE && !localStorage.getItem('burenruzie-niet-meer')) toonTekst(wijzigingenHtml(), true); }
 const MAKERS = `<h2>Makers</h2>
-<p><b>Figuren:</b> Toon Characters van Kenney (CC0). <b>Raketten, mijnen, vaten:</b> Tanks van Kenney (CC0). <b>Vliegtuig:</b> Tappy Plane van Kenney (CC0). <b>Rook en explosies:</b> Smoke Particles en Particle Pack van Kenney (CC0). <b>Bergen, heuvels, wolken:</b> Background Elements Redux van Kenney (CC0).</p>
+<p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky. Alles gerenderd met Blender.</p>
+<p><b>Raketten, mijnen, vaten, vliegtuig, rook en explosies:</b> Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
-<p><b>Huizen:</b> baksteen, dakpannen, vloer, stuc en planken van ambientCG (CC0); meubels uit de Furniture Kit van Kenney (CC0). Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>
+<p><b>Huizen:</b> Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>
 <p><b>Stemmen van de gezinnen:</b> eigen opnames van Bob.</p>
-<p><b>Grond:</b> Poly Haven (CC0). <b>Geluid:</b> Freesound (CC0 en CC BY 4.0; namen in de README) en Kenney (CC0).</p>
+<p><b>Geluid:</b> Freesound (CC0 en CC BY 4.0; namen in de README) en Kenney (CC0).</p>
 <p><b>Techniek:</b> three.js en Planck.js (MIT).</p>`;
 
 // ---------- updates ----------

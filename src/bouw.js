@@ -29,23 +29,25 @@ export const MAT = {
 
 // Inboedel: [plaatje, breedte, hoogte (px), prijs]
 const MEUBEL = {
-  bank: ['m_loungeSofa', 50, 23, 900], tvmeubel: ['m_cabinetTelevision', 28, 11, 250], tv: ['m_televisionModern', 26, 17, 700],
-  keukenkast: ['m_kitchenCabinet', 27, 28, 600], fornuis: ['m_kitchenStove', 27, 28, 600], koelkast: ['m_kitchenFridge', 16, 34, 650],
-  bed: ['m_bedDouble', 54, 18, 600], plant: ['m_pottedPlant', 10, 30, 40], bureau: ['m_desk', 34, 18, 250], scherm: ['m_computerScreen', 15, 11, 200],
-  boekenkast: ['m_bookcaseClosed', 16, 34, 200], doos: ['m_cardboardBoxClosed', 15, 15, 50], wasmachine: ['m_washer', 22, 26, 550],
-  lamp: ['m_lampRoundFloor', 6, 34, 90], stoel: ['m_chair', 11, 26, 60],
+  bank: ['s_bank', 50, 21, 900], tvmeubel: ['s_tvmeubel', 28, 9, 250], tv: ['s_tv', 27, 18, 700], koelkast: ['s_koelkast', 16, 35, 650],
+  bed: ['s_bed', 46, 27, 600], plant: ['s_plant', 12, 27, 40], bureau: ['s_bureau', 34, 14, 250], scherm: ['s_scherm', 12, 10, 200],
+  boekenkast: ['s_boekenkast', 25, 37, 200], doos: ['s_doos', 15, 13, 50], wasmachine: ['s_wasmachine', 19, 24, 550], lamp: ['s_lamp', 6, 26, 90], stoel: ['s_stoel', 19, 22, 60],
+  // buiten: auto en caravan naar gemiddelde tweedehandsprijs, de rest winkelprijs (schatting)
+  auto_a: ['s_auto_a', 68, 25, 18000], auto_b: ['s_auto_b', 68, 25, 18000], caravan: ['s_caravan', 105, 51, 9500], trampoline: ['s_trampoline', 61, 20, 300], bbq: ['s_bbq', 21, 27, 250], gasfles: ['s_gasfles', 11, 16, 60],
+  kruiwagen: ['s_kruiwagen', 58, 19, 90], schotel: ['s_schotel', 30, 24, 150], kliko: ['s_kliko', 22, 23, 50], tuinset: ['s_tuinset', 50, 23, 350], lantaarn: ['s_lantaarn', 19, 100, 1200], boom: ['s_boom', 93, 144, 750],
+  bloembak: ['s_bloembak', 60, 23, 120], schutting: ['s_schutting', 37, 40, 95], schuur: ['s_schuur', 71, 51, 2500],
 };
 
 // ---------- het ontwerp van een huis (doorsnede), in pixels vanaf linksonder; spiegel = voordeur rechts ----------
-function huisPlan(team, x0, gy, spiegel) {
+function huisPlan(team, x0, gy, spiegel, hoogte) {
   const T = 12, delen = [], kamers = [], plekken = [];
-  const stijl = team === 0 ? { steen: 'baksteen_a', pan: 'pannen_a' } : { steen: 'baksteen_b', pan: 'pannen_b' };
+  const stijl = team === 0 ? { steen: 'muur_a', pan: 'dak_a', pijp: 'schoorsteen_a' } : { steen: 'muur_b', pan: 'dak_b', pijp: 'schoorsteen_b' };
   const zet = (lx, ly, w, h, soort, mat, prijs, extra = {}) => {
     const cx = spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2;
-    delen.push({ soort, mat, x: cx, y: gy + ly + h / 2, w, h, a: spiegel ? -(extra.a || 0) : (extra.a || 0), prijs: Math.round(prijs), team, tex: extra.tex, dragend: !!extra.dragend });
+    delen.push({ soort, mat, x: cx, y: gy + ly + h / 2, w, h, a: spiegel ? -(extra.a || 0) : (extra.a || 0), prijs: Math.round(prijs), team, tex: extra.tex, om: spiegel !== !!extra.om, dragend: !!extra.dragend });
   };
-  const gevel = (lx, ly, h) => zet(lx, ly, T, h, 'muur', 'baksteen', (h / PX) * DIEPTE * PRIJS.gevel * AFWERKING, { tex: stijl.steen, dragend: true });
-  const raam = (lx, ly, h) => zet(lx, ly, T, h, 'raam', 'glas', PRIJS.raam * 3, { tex: 'glas' }); // 3 ramen naast elkaar over 9 m
+  const gevel = (lx, ly, h) => zet(lx, ly, T, h, 'muur', 'baksteen', (h / PX) * DIEPTE * PRIJS.gevel * AFWERKING, { tex: stijl.steen, dragend: true, om: lx > 50 });
+  const raam = (lx, ly, h) => zet(lx, ly, T, h, 'raam', 'glas', PRIJS.raam * 3, { tex: 'raam' }); // 3 ramen naast elkaar over 9 m
   const vloerStuk = (lx, ly, w) => zet(lx, ly, w, 8, 'vloer', 'hout', (w / PX) * DIEPTE * PRIJS.vloer * AFWERKING, { tex: 'vloer', dragend: true });
   const vloer = (ly, trapgat) => { // in stukken van ± 2,5 m; boven de trap een gat
     const stukken = trapgat ? [[0, 50], [50, 50], [150, 50]] : [[0, 50], [50, 50], [100, 50], [150, 50]];
@@ -57,12 +59,12 @@ function huisPlan(team, x0, gy, spiegel) {
   vloer(64, true);
   // trap: vanuit de keuken (bij de achterdeur) naar links omhoog, 10 treden van 7 px (een figuur stapt hooguit 7 px op);
   // boven komt hij uit naast de vloer van de verdieping, de weg van de achterdeur naar de tuin blijft vrij
-  for (let i = 0; i < 10; i++) zet(145 - i * 5, 7 * i, 5, 7, 'trap', 'hout', PRIJS.trap / 10, { tex: 'vloer', dragend: false });
+  for (let i = 0; i < 10; i++) zet(145 - i * 5, 7 * i, 5, 7, 'trap', 'hout', PRIJS.trap / 10, { tex: 'trap', dragend: false });
   for (const lx of [0, HUIS_B - T]) { gevel(lx, 72, 16); raam(lx, 88, 32); gevel(lx, 120, 16); }
   vloer(136);
   // binnenmuren boven de doorgang
-  zet(96, 44, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'stuc' });
-  zet(96, 116, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'stuc' });
+  zet(96, 44, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
+  zet(96, 116, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
   // zadeldak: 3 stukken per kant, en een schoorsteen
   const nok = 90, hoek = Math.atan2(nok, 110), len = Math.hypot(nok, 110) / 3;
   for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) {
@@ -70,21 +72,28 @@ function huisPlan(team, x0, gy, spiegel) {
     const nx = -Math.sin(a) * 6, ny = Math.cos(a) * 6; // iets naar buiten, zodat de onderkant op de vloer rust
     zet(bx + nx - len / 2, by + ny - 6, len + 1, 12, 'dak', 'pannen', (len / PX) * DIEPTE * PRIJS.dak * AFWERKING, { tex: stijl.pan, a, dragend: true });
   }
-  zet(140, 182, 14, 46, 'schoorsteen', 'baksteen', PRIJS.schoorsteen, { tex: stijl.steen, dragend: false });
+  zet(140, 182, 14, 46, 'schoorsteen', 'baksteen', PRIJS.schoorsteen, { tex: stijl.pijp, dragend: false });
   // inboedel per kamer
   const meubel = (k, lx, ly) => { const [tex, w, h, prijs] = MEUBEL[k]; zet(lx, ly, w, h, 'meubel', 'inboedel', prijs, { tex }); };
-  meubel('bank', 16, 0); meubel('tvmeubel', 66, 0); meubel('tv', 67, 11); meubel('lamp', 14 + 50 + 1, 0);
+  meubel('bank', 16, 0); meubel('tvmeubel', 67, 0); meubel('tv', 67, 9);
   meubel('koelkast', 170, 0);
-  meubel('bed', 16, 72); meubel('plant', 82, 72);
-  meubel('bureau', 108, 72); meubel('scherm', 115, 90); meubel('stoel', 146, 72); meubel('boekenkast', 168, 72);
-  meubel('doos', 64, 144); meubel('doos', 80, 144); meubel('doos', 72, 159); meubel('wasmachine', 112, 144);
+  meubel('bed', 15, 72); meubel('plant', 82, 72);
+  meubel('bureau', 108, 72); meubel('scherm', 118, 86); meubel('stoel', 143, 72); meubel('boekenkast', 162, 72);
+  meubel('doos', 62, 144); meubel('doos', 78, 144); meubel('doos', 70, 157); meubel('wasmachine', 112, 144);
+  meubel('schotel', 18, 184);
+  // buiten: straat aan de voorkant, tuin aan de achterkant (tot de schutting in het midden van het veld)
+  const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
+  buiten('lantaarn', -132); buiten(team ? 'auto_b' : 'auto_a', -106); buiten('kliko', -33);
+  buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 256); buiten('boom', team ? 420 : 455); buiten('bloembak', 318);
+  if (team) { buiten('caravan', 520); buiten('kruiwagen', 640); } else { buiten('trampoline', 392); buiten('kruiwagen', 540); buiten('schuur', 604); }
+  buiten('schutting', 675); buiten('schutting', 712);
   // kamers: de zijgevel achter de kamer (zie je van binnen), krijgt gaten bij een ontploffing
-  const kamer = (lx, ly, w, h, kleur, vorm = 'recht') => {
+  const kamer = (lx, ly, w, h, beeld, vorm = 'recht') => {
     const cx = spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2;
-    kamers.push({ x: cx, y: gy + ly + h / 2, w, h, kleur, vorm, team, prijs: Math.round((vorm === 'driehoek' ? 0.5 : 1) * (w / PX) * (h / PX) * PRIJS.zijgevel), gaten: [], weg: 0 });
+    kamers.push({ x: cx, y: gy + ly + h / 2, w, h, beeld, vorm, team, prijs: Math.round((vorm === 'driehoek' ? 0.5 : 1) * (w / PX) * (h / PX) * PRIJS.zijgevel), gaten: [], weg: 0 });
   };
-  kamer(T, 0, 84, 64, 0xf3e3c4); kamer(104, 0, 84, 64, 0xdbe8e0); kamer(T, 72, 84, 64, 0xe3dcef); kamer(104, 72, 84, 64, 0xf1dccf);
-  kamer(-4, 144, 208, 90, 0xd9c3a5, 'driehoek');
+  kamer(T, 0, 88, 72, 0); kamer(100, 0, 88, 72, 1); kamer(T, 72, 88, 64, 2); kamer(100, 72, 88, 64, 3);
+  kamer(-4, 144, 208, 90, 'zolder', 'driehoek');
   // startplekken binnen (woonkamer, slaapkamer)
   const px = (lx) => spiegel ? x0 + HUIS_B - lx : x0 + lx;
   plekken.push({ x: px(172), y: gy + 1 }, { x: px(50), y: gy + 73 });
@@ -99,7 +108,7 @@ export class Bouw {
     this.grond = grond; this.water = water; this.n = 0;
     this.el = []; this.kamers = []; this.plekken = [];
     for (const h of huizen) {
-      const p = huisPlan(h.team, h.x0, h.gy, h.spiegel);
+      const p = huisPlan(h.team, h.x0, h.gy, h.spiegel, h.hoogte);
       for (const d of p.delen) { d.id = this.el.length; d.staat = 'vast'; d.schade = 0; d.kost = 0; this.el.push(d); }
       for (const k of p.kamers) { k.id = this.kamers.length; this.kamers.push(k); }
       this.plekken.push(...p.plekken.map(q => ({ ...q, team: h.team })));

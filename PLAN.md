@@ -14,7 +14,8 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [x] **6.1.0 (23-12):** stemmen van de gezinnen (eigen opnames van Bob).
 - [x] **6.1.1 / 6.2.0 (24–25-12):** vastzittende knop/camera opgelost; controller.
 - [x] **6.3.0 (25-12):** online met een WhatsApp-link.
-- [ ] **Stap 2 (zie ook VERBETERBLAD.md):** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
+- [x] **7.0.0 (26-12):** nieuwe stijl uit Blender, tuinspullen met prijs.
+- [ ] **Rest van stap 2: vuur en rook (zie VERBETERBLAD.md):** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
 - [ ] **Stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval; computer kiest op euro's; eindscherm als schadeformulier van de verzekering.
 
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.

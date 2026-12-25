@@ -49,6 +49,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 | Online | server: `cd online && PATH=/opt/node22/bin:$PATH /root/apps/bobvindt/node_modules/.bin/wrangler dev --port 8842`, dan `node tools/online.cjs`; publiceren: zelfde met `deploy` (sleutel in `/root/.config/bobvindt-cf.env`) |
 | Controller | `node tools/pad.cjs` (nagebootste controller) |
 | Vastzittende knop/camera | `node tools/vast.cjs` (regressie 24-12) |
+| Beelden opnieuw maken | `tools/blender/maak.sh huis wijk ver lucht grond mens spul` (geheugengrens 6 GB: zonder die grens legde Blender op 25-12 de server plat), dan `python3 -I tools/blender/inpakken.py`; bronnen ophalen: `tools/proef/README.md` |
 | Hele potjes | `node tools/potje.cjs [url] [beurten]` (tegen elk niveau, kijkt of beurten nooit vastlopen) |
 | Schermafbeeldingen | `node tools/kijk.cjs`; huizen voor en na klappen: `node tools/huis.cjs` |
 | Versie en cache | `node tools/versie.mjs` (pre-commit) |
@@ -67,6 +68,8 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 - `src/main.js`: besturing (toetsen, muis, aanraken), beurten, computerbeurt, herhaling, opslaan, updates.
 
 ## Bronnen
+
+Beelden sinds 7.0 (gerenderd in Blender): Poly Haven (CC0: meubels, planten, bomen, lantaarn, gasfles, texturen, lucht), Quaternius (CC0: figuren, schotel), Poly Pizza CC BY 3.0: molen (Pixel), auto, caravan, trampoline, kruiwagen (Poly by Google), barbecue (Zsky). Kenney-figuren en -achtergronden hieronder zijn vervangen.
 
 | Wat | Bron | Maker | Licentie |
 |---|---|---|---|

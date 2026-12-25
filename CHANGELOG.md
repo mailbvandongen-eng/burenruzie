@@ -1,5 +1,12 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.0.0 · 26 december 2026
+- Nieuwe stijl (Bob: "akkoord, bouw maar" op het proefbeeld van 25-12). Alles gerenderd in Blender (`tools/blender`, beelden in `assets/mooi`, samen 2 MB): lucht, molen, wijk, bodem in doorsnede, gras, acht figuren met 20 houdingen, huisdelen, negen kamers met diepte, inboedel. Nieuwe knoppen en balken.
+- 25 spullen in tuin en straat met een prijs (`buiten` in `src/bouw.js`); prijzen zijn schattingen (tweedehands auto/caravan, verder winkelprijs). Gasfles ontploft mee.
+- Hersteld: na een klap werden huizen even als grond getekend; bazooka stond achterstevoren; een gemist plaatje hield het laden tegen.
+- Opslagversie 7: bewaarde potjes van 6.x worden geweigerd, omdat er spullen bij zijn gekomen.
+- Getest: test.mjs (88), speel, pad, vast en online groen; schermafbeeldingen dwars en rechtop, voor en na slopen.
+
 ## 6.3.0 · 25 december 2026
 - Online met een WhatsApp-link (Bob: "ja, met link via WhatsApp"): 2–4 spelers, geen account. Server `online/worker.js` (Cloudflare Worker, één Durable Object per potje) op burenruzie-online.bobvindt.nl; past in het gratis deel (100.000 verzoeken per dag, een potje kost er grofweg 500; boven de grens stopt het, er komt geen rekening).
 - Wie aan de beurt is rekent; anderen krijgen ~12 bewegingen per seconde en spelen het schot na (`spel.volger`). Aan het eind van de beurt laadt iedereen dezelfde stand. Speler 20 s weg of beurt langer dan 100 s: de computer neemt die beurt over op de telefoon van een ander. Potje blijft een week bewaard. Online geen vertraagde herhaling.
