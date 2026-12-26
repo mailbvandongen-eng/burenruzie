@@ -18,7 +18,7 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [x] **7.1.0 (26-12), fase 1–3 van de opdracht "burenoorlog":** wapens in de handen, besturing, dekking, cartoonstijl.
 - [x] **7.2.0 (26-12), fase 4:** vuur en burenwapens. Bob wil geen kabouter, tuinslang of bladblazer. Niet gebouwd uit de opdracht: verfemmer, bloempotkatapult, sprinkler.
 - [x] **7.3.0 (26-12), fase 5:** computer: dekking, wapenkeuze, tactische fouten, verschil per niveau (meten met `tools/balans.mjs`).
-- [ ] **Fase 6:** alles testen op mobiel en desktop, overzicht voor Bob.
+- [x] **7.3.2 (26-12), fase 6:** volledige testreeks groen (`tools/alles.sh`, nu met `schermen`); opdracht "burenoorlog" klaar op verfemmer, bloempotkatapult en sprinkler na (bewust niet gebouwd).
 - [ ] **Rest van stap 2: vuur en rook (zie VERBETERBLAD.md):** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
 - [ ] **Stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval; computer kiest op euro's; eindscherm als schadeformulier van de verzekering.
 

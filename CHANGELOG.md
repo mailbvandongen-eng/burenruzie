@@ -1,5 +1,9 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.3.2 · 26 december 2026
+- Fase 6 (alles testen op mobiel en desktop). Gevonden op schermafbeeldingen: wapenknop over ▶ bij 360 breed, afgekapte teamnaam en bedrag bij 440 breed, witte zoekraket onzichtbaar, kopjes tegen de knoppen.
+- Nieuwe test `tools/schermen.cjs`: zes schermformaten, knoppen in beeld, minstens 44 px en nergens over elkaar. Zit in `tools/alles.sh`.
+
 ## 7.3.1 · 26 december 2026
 - Helikopter vanuit een kamer of onder een boom begint boven het dak (stortte direct neer op het plafond). Regressietest in test.mjs.
 

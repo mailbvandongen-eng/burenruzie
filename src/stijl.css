@@ -244,3 +244,15 @@ body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
 #wapenPaneel { touch-action: pan-y; -webkit-overflow-scrolling: touch; } #wapenLijst { gap: 6px; } .wapen { min-height: 70px; padding: 6px 2px 4px; font-size: 11.5px; border-width: 2.5px; } .wapen img { width: 46px; height: 34px; }
 @media (max-height: 460px) { #wapenLijst { grid-template-columns: repeat(6, 1fr); } #wapenPaneel { width: min(600px, calc(100vw - 150px - var(--veilig-l) - var(--veilig-r))); max-height: calc(100vh - 74px); } .wapen { min-height: 62px; } .wapen img { height: 28px; } }
 #boven { transition: opacity .25s; } body:has(#film:not(.verborgen)) :is(#boven, #loopKnoppen, #vuurKnoppen) { opacity: 0; pointer-events: none; } body:has(#film:not(.verborgen)) #boven > * { pointer-events: none; }
+/* 7.3.2: smalle telefoons staand (vanaf 320 breed): knoppen naast elkaar in plaats van over elkaar, bedrag past in het vakje */
+@media (max-width: 480px) { .teamNaam { display: none; } }
+@media (max-width: 410px) and (min-height: 461px) {
+  #loopKnoppen { left: calc(10px + var(--veilig-l)); gap: 6px; } #loopKnoppen .rond { width: 54px; height: 54px; } #loopKnoppen #kSpring { width: 48px; height: 48px; }
+  #vuurKnoppen { right: calc(12px + var(--veilig-r)); gap: 8px; } #vuurKnoppen #kVuur { width: 78px; height: 78px; } #vuurKnoppen #kWapen { width: 54px; height: 54px; }
+}
+@media (max-width: 345px) and (min-height: 461px) { #vuurKnoppen { flex-direction: column; } }
+#wapenLijst { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-height: 460px) { #wapenLijst { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 380px) { #wapenLijst { gap: 6px; } .wapen { font-size: 9.5px; letter-spacing: -0.2px; padding-left: 2px; padding-right: 2px; } }
+.wapen img { filter: drop-shadow(0 0 1px var(--inkt)) drop-shadow(0 0 1px var(--inkt)); } /* de witte zoekraket viel weg op het lichte vlak */
+.kop { margin-top: 12px; margin-bottom: 8px; }
