@@ -73,7 +73,7 @@ for (const zaad of [1, 2, 42]) { const v = maakVeld(zaad); zeker(oppervlak(v.m, 
 }
 const rust = (s, max = 120 * 12) => { let i = 0; while (i < max && !(s.bouw.rustig() && !s.schoten.length)) { s.stap(); i++; } return i; };
 const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team === team && d.soort === soort && f(d));
-{ // bazooka tegen de achtergevel: een gat, brokken, schade in euro's bij Rood, niet bij Blauw
+{ // bazooka tegen de achtergevel: een gat, brokken, schade bij Rood, niet bij Blauw
   const s = new Spel({ zaad: 11, modus: 'samen' }); s.begin(); const b = s.beurt; b.team = 0;
   const muur = deel(s, 1, 'muur').sort((a, c) => a.x - c.x)[0];
   s.ontplof(muur.x - 8, muur.y, 'bazooka', null, { team: 0 }); rust(s);
@@ -121,7 +121,7 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
   s.ontplof(e.x, e.y + 70, 'dynamiet', null, { team: 0 }); rust(s);
   zeker(puin > 0 && e.hp < hp, 'puin doet pijn');
 }
-{ // herhaling: precies dezelfde brokken en euro's
+{ // herhaling: precies dezelfde brokken en schade
   const s = new Spel({ zaad: 16, modus: 'samen' }); s.begin(); const e = s.actief(); s.beurt.wapen = 'bazooka';
   const doel = s.bouw.el.find(d => d.team !== e.team && d.soort === 'muur');
   const hoek = Math.atan2(80, doel.x - e.x);
@@ -139,11 +139,13 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
   zeker(s2.m.every((v, i) => v === s.m[i]), 'opslaan/laden: zelfde botsmasker');
   let oud = false; try { new Spel({}, { ...t, versie: 5 }); } catch { oud = true; } zeker(oud, 'spel uit 5.0 wordt geweigerd');
 }
-{ // na 10 rondes wint wie de minste schade heeft
-  const s = new Spel({ zaad: 18, modus: 'samen' }); s.ontplof(1600, 260, 'bazooka', null, { team: 0 }); rust(s);
-  let einde = null; s.op('einde', d => einde = d); s.beurtNr = 20; s.beurt.fase = 'na'; s.beurt.klaar = true; s.rust = 0;
-  for (let i = 0; i < 10 && !einde; i++) s.stap();
-  zeker(einde?.opSchade && s.winnaar === 0, 'na 10 rondes: minste schade wint');
+{ // de balk van een gezin gaat van 100 naar 0; alleen die telt, niet het huis
+  const s = new Spel({ zaad: 18, modus: 'samen' }); zeker(s.leven(0) === 100 && s.leven(1) === 100, 'balk begint op 100');
+  const [a, ...rest] = s.eenheden.filter(e => e.team === 1); a.hp = 0; s.sterf(a); zeker(s.leven(1) < 100 && s.leven(1) > 0, `balk zakt (${s.leven(1)})`);
+  s.ontplof(s.bouw.el.find(d => d.team === 0 && d.soort === 'schoorsteen').x, 380, 'bazooka', null, { team: 1 }); rust(s); zeker(s.bouw.schadeTotaal(0) > 0 && s.leven(0) > s.leven(1), 'schade aan het huis telt niet voor de balk');
+  let einde = null; s.op('einde', d => einde = d); s.beurtNr = 40; s.beurt.fase = 'na'; s.beurt.klaar = true; s.rust = 0;
+  for (let i = 0; i < 10 && !einde; i++) s.stap(); zeker(einde?.opLeven && s.winnaar === 0, 'na 20 rondes wint de volste balk');
+  for (const e of rest) { e.hp = 0; s.sterf(e); } zeker(s.leven(1) === 0, 'iedereen weg = 0');
 }
 { // rekentijd: een grote klap mag de telefoon niet laten haperen
   const s = new Spel({ zaad: 19, modus: 'samen' }); s.begin(); s.ontplof(1650, 195, 'dynamiet', null, { team: 0 });

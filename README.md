@@ -1,6 +1,6 @@
 # Burenruzie
 
-Twee gezinnen, twee percelen in de polder. Om de beurt schiet je op de buren, zoals in de klassieke artilleriespellen. Hun huis bestaat uit echte onderdelen die in brokstukken breken en instorten; elke klap kost hen geld. Je wint als het hele gezin van de buren weg is, of als je na 10 rondes de minste schade hebt.
+Twee gezinnen, twee percelen in de polder. Om de beurt schiet je op de buren, zoals in de klassieke artilleriespellen. Hun huis bestaat uit echte onderdelen die in brokstukken breken en instorten. Elk gezin heeft één balk van 100 naar 0; staat die van de buren op 0, dan win je. Na 20 rondes wint de volste balk.
 
 Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 
@@ -9,7 +9,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 - **Veld:** sloot · straat · huis Blauw · achtertuin | achtertuin · huis Rood · straat · sloot. De grond is een hoogtelijn; onder de huizen ligt een fundering van steen.
 - **Huis in doorsnede** (`src/bouw.js`, `huisPlan`): voor- en achtergevel van baksteen met ramen en voordeur, twee verdiepingsvloeren, binnenmuren, zadeldak in zes stukken, schoorsteen, en inboedel (bank, tv, keuken, bed, bureau, dozen op zolder…). Elk onderdeel heeft materiaal, sterkte en prijs. Kamers hebben een zijgevel met behang, tegels of planken; daar komen gaten in.
 - **Breken:** een ontploffing geeft schade naar afstand tot de rand van elk onderdeel. Genoeg schade → het breekt in 2–6 brokstukken (Planck.js). Veel schade → het schiet los. Daarna: wat geen verbinding meer heeft met de fundering, valt als één brok, en dat valt bij een harde klap verder uit elkaar. Puin dat stil ligt, ligt vast (kost dan geen rekenwerk) tot er weer iets naast gebeurt.
-- **Euro's:** elk perceel begint op € 400.000. Kosten van een onderdeel = prijs × deel van de sterkte dat weg is; kapot, verplaatst of in het water = de hele prijs. Dragende delen × 1,8 voor stuc, schilderwerk, leidingen en elektra. Bij elke klap zweeft "− € …" omhoog.
+- **Balk:** per gezin één balk van 100 (iedereen gezond) naar 0 (iedereen weg), `spel.leven(team)`. Huisschade telt niet mee voor het winnen; de prijs per onderdeel is alleen nog een interne maat voor zware klappen.
 - **Prijzen** (materiaal + arbeid, middenwaarden uit Werkspot, Homedeal, Slimster, Bobex): spouwmuur € 195/m², pannendak € 120/m², raam € 900, verdiepingsvloer € 160/m², binnenwand € 60/m², voordeur € 2.500, schoorsteen € 1.500. De doorsnede is 9 m diep. Inboedel: gemiddelde winkelprijs.
 - **Botsen:** figuren en projectielen botsen met de huizen via één masker (`spel.m` = grond + huizen (3), glas (4), deur (5); `spel.grond` = alleen aarde en steen). Glas laat projectielen door en breekt; deuren zijn open voor figuren (`spel.vastF`) en dicht voor projectielen.
 - **Lopen in huis:** voordeur, achterdeur naar de tuin, trap van de keuken naar de verdieping (10 treden van 7 px).
@@ -60,7 +60,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 ## Bestanden
 
 - `src/wereld.js`: de polder als pixelraster (aarde, steen), kuilen graven.
-- `src/bouw.js`: huizen van onderdelen, Planck.js, breken, instorten, puin, euro's.
+- `src/bouw.js`: huizen van onderdelen, Planck.js, breken, instorten, puin.
 - `src/huisbeeld.js`: beeld van de huizen (texturen, cartoonrand, barsten, kamers met gaten, bedragen).
 - `src/regels.js`: teams, beurten, lopen/springen, wapens, natuurkunde (vaste stap 1/120 s), ontploffingen, mijnen, vaten, vliegtuig, helikopter, water, opslaan, herhaling.
 - `src/ai.js`: de computer (drie niveaus, zelfde regels).

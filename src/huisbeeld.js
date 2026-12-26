@@ -1,6 +1,5 @@
 // Beeld van de huizen: onderdelen met echte texturen (ambientCG, CC0) en een donkere cartoonrand, barsten bij schade,
-// brokstukken die precies het stukje van het onderdeel laten zien waar ze uit kwamen, kamers met behang waar gaten in komen,
-// en "− € 3.200" bij elke klap.
+// brokstukken die precies het stukje van het onderdeel laten zien waar ze uit kwamen, kamers met behang waar gaten in komen.
 import * as THREE from '../lib/three.module.js';
 import { MAT } from './bouw.js';
 import { VERSIE } from './versies.js';
@@ -31,7 +30,7 @@ const FRAG = `uniform sampler2D map; uniform float glas; varying vec2 vUv; varyi
   }`;
 
 export class HuisBeeld {
-  constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; this.labels = []; }
+  constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; }
   async laad() {
     this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/mooi/${k}.webp?v=${VERSIE}`); };
     await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS].map(haal)); this.mat = {};
@@ -45,7 +44,7 @@ export class HuisBeeld {
   wis() {
     for (const m of this.meshes.values()) { this.b.scene.remove(m); m.geometry.dispose(); } this.meshes.clear();
     for (const m of this.kamerMesh) { this.b.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } this.kamerMesh = [];
-    for (const l of this.labels) this.b.scene.remove(l.mesh); this.labels = [];
+   
   }
 
   // ---------- kamers (de zijgevel van binnen): behang, tegels of planken, met gaten na een klap ----------
@@ -97,11 +96,6 @@ export class HuisBeeld {
       const k = m.kamer; m.visible = k.weg < 1; if (k.gaten.length === m.nGaten) continue; m.nGaten = k.gaten.length;
       k.gaten.forEach((g, i) => m.material.uniforms.gaten.value[i].set(g.x, g.y, g.r)); m.material.uniforms.n.value = k.gaten.length;
     }
-    // bedragen die omhoog zweven
-    for (let i = this.labels.length - 1; i >= 0; i--) {
-      const l = this.labels[i]; l.t += dt; if (l.t > 2) { this.b.scene.remove(l.mesh); l.mesh.material.map.dispose(); this.labels.splice(i, 1); continue; }
-      l.mesh.position.y = l.y + 30 + l.t * 22; l.mesh.material.opacity = Math.min(1, (2 - l.t) * 1.6); const sc = 1 + Math.max(0, 0.25 - l.t) * 1.6; l.mesh.scale.set(sc * l.schaal, sc * l.schaal, 1);
-    }
   }
   kamerWeg({ x, y, w, h }) { // de zijgevel stort in: een stofwolk
     for (let i = 0; i < 14; i++) this.b.stof.zet({ x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, maat: 14 + Math.random() * 14, groei: 1.4, vervaag: true, duur: 1.6 + Math.random(), r: 0.82, g: 0.78, b: 0.72 });
@@ -112,16 +106,5 @@ export class HuisBeeld {
     const [r, g, b] = GRUIS[mat] || GRUIS.baksteen, glas = mat === 'glas';
     for (let i = 0; i < (glas ? 18 : 10); i++) { const h = Math.random() * Math.PI * 2, v = 40 + Math.random() * (glas ? 260 : 160); this.b.gruisD.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 60, zw: 760, maat: glas ? 2 + Math.random() * 3 : 2 + Math.random() * 4, duur: 0.9 + Math.random() * 0.7, draai: (Math.random() - 0.5) * 16, r, g, b }); }
     if (!glas) for (let i = 0; i < 4; i++) this.b.stof.zet({ x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: 10 + Math.random() * 20, maat: 10 + Math.random() * 10, groei: 1.6, vervaag: true, duur: 1.4 + Math.random(), r: r * 0.5 + 0.45, g: g * 0.5 + 0.42, b: b * 0.5 + 0.4 });
-  }
-  // "− € 3.200": klappen die vlak na elkaar en dichtbij vallen, tellen samen op in één bedrag
-  euro(x, y, bedrag) {
-    let l = this.labels.find(l => l.t < 0.6 && Math.abs(l.x - x) < 160 && Math.abs(l.y - y) < 160);
-    if (!l) { const c = document.createElement('canvas'); c.width = 320; c.height = 80; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 27.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); mesh.renderOrder = 62; mesh.position.set(x, y + 30, 14);
-      l = { x, y, t: 0, som: 0, mesh, c, schaal: 1 }; this.b.scene.add(mesh); this.labels.push(l); }
-    l.som += bedrag; l.t = Math.min(l.t, 0.15); l.schaal = Math.min(1.8, 0.85 + Math.log10(Math.max(10, l.som)) * 0.12);
-    const g = l.c.getContext('2d'); g.clearRect(0, 0, 320, 80); g.font = '900 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const tekst = '− € ' + l.som.toLocaleString('nl-NL'); g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.strokeText(tekst, 160, 42); g.fillStyle = '#d42a1f'; g.fillText(tekst, 160, 42);
-    l.mesh.material.map.needsUpdate = true;
   }
 }

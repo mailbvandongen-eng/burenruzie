@@ -33,7 +33,7 @@ const wacht = ms => new Promise(r => setTimeout(r, ms));
     ok(await tot(A, n => window.__burenruzie.online.nr > n && !window.__burenruzie.stand.nieuweStaat, 60000, nr) && await tot(B, n => window.__burenruzie.online.nr > n && !window.__burenruzie.stand.nieuweStaat, 60000, nr), 'beurt gaat bij allebei door');
     a = await S(A); c = await S(B); ok(a.hp === c.hp && a.pos === c.pos && a.w.join() === c.w.join() && a.mijn !== c.mijn, `na de beurt precies gelijk (waarde ${a.w.join(' / ')})`);
   }
-  ok(Math.min(...a.w) < 400000, 'er is schade in euro\'s'); await A.screenshot({ path: '/tmp/beleg-test/online-spel.png' });
+  ok(Math.min(...a.w) < 400000, 'er is schade aan een huis'); await A.screenshot({ path: '/tmp/beleg-test/online-spel.png' });
   // te laat
   const C = await tel({ width: 390, height: 664 }); await C.goto(link); await C.waitForSelector('#onlineNaamRij:not(.verborgen)', { timeout: 90000 }); await C.fill('#onlineNaam', 'Piet'); await C.tap('#onlineIn');
   ok(await tot(C, () => /al begonnen/.test(document.getElementById('onlineMelding').textContent), 15000), 'te laat: "al begonnen"'); await C.screenshot({ path: '/tmp/beleg-test/online-laat.png' }); await C.c.close();

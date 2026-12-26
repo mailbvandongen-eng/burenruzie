@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.4.0', datum: '26 december 2026',
+    tekst: [
+      'Geen euro\'s meer. Elk gezin heeft één balk die van 100 naar 0 gaat.',
+      'Alleen die balk telt. Een kapot huis kost niets, maar geeft de buren wel minder dekking.',
+      'Je speelt door tot een balk op 0 staat. Duurt het 20 rondes, dan wint de volste balk.',
+    ],
+  },
+  {
     versie: '7.3.2', datum: '26 december 2026',
     tekst: [
       'Smalle telefoon rechtop: de wapenknop ligt niet meer over de knop om naar rechts te lopen.',

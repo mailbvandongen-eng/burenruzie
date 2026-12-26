@@ -1,5 +1,11 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.4.0 · 26 december 2026
+- Op verzoek van Bob: euro's uit beeld (bovenbalk en zwevende bedragen) en geen schadeformulier. Per gezin één balk van 100 naar 0 (`spel.leven(team)`).
+- Winnen: balk van de buren op 0. Noodrem na 20 rondes (was 10): volste balk wint, niet meer de minste huisschade.
+- Bovenbalk vangt geen tikken en klikken meer op: je richt en schiet er doorheen (controle in `tools/schermen.cjs`).
+- Intern houdt `bouw.js` nog een prijs per onderdeel bij als maat voor "zware klap" (slow motion, herhaling); de speler ziet die niet.
+
 ## 7.3.2 · 26 december 2026
 - Fase 6 (alles testen op mobiel en desktop). Gevonden op schermafbeeldingen: wapenknop over ▶ bij 360 breed, afgekapte teamnaam en bedrag bij 440 breed, witte zoekraket onzichtbaar, kopjes tegen de knoppen.
 - Nieuwe test `tools/schermen.cjs`: zes schermformaten, knoppen in beeld, minstens 44 px en nergens over elkaar. Zit in `tools/alles.sh`.

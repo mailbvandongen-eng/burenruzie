@@ -13,7 +13,7 @@ export const HP = 100;
 export const PER_TEAM = 4;
 export const LOOPSNELHEID = 75;
 export const SPRONG = { vy: 330, vx: 130 };
-export const RONDES = 10;         // na 10 rondes wint wie de buren de meeste schade heeft bezorgd
+export const RONDES = 20;         // noodrem: duurt het zo lang, dan wint wie de volste balk heeft
 
 // Wapens. soort: schiet (raket, wind), gooi (granaat, lont), schot (shotgun, recht), leg (dynamiet/mijn bij je voeten),
 // doel (luchtaanval: klik een doel), voertuig (bestuurbare helikopter). aantal = per team per spel (leeg = onbeperkt).
@@ -153,7 +153,7 @@ export class Spel {
     if (!hervat) {
       this.zonesBeurt(); this.beurtNr++; this.wind = Math.round((this.rnd() * 2 - 1) * 10) / 10;
       if (this.kijkWinnaar()) return;
-      if (this.beurtNr > RONDES * 2) { this.eindeOpSchade(); return; }
+      if (this.beurtNr > RONDES * 2) { this.eindeOpLeven(); return; }
     }
     if (!this.levend(team).length) team = 1 - team;
     const t = this.teams[team], lev = this.levend(team), e = lev[t.beurtIdx % lev.length]; if (!hervat) t.beurtIdx++;
@@ -485,9 +485,11 @@ this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helib
   }
   verdrink(e) { e.hp = 0; e.vliegt = false; e.verdronken = true; this.zend('plons', { x: e.x, y: this.water, groot: true }); this.sterf(e); }
   afronden() { for (const e of this.eenheden) if (!e.dood && e.hp <= 0) this.sterf(e); this.kijkWinnaar(); }
-  eindeOpSchade() { // na 10 rondes: wie heeft de minste schade?
-    const s0 = this.bouw.schadeTotaal(0), s1 = this.bouw.schadeTotaal(1);
-    this.winnaar = s0 === s1 ? -1 : s0 < s1 ? 0 : 1; this.zend('einde', { winnaar: this.winnaar, opSchade: true });
+  // De balk van een gezin: 100 = iedereen gezond, 0 = iedereen weg. Alleen deze balk telt (Bob 26-12: geen euro's meer).
+  leven(team) { let hp = 0, max = 0; for (const e of this.eenheden) if (e.team === team) { max += e.max; if (!e.dood) hp += Math.max(0, e.hp); } return max ? Math.ceil(100 * hp / max) : 0; }
+  eindeOpLeven() {
+    const l0 = this.leven(0), l1 = this.leven(1);
+    this.winnaar = l0 === l1 ? -1 : l0 > l1 ? 0 : 1; this.zend('einde', { winnaar: this.winnaar, opLeven: true });
   }
   kijkWinnaar() {
     const leeg = this.teams.filter(t => !this.levend(t.nr).length);

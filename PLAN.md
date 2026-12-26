@@ -20,6 +20,6 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [x] **7.3.0 (26-12), fase 5:** computer: dekking, wapenkeuze, tactische fouten, verschil per niveau (meten met `tools/balans.mjs`).
 - [x] **7.3.2 (26-12), fase 6:** volledige testreeks groen (`tools/alles.sh`, nu met `schermen`); opdracht "burenoorlog" klaar op verfemmer, bloempotkatapult en sprinkler na (bewust niet gebouwd).
 - [ ] **Rest van stap 2: vuur en rook (zie VERBETERBLAD.md):** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).
-- [ ] **Stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval; computer kiest op euro's; eindscherm als schadeformulier van de verzekering.
+- [ ] **Stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval. Vervallen (Bob 26-12): euro's en schadeformulier.
 
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.

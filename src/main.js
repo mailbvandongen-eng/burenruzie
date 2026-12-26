@@ -151,7 +151,7 @@ function koppelGebeurtenissen() {
   s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; stand.inslagTot = performance.now() + 2600; if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (d.wapen === 'vuurwerk') geluid.speel('vuurwerk', { ...waar(d.x) }); else if (d.wapen === 'mestbom') geluid.speel('splat', { ...waar(d.x) }); else if (d.wapen === 'brandbom') { geluid.speel('glas', { volume: 0.8, ...waar(d.x) }); geluid.speel('vlam', { ...waar(d.x) }); } else if (d.wapen === 'napalmbom') geluid.speel('vlam', { volume: 0.7, toon: 0.8 + Math.random() * 0.3, ...waar(d.x) }); else if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
   s.op('veld', vak => beeld.werkVeldBij(s.grond, vak));
   s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : d.mat === 'hout' || d.mat === 'inboedel' ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
-  s.op('kosten', d => { beeld.huis.euro(d.x, d.y, d.euro); hudLater(); });
+  s.op('kosten', d => { hudLater(); });
   s.op('kamerWeg', d => { beeld.huis.kamerWeg(d); geluid.speel('steen', { volume: 0.8, toon: 0.6, ...waar(d.x) }); });
   s.op('instort', () => geluid.speel('kraak', { volume: 0.9, toon: 0.6 }));
   s.op('kraak', d => geluid.speel('steen', { volume: 0.7, toon: 0.7, ...waar(d.x) }));
@@ -207,8 +207,8 @@ function werkHudBij() {
   if (!spel || demo) return;
   const b = spel.beurt, t = spel.teams[b.team];
   spel.teams.forEach((tm, i) => {
-    const el = $('team' + i), alle = spel.eenheden.filter(e => e.team === i), hp = alle.reduce((s, e) => s + (e.dood ? 0 : Math.max(0, e.hp)), 0), max = alle.reduce((s, e) => s + e.max, 0);
-    el.querySelector('.hp').style.width = (100 * hp / max) + '%'; el.querySelector('.euro').textContent = '€ ' + spel.waarde(i).toLocaleString('nl-NL'); el.classList.toggle('beurt', b.team === i && spel.winnaar === null);
+    const el = $('team' + i), leven = spel.leven(i);
+    el.querySelector('.hp').style.width = leven + '%'; el.querySelector('.leefGetal').textContent = leven; el.classList.toggle('beurt', b.team === i && spel.winnaar === null);
   });
   const w = Math.max(-1, Math.min(1, spel.wind)), wi = $('wind').firstElementChild; wi.style.left = (50 + Math.min(0, w) * 50) + '%'; wi.style.width = Math.abs(w) * 50 + '%';
   const mens = mensAanZet() && (b.fase === 'actie' || b.fase === 'terug' || b.fase === 'rijden' || b.fase === 'straal' || b.fase === 'wacht');
@@ -504,7 +504,7 @@ const MAKERS = `<h2>Makers</h2>
 <p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; vuurpijl van GkStudio; grasmaaier, auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky. Alles gerenderd met Blender.</p>
 <p><b>Raketten, mijnen, vaten, vliegtuig, rook en explosies:</b> Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
-<p><b>Huizen:</b> Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>
+<p><b>Huizen:</b> Natuurkunde van de brokstukken: Planck.js (MIT).</p>
 <p><b>Stemmen van de gezinnen:</b> eigen opnames van Bob.</p>
 <p><b>Geluid:</b> Freesound (CC0 en CC BY 4.0; namen in de README) en Kenney (CC0).</p>
 <p><b>Techniek:</b> three.js en Planck.js (MIT).</p>`;
