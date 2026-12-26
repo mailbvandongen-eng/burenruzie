@@ -1,6 +1,6 @@
 // Burenruzie: spelregels en natuurkunde, zoals een klassiek artilleriespel om de beurt.
 // Puur rekenwerk: het beeld luistert naar gebeurtenissen (spel.op(naam, fn)). Computer en mens gebruiken precies dezelfde regels.
-import { W, H, WATER, maakVeld, vast, graaf, grondOnder, rng, inpakken, uitpakken } from './wereld.js';
+import { W, H, WATER, maakVeld, vast, graaf, grondOnder, oppervlak, rng, inpakken, uitpakken } from './wereld.js';
 import { Bouw, WAARDE } from './bouw.js';
 
 export const ZWAARTE = 640;       // px/s²
@@ -230,7 +230,8 @@ export class Spel {
       this.vliegers.push({ soort: 'vliegtuig', x: d.x + van * 900, y: Math.min(H - 60, Math.max(d.y + 300, 620)), richting: -van, v: 420, doelX: d.x, wapen: k, gedropt: 0, team: b.team, wacht: 0.8 });
       this.naSchieten(); b.fase = 'na';
     } else if (w.soort === 'voertuig') {
-      this.vliegers.push({ soort: 'heli', x: e.x, y: e.y + 60, vx: 0, vy: 0, kijk: e.kijk, draai: e.kijk, kantel: 0, tijd: w.tijd, bom: true, team: b.team, van: e.id });
+      let hy = e.y + 60; for (let dx = -30; dx <= 30; dx += 6) for (let dy = 34; dy <= 170; dy += 6) if (this.pixel(e.x + dx, e.y + dy)) hy = Math.max(hy, Math.min(H - 60, oppervlak(this.m, Math.round(e.x + dx)) + 45)); // binnen of onder een boom: boven het dak beginnen
+      this.vliegers.push({ soort: 'heli', x: e.x, y: hy, vx: 0, vy: 0, kijk: e.kijk, draai: e.kijk, kantel: 0, tijd: w.tijd, bom: true, team: b.team, van: e.id });
       b.fase = 'rijden'; this.zend('instappen', {});
     }
     this.zend('schot', { eenheid: e, wapen: k, hoek, kracht });

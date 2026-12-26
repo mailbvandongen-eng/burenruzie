@@ -1,5 +1,8 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.3.1 · 26 december 2026
+- Helikopter vanuit een kamer of onder een boom begint boven het dak (stortte direct neer op het plafond). Regressietest in test.mjs.
+
 ## 7.3.0 · 26 december 2026
 - Fase 5 van Bobs opdracht: computertegenstander en balans. Vooral `src/ai.js`.
 - Gemeten beginstand (7.2.0): bazooka in ruim 80% van de beurten, makkelijk liep nooit, moeilijk won 8 van 8. Nieuw meetprogramma: `node tools/balans.mjs [potjes] [zaad] [niveau]`.

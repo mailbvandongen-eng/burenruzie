@@ -227,6 +227,10 @@ zeker(globalThis.n1 < 26, 'makkelijk schiet vaak mis');
   zeker(schoon && n > 20, `nadenken in stukjes laat het spel met rust (${n} stukjes)`); }
 // De burenwapens halen de tuin van de buren (7.2.0: brandbom en granaat vielen vaak al halverwege neer)
 for (const k of ['granaat', 'brandbom', 'mestbom', 'bazooka']) zeker(WAPENS[k].v ** 2 / 640 / WAPENS[k].zwaarte > 1050, `${k} haalt de overkant`);
+// Helikopter vanuit een kamer: niet meteen tegen het plafond kapot
+{ const s = new Spel({ zaad: 77, modus: 'samen' }); s.begin(); const e = s.actief(); e.x = 375; e.y = 171; e.vliegt = false; let kapot = false; s.op('neergestort', () => kapot = true);
+  zeker(s.kiesWapen('helikopter') && s.vuur({}), 'helikopter vanuit een kamer'); for (let i = 0; i < 60; i++) s.stap(); const v = s.vliegers.find(v => v.soort === 'heli');
+  zeker(!kapot && v && v.y > 380, `helikopter begint boven het dak (hoogte ${v ? Math.round(v.y) : 'weg'})`); }
 // Wisselen en wegduiken over een paar potjes
 { const l = [41, 42, 43].map(z => potje(z, 2)), w = new Set(l.flatMap(p => Object.keys(p.wapens))), alle = l.flatMap(p => Object.values(p.wapens)).reduce((a, b) => a + b, 0), baz = l.reduce((a, p) => a + (p.wapens.bazooka || 0), 0);
   zeker(w.size >= 4 && baz / alle < 0.7, `computer wisselt van wapen (${w.size} soorten, bazooka ${Math.round(100 * baz / alle)}%)`);

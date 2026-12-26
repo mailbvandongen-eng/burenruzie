@@ -1,6 +1,10 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.3.1', datum: '26 december 2026',
+    tekst: ['Pak je binnen de helikopter, dan begint hij boven het dak. Eerst vloog hij meteen tegen het plafond.'],
+  },
+  {
     versie: '7.3.0', datum: '26 december 2026',
     tekst: [
       'De computer is een leukere tegenstander: hij wisselt van wapen, komt dichterbij als hij niets kan raken en duikt na zijn schot weg achter een muurtje.',
