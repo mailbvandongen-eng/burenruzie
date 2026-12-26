@@ -3,7 +3,7 @@
 import { HuisBeeld } from './huisbeeld.js';
 import * as THREE from '../lib/three.module.js';
 import { W, H, WATER, maakVeld } from './wereld.js';
-import { LIJF, WAPENS, FIGUUR, ZWAARTE, WINDKRACHT } from './regels.js';
+import { LIJF, WAPENS, FIGUUR } from './regels.js';
 import { VERSIE } from './versies.js';
 
 export const KLEUR = [0x2f7de1, 0xe0453a];
@@ -72,13 +72,13 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f), ...FIGUUR.flat().map(f => 'mik_' + f), 's_grafsteen'], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
+    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f), ...FIGUUR.flat().map(f => 'mik_' + f), 's_grafsteen'], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'w_vuurpijl', 'w_molotov', 'w_brander', 'w_gasfles', 'w_knalmat', 'w_maaier', 'w_mest', 'w_napalm', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
     let n = 0; const t = await Promise.all(namen.map(x => laad(mooi.includes(x) ? `./assets/mooi/${x}.webp?v=${VERSIE}` : `./assets/2d/${x}.png`, /^(wijk|ver|gras)$/.test(x)).then(r => { voortgang(++n / (namen.length + 1)); return r; })));
     this.tex = Object.fromEntries(namen.map((x, i) => [x, t[i]]));
     voortgang(1);
     this.stof = new Deeltjes(this.scene, 700, rondje(), false, 30); this.gloed = new Deeltjes(this.scene, 500, rondje(), true, 31); this.gruisD = new Deeltjes(this.scene, 500, brokje(), false, 29);
     this.huis = new HuisBeeld(this); await this.huis.laad();
-    this.maakAchtergrond(); this.maakWater();
+    this.maakAchtergrond(); this.maakOever(); this.maakWater();
   }
   maat() {
     const b = this.houder.clientWidth || innerWidth, h = this.houder.clientHeight || innerHeight;
@@ -176,6 +176,12 @@ export class Beeld {
     const laag = (tex, b, h, z, keer) => { tex.repeat.set(keer, 3); tex.offset.y = -2; const m = vlak(tex, b * keer, h * 3, 'onder'); m.geometry.translate(0, -h * 2, 0); m.position.z = z; m.renderOrder = z + 5; m.frustumCulled = false; this.scene.add(m); return m; };
     this.lagen = [{ m: laag(this.tex.ver, 770, 175, -40, 9), px: 0.85, py: 0.6, y: 196 }, { m: laag(this.tex.wijk, 720, 146, -36, 9), px: 0.62, py: 0.35, y: 138 }];
   }
+  // achter het eiland: een brede sloot met een grasoever aan de overkant (was een kaal groen vlak)
+  maakOever() {
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(W * 7, 1400), new THREE.MeshBasicMaterial({ color: 0x5b97a8 })); water.position.set(W / 2, 112 - 700, -30); water.renderOrder = -28; this.scene.add(water);
+    for (const [y, z, kl, br] of [[104, -29, 0x8fa87c, 210], [98, -28, 0x6f8f5c, 270]]) { const t = this.tex.gras.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.x = W * 7 / br; const m = vlak(t, W * 7, br * 28 / 320 * 1.3, 'onder', { color: kl }); m.position.set(W / 2, y, z); m.renderOrder = z + 2; this.scene.add(m); }
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(W * 7, 3), new THREE.MeshBasicMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.5, depthWrite: false })); g.position.set(W / 2, 99, -27); g.renderOrder = -25; this.scene.add(g);
+  }
   maakWater() {
     this.waterUni = { tijd: { value: 0 }, peil: { value: WATER } };
     const geo = new THREE.PlaneGeometry(W * 6, 900); geo.translate(W / 2, -450 + WATER + 30, 0);
@@ -247,6 +253,10 @@ export class Beeld {
   }
   ontploffing({ x, y, wapen, straal }) {
     const groot = straal > 30;
+    if (wapen === 'mestbom') { for (let i = 0; i < 26; i++) this.gruisD.zet({ x, y, vx: (Math.random() - 0.5) * 260, vy: Math.random() * 240, zw: 700, maat: 3 + Math.random() * 5, duur: 1.1, draai: 4, r: 0.20, g: 0.14, b: 0.04 }); return; }
+    if (wapen === 'vuurwerk') { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 150, krimp: true, duur: 0.35, r: 1, g: 0.95, b: 0.8 }); this.cam.schud = Math.max(this.cam.schud, 6); for (let i = 0; i < 70; i++) { const h = Math.random() * Math.PI * 2, v = 60 + Math.random() * 260, k = [[1, 0.3, 0.25], [1, 0.85, 0.3], [0.4, 1, 0.5], [0.5, 0.65, 1]][i % 4]; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 120, wrijving: 1.2, maat: 5 + Math.random() * 4, krimp: true, duur: 0.8 + Math.random() * 0.8, r: k[0], g: k[1], b: k[2] }); } return; }
+    if (wapen === 'ster' || wapen === 'rotje' || wapen === 'napalmbom' || wapen === 'brandbom') { const n = wapen === 'ster' ? 8 : 20; this.gloed.zet({ x, y, vx: 0, vy: 0, maat: wapen === 'ster' ? 24 : 55, krimp: true, duur: 0.18, r: 1, g: 0.8, b: 0.4 }); for (let i = 0; i < n; i++) { const h = Math.random() * Math.PI, v = 40 + Math.random() * 170; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 380, maat: 4 + Math.random() * 5, krimp: true, duur: 0.4 + Math.random() * 0.4, r: 1, g: 0.45 + Math.random() * 0.4, b: 0.12 }); } this.cam.schud = Math.max(this.cam.schud, wapen === 'rotje' ? 3 : 2); return; }
+    if (groot) { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: straal * 5, krimp: true, duur: 0.22, r: 1, g: 0.92, b: 0.7 }); this.ring(x, y, straal * 3.2); }
     this.effect(this.tex.explosie, 9, x, y + straal * 0.2, straal * (groot ? 3.4 : 2.6), 0.6, 36);
     for (let i = 0; i < (groot ? 8 : 3); i++) this.effect(this.tex.rook_wit, 6, x + (Math.random() - 0.5) * straal, y + Math.random() * straal * 0.5, straal * (1 + Math.random()), 1.6 + Math.random(), 34, { opacity: 0.85, beweeg: { vy: 25 + Math.random() * 25, vx: (Math.random() - 0.5) * 20, vervaag: true, frame: Math.floor(Math.random() * 6) } });
     for (let i = 0; i < Math.min(60, 10 + straal * 1.2); i++) {
@@ -256,6 +266,24 @@ export class Beeld {
     for (let i = 0; i < (groot ? 18 : 6); i++) { const h = Math.random() * Math.PI * 2, v = Math.random() * straal * 5; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 60, zw: 300, maat: 3 + Math.random() * 4, krimp: true, duur: 0.5 + Math.random() * 0.6, helder: true, r: 1, g: 0.7, b: 0.25 }); }
     this.cam.schud = Math.max(this.cam.schud, Math.min(16, straal * 0.3));
   }
+  ring(x, y, tot) { // schokgolf
+    const m = new THREE.Mesh(this.ringGeo ||= new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.position.set(x, y, 12); m.renderOrder = 37; this.scene.add(m); this.effecten.push({ mesh: m, tex: { dispose() { }, offset: {} }, frames: 1, t: 0, duur: 0.42, ring: tot });
+  }
+  // vuur, rook en stank van dit moment, plus de vlammenstraal
+  tekenZones(dt) {
+    const sp = this.spel, links = this.camera.left - 60, rechts = this.camera.right + 60;
+    for (const z of sp.zones || []) {
+      if (z.x < links || z.x > rechts) continue; const kans = (perS) => Math.random() < perS * dt;
+      if (z.soort === 'vuur') { const k = 0.6 + z.leeft * 0.2;
+        if (kans(26)) this.gloed.zet({ x: z.x + (Math.random() - 0.5) * 12, y: z.y + 1, vx: (Math.random() - 0.5) * 14, vy: 26 + Math.random() * 34, maat: (12 + Math.random() * 9) * k, krimp: true, duur: 0.45 + Math.random() * 0.35, r: 1, g: 0.30 + Math.random() * 0.28, b: 0.05 });
+        if (kans(12)) this.gloed.zet({ x: z.x + (Math.random() - 0.5) * 7, y: z.y + 2, vx: 0, vy: 30, maat: 9 * k, krimp: true, duur: 0.3, r: 1, g: 0.85, b: 0.35 });
+        if (kans(3.5)) this.stof.zet({ x: z.x, y: z.y + 24, vx: (sp.wind || 0) * 24 + (Math.random() - 0.5) * 8, vy: 30 + Math.random() * 16, maat: 9, groei: 2.4, vervaag: true, duur: 2.2, r: 0.13, g: 0.12, b: 0.12 });
+      } else if (z.soort === 'rook') { if (kans(2.2 * z.leeft / 3 + 0.5)) this.stof.zet({ x: z.x + (Math.random() - 0.5) * 8, y: z.y + 2, vx: (sp.wind || 0) * 22, vy: 20 + Math.random() * 12, maat: 6, groei: 3, vervaag: true, duur: 2.8, r: 0.30, g: 0.29, b: 0.28 }); }
+      else if (z.soort === 'mest') { if (kans(20)) { const h = Math.random() * 6.28, q = Math.sqrt(Math.random()) * z.r * 0.8, d = Math.random() * 0.12; this.stof.zet({ x: z.x + Math.cos(h) * q, y: z.y + Math.sin(h) * q * 0.7, vx: Math.cos(h + 1.6) * 9, vy: Math.sin(h + 1.6) * 7 + 4, maat: 19 + Math.random() * 12, groei: 0.5, vervaag: true, duur: 1.7, r: 0.28 + d, g: 0.46 + d, b: 0.08 }); } }
+    }
+    const q = sp.beurt?.straal, e = q && sp.actief(); if (!e) return; const c = Math.cos(q.hoek), s = Math.sin(q.hoek), ver = q.ver ?? 100;
+    for (let i = 0; i < 9; i++) { const v = 330 + Math.random() * 90, uit = (Math.random() - 0.5) * 0.16; this.gloed.zet({ x: e.x + c * 24, y: e.y + 21 + s * 24, vx: Math.cos(q.hoek + uit) * v, vy: Math.sin(q.hoek + uit) * v + 14, maat: 6 + Math.random() * 7, groei: 1.6, vervaag: true, duur: Math.min(0.4, (ver + 16) / v) * (0.75 + Math.random() * 0.3), r: 1, g: 0.35 + Math.random() * 0.4, b: 0.1 }); }
+  }
   hagel({ x0, y0, x1, y1 }) {
     if (!this.hagelObj) { this.hagelObj = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, depthWrite: false })); this.hagelObj.geometry.translate(0.5, 0, 0); this.hagelObj.renderOrder = 50; this.scene.add(this.hagelObj); }
     const o = this.hagelObj; o.visible = true; o.position.set(x0, y0, 9); o.scale.x = Math.hypot(x1 - x0, y1 - y0); o.rotation.z = Math.atan2(y1 - y0, x1 - x0); o.material.opacity = 1; this.hagelT = 0.18;
@@ -264,8 +292,7 @@ export class Beeld {
   plons({ x, groot }) { for (let i = 0; i < (groot ? 40 : 16); i++) { const v = 150 + Math.random() * (groot ? 360 : 200), h = Math.PI / 2 + (Math.random() - 0.5) * 1.1; this.stof.zet({ x: x + (Math.random() - 0.5) * 12, y: this.spel?.water ?? WATER, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 700, maat: 4 + Math.random() * 5, duur: 1, r: 0.85, g: 0.95, b: 1 }); } }
 
   // ---------- vizier (rond het figuur), krachtbalk en doelkruis ----------
-  // w + wind: de stippen volgen het eerste stuk van de echte baan (zwaartekracht en wind); anders een rechte lijn
-  toonVizier(e, hoek, kracht, w = null, wind = null) {
+  toonVizier(e, hoek, kracht) {
     if (!this.vizier) {
       const g = new THREE.Group(), mat = (kl, op = 1) => new THREE.MeshBasicMaterial({ color: kl, transparent: true, opacity: op, depthWrite: false });
       const kruis = new THREE.Group(); kruis.add(new THREE.Mesh(new THREE.RingGeometry(7, 10, 24), mat(0xffffff))); kruis.add(new THREE.Mesh(new THREE.RingGeometry(4, 6, 24), mat(0xe0453a)));
@@ -275,15 +302,11 @@ export class Beeld {
       g.add(stip, balk, kruis); g.traverse(o => o.renderOrder = 55); this.scene.add(g); this.vizier = { g, kruis, stip, balk };
     }
     const v = this.vizier, x0 = e.x, y0 = e.y + 18, R = 75, m4 = new THREE.Matrix4(), kl = new THREE.Color(); v.g.visible = true; v.g.position.z = 12;
-    v.kruis.position.set(x0 + Math.cos(hoek) * R, y0 + Math.sin(hoek) * R, 0);
-    const boog = w && wind !== null && w.soort !== 'schot', k = kracht || 0.7;
-    for (let i = 0; i < 16; i++) {
-      let px, py, sc = 1;
-      if (boog) { const t = 0.02 + i * 0.026, vx = Math.cos(hoek) * w.v * k, vy = Math.sin(hoek) * w.v * k; px = e.x + Math.cos(hoek) * 18 + vx * t + 0.5 * wind * WINDKRACHT * (w.wind || 0) * t * t; py = e.y + 16 + Math.sin(hoek) * 18 + vy * t - 0.5 * ZWAARTE * (w.zwaarte ?? 1) * t * t; sc = 1.7 - i * 0.075; }
-      else { const r = 18 + i * 5.5; px = x0 + Math.cos(hoek) * r; py = y0 + Math.sin(hoek) * r; if (i > 9) sc = 0.001; }
-      m4.makeScale(sc, sc, 1).setPosition(px, py, 0); v.stip.setMatrixAt(i, m4);
-    } v.stip.instanceMatrix.needsUpdate = true;
-    const n = Math.round(kracht * 16); for (let i = 0; i < 16; i++) { const r = 16 + i * 3.8, s = i < n ? 2.5 + i * 0.35 : 0.001; m4.makeScale(s, s, 1).setPosition(x0 + Math.cos(hoek) * r, y0 + Math.sin(hoek) * r, 0.5); v.balk.setMatrixAt(i, m4); kl.setHSL(0.15 - i / 16 * 0.15, 1, 0.55); v.balk.setColorAt(i, kl); }
+    // de lijn wijst altijd recht waar je wijst (nooit doorbuigen); kracht schuift hem verder uit, met het kruis aan het eind (Bob 26-12)
+    const ver = R + kracht * 165, c = Math.cos(hoek), sn = Math.sin(hoek);
+    v.kruis.position.set(x0 + c * ver, y0 + sn * ver, 0);
+    for (let i = 0; i < 16; i++) { const r = 20 + i * 11, zie = r < ver - 14; const q = zie ? 1.25 : 0.001; m4.makeScale(q, q, 1).setPosition(x0 + c * r, y0 + sn * r, 0); v.stip.setMatrixAt(i, m4); } v.stip.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < 16; i++) { const q = i / 15, r = 20 + q * (ver - 36), s = kracht > 0.02 ? 1.6 + q * 4.2 * (0.4 + kracht * 0.6) : 0.001; m4.makeScale(s, s, 1).setPosition(x0 + c * r, y0 + sn * r, 0.5); v.balk.setMatrixAt(i, m4); kl.setHSL(0.16 - q * kracht * 0.16, 1, 0.55); v.balk.setColorAt(i, kl); }
     v.balk.instanceMatrix.needsUpdate = true; v.balk.instanceColor.needsUpdate = true;
   }
   toonDoel(x, y) {
@@ -332,7 +355,8 @@ export class Beeld {
           else { // iets in de handen: dynamiet, mijn, walkietalkie, afstandsbediening
             m = 33; f.wapen.visible = true; const t = this.tex[WAPENS[f.wapenNaam]?.beeld] || this.tex.w_dynamiet;
             if (f.wapen.material.map !== t) { f.wapen.material.map = t; const v = t.image.width / t.image.height, mx = 13; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(v > 1 ? mx : mx * v, v > 1 ? mx / v : mx); }
-            f.wapen.position.set(12 * e.kijk, 20, 6); f.wapen.rotation.z = 0; f.wapen.scale.x = e.kijk;
+            const st = f.wapenNaam === 'brander', br = st ? 1.9 : ['gasfles', 'mestbom', 'maaier'].includes(f.wapenNaam) ? 1.5 : 1.25; // brander draait mee met de richting
+            f.wapen.position.set((12 + (st ? Math.cos(f.richt) * 8 : 0)) * e.kijk, 22 + (st ? Math.sin(f.richt) * 8 : 0), 6); f.wapen.rotation.z = st ? f.richt * e.kijk : 0; f.wapen.scale.set(e.kijk * br, br, 1);
           }
         } else if (!f.loopt && !e.vliegt && !f.juich && f.flits <= 0) { // stil naast een muurtje: wegduiken
           if (!(f.dekT > this.klok)) { f.dekT = this.klok + 0.3; f.dek = sp.dekking(e); }
@@ -347,18 +371,23 @@ export class Beeld {
       for (const s of sp.schoten) {
         let m = this.schoten.get(s);
         if (!m) {
-          const k = s.wapen, def = { bazooka: ['raket', 30, 8.4], homing: ['raket_groen', 30, 7.7], granaat: ['w_granaat', 9, 15], dynamiet: ['w_dynamiet', 10, 20], bom: ['bommetje', 20, 13], helibom: ['bommetje', 24, 16] }[k] || ['bommetje', 18, 12];
+          const k = s.wapen, def = { bazooka: ['raket', 30, 8.4], homing: ['raket_groen', 30, 7.7], granaat: ['w_granaat', 9, 15], dynamiet: ['w_dynamiet', 10, 20], bom: ['bommetje', 20, 13], helibom: ['bommetje', 24, 16], vuurwerk: ['w_vuurpijl', 11, 28], brandbom: ['w_molotov', 8, 22], gasfles: ['w_gasfles', 13, 21], mestbom: ['w_mest', 17, 18], napalmbom: ['w_napalm', 13, 16], ster: ['vlam', 5, 5] }[k] || ['bommetje', 18, 12];
           m = vlak(this.tex[def[0]], def[1], def[2]); m.renderOrder = 25; m.position.z = 7; this.scene.add(m); this.schoten.set(s, m);
         }
         m.position.set(s.x, s.y, 7);
-        if (s.wapen === 'granaat' || s.wapen === 'dynamiet') { if (!s.stil) m.rotation.z -= dt * 8 * Math.sign(s.vx || 1); if (Math.random() < 0.6) this.gloed.zet({ x: s.x + 3, y: s.y + 9, vx: (Math.random() - 0.5) * 30, vy: 30, maat: 3, krimp: true, duur: 0.3, helder: true, r: 1, g: 0.8, b: 0.3 }); }
+        if (s.wapen === 'ster') { const [a, b, c] = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.35, 0.95, 0.45], [0.45, 0.6, 1]][s.kleur || 0]; m.visible = false; for (let q = 0; q < 2; q++) this.gloed.zet({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, maat: q ? 9 : 5, krimp: true, duur: q ? 0.12 : 0.55, r: a, g: b, b: c }); }
+        else if (s.wapen === 'vuurwerk') { m.rotation.z = Math.atan2(s.vy, s.vx) - Math.PI / 2; for (let q = 0; q < 2; q++) this.gloed.zet({ x: s.x - Math.cos(m.rotation.z + 1.57) * 14, y: s.y - Math.sin(m.rotation.z + 1.57) * 14, vx: (Math.random() - 0.5) * 60 - s.vx * 0.1, vy: (Math.random() - 0.5) * 60 - s.vy * 0.1, maat: 5, krimp: true, duur: 0.45, r: 1, g: 0.75, b: 0.3 }); }
+        else if (['brandbom', 'napalmbom', 'mestbom', 'gasfles'].includes(s.wapen)) { if (!s.stil) m.rotation.z -= dt * 9 * Math.sign(s.vx || 1); if (s.wapen === 'brandbom' || s.wapen === 'napalmbom') this.gloed.zet({ x: s.x, y: s.y + 6, vx: (Math.random() - 0.5) * 30, vy: 40, maat: 7, krimp: true, duur: 0.35, r: 1, g: 0.5, b: 0.12 }); }
+        else if (s.wapen === 'granaat' || s.wapen === 'dynamiet') { if (!s.stil) m.rotation.z -= dt * 8 * Math.sign(s.vx || 1); if (Math.random() < 0.6) this.gloed.zet({ x: s.x + 3, y: s.y + 9, vx: (Math.random() - 0.5) * 30, vy: 30, maat: 3, krimp: true, duur: 0.3, helder: true, r: 1, g: 0.8, b: 0.3 }); }
         else { m.rotation.z = Math.atan2(s.vy, s.vx); if (s.wapen === 'bazooka' || s.wapen === 'homing') this.stof.zet({ x: s.x - Math.cos(m.rotation.z) * 14, y: s.y - Math.sin(m.rotation.z) * 14, vx: 0, vy: 8, maat: 5, groei: 2, vervaag: true, duur: 0.8, r: 0.92, g: 0.92, b: 0.92 }); }
       }
       // mijnen en vaten
       for (const o of sp.objecten) {
         let m = this.objecten.get(o.id);
-        if (!m) { m = o.soort === 'mijn' ? vlak(this.tex.mijn, 20, 8, 'onder') : vlak(this.tex.vat, 18, 22, 'onder'); m.renderOrder = 18; this.scene.add(m); this.objecten.set(o.id, m); }
+        if (!m) { m = o.soort === 'maaier' ? vlak(this.tex.w_maaier, 40, 27, 'onder') : o.soort === 'knalmat' ? vlak(this.tex.w_knalmat, 26, 8, 'onder') : o.soort === 'mijn' ? vlak(this.tex.mijn, 20, 8, 'onder') : vlak(this.tex.vat, 18, 22, 'onder'); m.renderOrder = 18; this.scene.add(m); this.objecten.set(o.id, m); }
         m.visible = !o.weg; m.position.set(o.x, o.y - 1, 3);
+        if (o.soort === 'maaier') { m.scale.x = o.kijk; m.rotation.z = Math.sin(this.klok * 60) * 0.03; if (Math.random() < 0.7) this.gruisD.zet({ x: o.x - o.kijk * 16, y: o.y + 6, vx: -o.kijk * (60 + Math.random() * 120), vy: 60 + Math.random() * 110, zw: 520, maat: 2.5 + Math.random() * 2, duur: 0.7, draai: 9, r: 0.16, g: 0.42, b: 0.07 }); }
+        if (o.soort === 'knalmat') m.rotation.z = Math.sin(this.klok * 40 + o.x) * 0.25;
         if (o.soort === 'mijn') m.material.map = (o.lont >= 0 ? Math.floor(this.klok * 10) % 2 : (o.gewapend && Math.floor(this.klok * 1.5) % 2)) ? this.tex.mijn_aan : this.tex.mijn;
       }
       // vliegtuig (neus altijd vooruit) en helikopter
@@ -376,11 +405,12 @@ export class Beeld {
     for (let i = this.effecten.length - 1; i >= 0; i--) {
       const f = this.effecten[i]; f.t += dt; const p = f.t / f.duur;
       if (p >= 1) { this.scene.remove(f.mesh); f.tex.dispose(); this.effecten.splice(i, 1); continue; }
+      if (f.ring) { const k = f.ring * (1 - (1 - p) * (1 - p)); f.mesh.scale.set(k, k, 1); f.mesh.material.opacity = 0.7 * (1 - p); continue; }
       const fr = f.frame !== undefined ? f.frame : Math.min(f.frames - 1, Math.floor(p * f.frames)); f.tex.offset.x = fr / f.frames;
       if (f.vy) { f.mesh.position.y += f.vy * dt; f.mesh.position.x += (f.vx || 0) * dt; f.mesh.scale.setScalar(1 + p * 0.6); }
       if (f.vervaag) f.mesh.material.opacity = 0.85 * (1 - p);
     }
-    this.huis?.teken(dt); if (sp) this.stapGraven(dt);
+    this.huis?.teken(dt); if (sp) { this.stapGraven(dt); this.tekenZones(dt); }
     this.stof.stap(dt); this.gloed.stap(dt); this.gruisD.stap(dt);
     if (this.waterUni) { this.waterUni.tijd.value = this.klok; this.waterUni.peil.value += ((sp?.water ?? WATER) - this.waterUni.peil.value) * Math.min(1, dt * 1.5); }
     // camera (recht van opzij, zonder perspectief)

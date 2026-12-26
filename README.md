@@ -69,7 +69,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 
 ## Bronnen
 
-Beelden sinds 7.0 (gerenderd in Blender): Poly Haven (CC0: meubels, planten, bomen, lantaarn, gasfles, texturen, lucht), Quaternius (CC0: figuren, schotel), Poly Pizza CC BY 3.0: molen (Pixel), auto, caravan, trampoline, kruiwagen (Poly by Google), barbecue (Zsky). Kenney-figuren en -achtergronden hieronder zijn vervangen.
+Beelden sinds 7.0 (gerenderd in Blender): Poly Haven (CC0: meubels, planten, bomen, lantaarn, gasfles, texturen, lucht), Quaternius (CC0: figuren, schotel), Poly Pizza CC BY 3.0: molen (Pixel), vuurpijl (GkStudio), grasmaaier, auto, caravan, trampoline, kruiwagen (Poly by Google), barbecue (Zsky). Kenney-figuren en -achtergronden hieronder zijn vervangen.
 
 | Wat | Bron | Maker | Licentie |
 |---|---|---|---|
@@ -120,5 +120,12 @@ Geluiden van Freesound (geknipt en even hard gemaakt; ook in `assets/geluid/bron
 | val | [Bodyfall](https://freesound.org/people/magnuswaker/sounds/614064/) | magnuswaker | CC0 |
 | vliegtuig | [Bi-plane flyby.wav](https://freesound.org/people/itinerantmonk108/sounds/648720/) | itinerantmonk108 | CC0 |
 | vuur | [Fire Crackling](https://freesound.org/people/StevenMyat_/sounds/676385/) | StevenMyat_ | CC0 |
+| maaier | [Lawn.Mower_with.Shut.Off.wav](https://freesound.org/people/DslainteC/sounds/245790/) | DslainteC | CC0 |
+| scheet | [Fart 4](https://freesound.org/people/Under7dude/sounds/163380/) | Under7dude | CC0 |
+| vlam | [Magic Fire Spell Movement](https://freesound.org/people/TheLittleCrow/sounds/761330/) | TheLittleCrow | CC0 |
+| vuurwerk | [Firecracker (Corsair 4)](https://freesound.org/people/Walking.With.Microphones/sounds/559842/) | Walking.With.Microphones | CC0 |
+| ratel | [Firecracker - Multiple String.wav](https://freesound.org/people/iliyabylich04/sounds/651328/) | iliyabylich04 | CC0 |
+| brander | [Gas Torch Burn](https://freesound.org/people/SyntaxSeed/sounds/244230/) | SyntaxSeed | CC0 |
+| giert | [S18-18 Whistling rockets.wav](https://freesound.org/people/craigsmith/sounds/675779/) | craigsmith | CC0 |
 | glas | [Glass_Shards_Impact_02](https://freesound.org/people/BlondPanda/sounds/778605/) | BlondPanda | CC0 |
 | walkie | [Walkie Talkie power on](https://freesound.org/people/SEF7/sounds/701327/) | SEF7 | CC0 |

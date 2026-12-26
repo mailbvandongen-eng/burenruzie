@@ -85,7 +85,7 @@ function toonNamen() {
 }
 let liveKlok = 0;
 function stuurLive(nu, liep) { // zo'n 12 keer per seconde: waar ik ben en hoe ik richt
-  if (!online.aan || demo || !spel || spel.volger || nu - liveKlok < 80) return; const b = spel.beurt, e = spel.actief(); if (!e || !['actie', 'rijden', 'terug'].includes(b.fase)) return; liveKlok = nu;
+  if (!online.aan || demo || !spel || spel.volger || nu - liveKlok < 80) return; const b = spel.beurt, e = spel.actief(); if (!e || !['actie', 'rijden', 'terug', 'straal'].includes(b.fase)) return; liveKlok = nu;
   const h = spel.vliegers.find(v => v.soort === 'heli'), r = stand.aiRicht || { hoek: wereldHoek(), kracht: stand.laden ? stand.kracht : 0 };
   online.live({ k: 'p', f: b.fase, tijd: rond(b.tijd), n: rond(b.terug), x: rond(e.x), y: rond(e.y), vx: rond(e.vx), vy: rond(e.vy), v: e.vliegt ? 1 : 0, kijk: e.kijk, s: liep ? 1 : 0, r: rond(r.hoek), kr: rond(r.kracht), w: b.wapen, l: b.lont, d: b.doel, ...(h ? { hx: rond(h.x), hy: rond(h.y), hvx: rond(h.vx), hvy: rond(h.vy), hk: h.kijk } : {}) });
 }
@@ -98,7 +98,7 @@ function opLive(d) { // een ander is aan de beurt
   if (!spel || demo || !spel.volger || stand.nieuweStaat || spel.winnaar !== null) return; const e = spel.actief(), b = spel.beurt; if (!e) return;
   if (b.fase === 'wacht') spel.begin();
   if (d.k === 'p') {
-    zetKeuze(b, d); b.tijd = getal(d.tijd, 0, 60, b.tijd); b.terug = getal(d.n, 0, 5); if (['actie', 'rijden', 'terug'].includes(d.f)) b.fase = d.f;
+    zetKeuze(b, d); b.tijd = getal(d.tijd, 0, 60, b.tijd); b.terug = getal(d.n, 0, 5); if (['actie', 'rijden', 'terug', 'straal'].includes(d.f) && (d.f !== 'straal' || b.straal)) b.fase = d.f; if (b.straal) b.straal.hoek = getal(d.r, -10, 10);
     stand.aiRicht = { hoek: getal(d.r, -10, 10), kracht: getal(d.kr, 0, 1) }; stand.live = { x: getal(d.x, 2, W - 2, e.x), y: getal(d.y, -50, H, e.y), loopt: !!d.s };
     if (d.v || Math.hypot(e.x - stand.live.x, e.y - stand.live.y) > 40) zetPlek(e, d); e.kijk = d.kijk < 0 ? -1 : 1; e.vliegt = !!d.v; e.vx = getal(d.vx, -1500, 1500); e.vy = getal(d.vy, -1500, 1500);
     const h = spel.vliegers.find(v => v.soort === 'heli'); if (h && d.hx !== undefined) { h.x = getal(d.hx, 0, W, h.x); h.y = getal(d.hy, 0, H, h.y); h.vx = getal(d.hvx, -900, 900); h.vy = getal(d.hvy, -900, 900); h.kijk = d.hk < 0 ? -1 : 1; }
@@ -137,16 +137,18 @@ function koppelGebeurtenissen() {
   s.op('schot', ({ eenheid, wapen }) => {
     if (!stand.herhaling?.bezig && s.beurt.schoten <= 1) { stand.stapTel = 0; stand.inslagStap = null; } stand.inslagTot = 0;
     if (wapen === 'granaat') zeg('grenade', eenheid); else if (wapen === 'dynamiet' || wapen === 'mijn') zeg('runaway', eenheid, { belangrijk: true });
-    else if (wapen === 'luchtaanval') setTimeout(() => zeg(STEM.lucht, iemandVan(1 - eenheid.team)), 900); else if (Math.random() < 0.4) zeg('fire', eenheid);
+    else if (wapen === 'luchtaanval' || wapen === 'napalm') setTimeout(() => zeg(STEM.lucht, iemandVan(1 - eenheid.team)), 900); else if (Math.random() < 0.4) zeg('fire', eenheid);
     stand.vrij = false; stand.kijkNaar = null; werkHudBij();
     if (!stand.herhaling?.bezig) stand.gespeeldOp = performance.now();
-    geluid.speel({ bazooka: 'fluit', homing: 'fluit', granaat: 'doek', shotgun: 'knal', dynamiet: 'sis', mijn: 'klik', luchtaanval: 'radio', helikopter: 'heli' }[wapen] || 'doek', { volume: wapen === 'shotgun' ? 0.7 : 0.8, toon: wapen === 'shotgun' ? 1.6 : 1, ...waar(eenheid.x) });
-    if (wapen === 'luchtaanval') setTimeout(() => geluid.speel('vliegtuig', { volume: 0.9 }), 500);
+    geluid.speel({ bazooka: 'fluit', homing: 'fluit', granaat: 'doek', shotgun: 'knal', dynamiet: 'sis', mijn: 'klik', luchtaanval: 'radio', napalm: 'radio', helikopter: 'heli', vuurwerk: 'giert', brandbom: 'doek', gasfles: 'klang', knalmat: 'sis', maaier: 'maaier', mestbom: 'doek', brander: 'brander' }[wapen] || 'doek', { volume: wapen === 'shotgun' ? 0.7 : 0.8, toon: wapen === 'shotgun' ? 1.6 : 1, ...waar(eenheid.x) });
+    if (wapen === 'luchtaanval' || wapen === 'napalm') setTimeout(() => geluid.speel('vliegtuig', { volume: 0.9 }), 500);
   });
+  s.op('mest', d => setTimeout(() => geluid.speel('scheet', { ...waar(d.x) }), 250)); s.op('ziek', ({ eenheid }) => geluid.speel('hoest', { volume: 0.8, toon: stemToon(eenheid), ...waar(eenheid.x) }));
+  s.op('verbrand', ({ eenheid }) => { geluid.speel('sis', { volume: 0.5, ...waar(eenheid.x) }); }); s.op('gemaaid', ({ eenheid }) => zeg(STEM.au, eenheid, { belangrijk: true }));
   s.op('nogEens', () => { werkHudBij(); });
   s.op('hagel', d => beeld.hagel(d));
   s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
-  s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; stand.inslagTot = performance.now() + 2600; if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
+  s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; stand.inslagTot = performance.now() + 2600; if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (d.wapen === 'vuurwerk') geluid.speel('vuurwerk', { ...waar(d.x) }); else if (d.wapen === 'mestbom') geluid.speel('splat', { ...waar(d.x) }); else if (d.wapen === 'brandbom') { geluid.speel('glas', { volume: 0.8, ...waar(d.x) }); geluid.speel('vlam', { ...waar(d.x) }); } else if (d.wapen === 'napalmbom') geluid.speel('vlam', { volume: 0.7, toon: 0.8 + Math.random() * 0.3, ...waar(d.x) }); else if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
   s.op('veld', vak => beeld.werkVeldBij(s.grond, vak));
   s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : d.mat === 'hout' || d.mat === 'inboedel' ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
   s.op('kosten', d => { beeld.huis.euro(d.x, d.y, d.euro); hudLater(); });
@@ -183,6 +185,7 @@ function koppelGebeurtenissen() {
 }
 function beurtBegonnen({ team, geladen }) {
   if (!spel || demo) return;
+  if (geladen && spel.zones?.some(z => z.soort === 'vuur')) geluid.speel('vuur', { volume: 0.5 });
   losAlles(); Object.assign(stand, { laden: false, kracht: 0, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1, richtHoek: 0.5 });
   $('film').classList.add('verborgen'); $('wapenPaneel').classList.add('verborgen'); beeld.verbergRichten();
   if (online.aan && !geladen) { spel.volger = true; toonBediening(false); online.klaar({ t: 'beurt', ...beurtInfo(spel) }); return; } // mijn beurt is klaar: stand naar iedereen
@@ -208,7 +211,7 @@ function werkHudBij() {
     el.querySelector('.hp').style.width = (100 * hp / max) + '%'; el.querySelector('.euro').textContent = '€ ' + spel.waarde(i).toLocaleString('nl-NL'); el.classList.toggle('beurt', b.team === i && spel.winnaar === null);
   });
   const w = Math.max(-1, Math.min(1, spel.wind)), wi = $('wind').firstElementChild; wi.style.left = (50 + Math.min(0, w) * 50) + '%'; wi.style.width = Math.abs(w) * 50 + '%';
-  const mens = mensAanZet() && (b.fase === 'actie' || b.fase === 'terug' || b.fase === 'rijden' || b.fase === 'wacht');
+  const mens = mensAanZet() && (b.fase === 'actie' || b.fase === 'terug' || b.fase === 'rijden' || b.fase === 'straal' || b.fase === 'wacht');
   toonBediening(mens);
   const k = b.wapen, def = WAPENS[k];
   $('kWapen').querySelector('img').src = PLAATJE[k];
@@ -248,10 +251,11 @@ for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev 
 }, true);
 const wereldHoek = () => { const e = spel.actief(); return e.kijk > 0 ? stand.richtHoek : Math.PI - stand.richtHoek; };
 const wapenSoort = () => WAPENS[spel.beurt.wapen];
+const magRichten = () => spel.beurt.fase === 'actie' || spel.beurt.fase === 'straal';
 function richtNaar(px, py) { // muis of vinger: richting vanaf het figuur, kijkrichting gaat mee
-  if (!mensAanZet() || spel.beurt.fase !== 'actie') return; const e = spel.actief(); if (!e) return;
+  if (!mensAanZet() || !magRichten()) return; const e = spel.actief(); if (!e) return;
   const p = beeld.naarScherm(e.x, e.y + 18), dx = px - p.x, dy = p.y - py; if (Math.hypot(dx, dy) < 8) return;
-  if (!e.vliegt) spel.draai(dx >= 0 ? 1 : -1);
+  if (!e.vliegt) { if (spel.beurt.fase === 'straal') e.kijk = dx >= 0 ? 1 : -1; else spel.draai(dx >= 0 ? 1 : -1); }
   stand.richtHoek = Math.max(-1.5, Math.min(1.55, Math.atan2(dy, Math.abs(dx))));
 }
 function drukVuur() {
@@ -261,7 +265,7 @@ function drukVuur() {
   if (w.soort === 'doel') { if (b.doel) spel.vuur({}); return; }
   if (w.doel && !b.doel) return; // eerst een doel
   if (w.soort === 'leg' || w.soort === 'voertuig') { spel.vuur({}); return; }
-  if (w.soort === 'schot') { spel.vuur({ hoek: wereldHoek(), kracht: 1 }); return; }
+  if (w.soort === 'schot' || w.soort === 'straal') { spel.vuur({ hoek: wereldHoek(), kracht: 1 }); return; }
   stand.laden = true; stand.laadStart = performance.now(); stand.kracht = 0.03; stand.vrij = false;
 }
 function losVuur() { if (!stand.laden) return; stand.laden = false; stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (mensAanZet() && spel.inActie()) spel.vuur({ hoek: wereldHoek(), kracht: stand.kracht }); stand.kracht = 0; }
@@ -377,7 +381,7 @@ const pad = initGamepad({
       padStand.doel ||= beginDoel();
       padStand.doel.x = Math.max(30, Math.min(W - 30, padStand.doel.x + x * 750 * dt)); padStand.doel.y = Math.max(20, Math.min(H - 40, padStand.doel.y - y * 750 * dt)); return;
     }
-    if (Math.hypot(x, y) < 0.35 || spel.beurt.fase !== 'actie') return;
+    if (Math.hypot(x, y) < 0.35 || !magRichten()) return;
     const e = spel.actief(); if (!e || e.vliegt) return;
     if (Math.abs(x) > 0.15) spel.draai(x > 0 ? 1 : -1);
     stand.richtHoek = Math.max(-1.5, Math.min(1.55, Math.atan2(-y, Math.abs(x))));
@@ -404,7 +408,7 @@ function besturingStap(dt) {
   if (stand.laden) { stand.kracht = Math.min(1, 0.03 + (performance.now() - stand.laadStart) / 1000 / LAADTIJD); if (stand.kracht >= 1) losVuur(); }
   { // ▲▼ (of W/S): richten, eerst langzaam en dan sneller
     const v = (toets.op ? 1 : 0) - (toets.neer ? 1 : 0); stand.richtV = v ? Math.min(1.9, (stand.richtV || 0.35) + dt * 2.2) : 0;
-    if (v && b.fase === 'actie') stand.richtHoek = Math.max(-1.5, Math.min(1.55, stand.richtHoek + v * stand.richtV * dt));
+    if (v && magRichten()) stand.richtHoek = Math.max(-1.5, Math.min(1.55, stand.richtHoek + v * stand.richtV * dt));
   }
   const lopen = stand.laden ? 0 : (rechts ? 1 : 0) - (links ? 1 : 0); if (lopen) { stand.vrij = false; if (b.fase === 'terug' && !spel.schoten.length && performance.now() > (stand.traagSinds || 0) + 1500) stand.kijkNaar = null; } // zelf weglopen: camera terug naar je figuur
   return { lopen };
@@ -414,10 +418,11 @@ function tekenBesturing() {
   if (!spel || demo) return;
   const b = spel.beurt, e = spel.actief(), w = WAPENS[b.wapen], f = e && beeld.figuren.get(e.id);
   for (const g of beeld.figuren.values()) if (g !== f) g.richt = undefined;
-  const richten = e && b.fase === 'actie' && !e.vliegt && (mensAanZet() || stand.aiRicht);
+  if (b.straal && mensAanZet()) b.straal.hoek = wereldHoek();
+  const richten = e && (b.fase === 'actie' || b.fase === 'straal') && !e.vliegt && (mensAanZet() || stand.aiRicht);
   if (f) { f.richt = richten ? (stand.aiRicht ? stand.aiRicht.hoek : (e.kijk > 0 ? stand.richtHoek : stand.richtHoek)) : undefined; f.wapenNaam = b.wapen; if (f.richt !== undefined) f.richt = stand.aiRicht ? (e.kijk > 0 ? stand.aiRicht.hoek : Math.PI - stand.aiRicht.hoek) : stand.richtHoek; }
-  const toonRicht = richten && ['schiet', 'gooi', 'schot'].includes(w.soort);
-  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0), w, mensAanZet() ? spel.wind : null); else if (beeld.vizier) beeld.vizier.g.visible = false;
+  const toonRicht = richten && b.fase === 'actie' && ['schiet', 'gooi', 'schot', 'straal'].includes(w.soort);
+  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0)); else if (beeld.vizier) beeld.vizier.g.visible = false;
   if (b.doel && b.fase === 'actie') beeld.toonDoel(b.doel.x, b.doel.y); else if (padStand.doel && doelNodig()) beeld.toonDoel(padStand.doel.x, padStand.doel.y); else if (beeld.doelObj) beeld.doelObj.visible = false;
 }
 
@@ -434,10 +439,10 @@ async function computerBeurt(nog) {
   const z = computer.mik(); spel.kiesWapen(z.k); const w = WAPENS[z.k], e = spel.actief();
   if (z.doel) { spel.zetDoel(z.doel.x, z.doel.y); await wacht(700); }
   if (z.lont) spel.zetLont(z.lont);
-  if (['schiet', 'gooi', 'schot'].includes(w.soort)) { // zichtbaar richten en kracht opladen, net als een mens
+  if (['schiet', 'gooi', 'schot', 'straal'].includes(w.soort)) { // zichtbaar richten en kracht opladen, net als een mens
     e.kijk = Math.cos(z.hoek) >= 0 ? 1 : -1; const doelH = e.kijk > 0 ? z.hoek : Math.PI - z.hoek, t0 = performance.now(), start = 0.4;
     while (nog() && spel.inActie()) { const t = Math.min(1, (performance.now() - t0) / 900), q = t * t * (3 - 2 * t), h = start + (doelH - start) * q; stand.aiRicht = { hoek: e.kijk > 0 ? h : Math.PI - h, kracht: 0 }; if (t >= 1) break; await wacht(16); }
-    if (w.soort !== 'schot') { const t1 = performance.now(); while (nog() && spel.inActie()) { const k = Math.min(z.kracht, (performance.now() - t1) / 1000 / LAADTIJD); stand.aiRicht = { hoek: z.hoek, kracht: k }; if (k >= z.kracht) break; await wacht(16); } }
+    if (w.soort !== 'schot' && w.soort !== 'straal') { const t1 = performance.now(); while (nog() && spel.inActie()) { const k = Math.min(z.kracht, (performance.now() - t1) / 1000 / LAADTIJD); stand.aiRicht = { hoek: z.hoek, kracht: k }; if (k >= z.kracht) break; await wacht(16); } }
   }
   stand.aiRicht = null; if (!nog() || !spel.inActie()) return;
   if (!spel.vuur(w.soort === 'doel' ? (z.doel || {}) : z)) { spel.kiesWapen('bazooka'); spel.vuur({ hoek: e.kijk > 0 ? 0.8 : Math.PI - 0.8, kracht: 0.6 }); }
@@ -490,7 +495,7 @@ function toonTekst(html, nietMeer = false) { $('tekstInhoud').innerHTML = html; 
 function wijzigingenHtml() { return '<h2>Wat is er nieuw</h2>' + VERSIES.map(v => `<h3>${v.versie} · ${v.datum}</h3><ul>${v.tekst.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); }
 function toonWijzigingenNaUpdate() { const g = localStorage.getItem('beleg-versie-gezien'); localStorage.setItem('beleg-versie-gezien', VERSIE); if (g && g !== VERSIE && !localStorage.getItem('burenruzie-niet-meer')) toonTekst(wijzigingenHtml(), true); }
 const MAKERS = `<h2>Makers</h2>
-<p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky. Alles gerenderd met Blender.</p>
+<p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; vuurpijl van GkStudio; grasmaaier, auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky. Alles gerenderd met Blender.</p>
 <p><b>Raketten, mijnen, vaten, vliegtuig, rook en explosies:</b> Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
 <p><b>Huizen:</b> Natuurkunde van de brokstukken: Planck.js (MIT). Prijzen: middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex).</p>

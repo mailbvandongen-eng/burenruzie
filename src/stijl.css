@@ -240,3 +240,7 @@ body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
 #kWapen img { transform: rotate(-28deg) scale(1.15); filter: drop-shadow(0 1px 0 rgba(255,255,255,.7)); }
 #beginKnoppen > .knop { width: 100%; margin-top: 6px; } .knop { border: 3px solid var(--inkt); background: linear-gradient(#fff8e8, #f3dcae); color: var(--inkt); box-shadow: 0 3px 0 var(--inkt); font-weight: 800; } .knop:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--inkt); }
 .beginKaart { border: 3px solid var(--inkt); box-shadow: 0 6px 0 var(--inkt), 0 18px 50px rgba(0,0,0,.35); } h1 { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 900; letter-spacing: -.5px; }
+/* zestien wapens: kleinere tegels, zelf te schuiven als het niet past */
+#wapenPaneel { touch-action: pan-y; -webkit-overflow-scrolling: touch; } #wapenLijst { gap: 6px; } .wapen { min-height: 70px; padding: 6px 2px 4px; font-size: 11.5px; border-width: 2.5px; } .wapen img { width: 46px; height: 34px; }
+@media (max-height: 460px) { #wapenLijst { grid-template-columns: repeat(6, 1fr); } #wapenPaneel { width: min(600px, calc(100vw - 150px - var(--veilig-l) - var(--veilig-r))); max-height: calc(100vh - 74px); } .wapen { min-height: 62px; } .wapen img { height: 28px; } }
+#boven { transition: opacity .25s; } body:has(#film:not(.verborgen)) :is(#boven, #loopKnoppen, #vuurKnoppen) { opacity: 0; pointer-events: none; } body:has(#film:not(.verborgen)) #boven > * { pointer-events: none; }

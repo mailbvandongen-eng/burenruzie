@@ -214,5 +214,61 @@
   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://freesound.org/people/BlondPanda/sounds/778605/",
   "duration": 1.36406
+ },
+ "maaier": {
+  "id": 245790,
+  "name": "Lawn.Mower_with.Shut.Off.wav",
+  "username": "DslainteC",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/DslainteC/sounds/245790/",
+  "duration": 45.6
+ },
+ "scheet": {
+  "id": 163380,
+  "name": "Fart 4",
+  "username": "Under7dude",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Under7dude/sounds/163380/",
+  "duration": 1.60221
+ },
+ "vlam": {
+  "id": 761330,
+  "name": "Magic Fire Spell Movement",
+  "username": "TheLittleCrow",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/TheLittleCrow/sounds/761330/",
+  "duration": 36.0
+ },
+ "vuurwerk": {
+  "id": 559842,
+  "name": "Firecracker (Corsair 4)",
+  "username": "Walking.With.Microphones",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Walking.With.Microphones/sounds/559842/",
+  "duration": 2.86649
+ },
+ "ratel": {
+  "id": 651328,
+  "name": "Firecracker - Multiple String.wav",
+  "username": "iliyabylich04",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/iliyabylich04/sounds/651328/",
+  "duration": 10.8108
+ },
+ "brander": {
+  "id": 244230,
+  "name": "Gas Torch Burn",
+  "username": "SyntaxSeed",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/SyntaxSeed/sounds/244230/",
+  "duration": 15.093
+ },
+ "giert": {
+  "id": 675779,
+  "name": "S18-18 Whistling rockets.wav",
+  "username": "craigsmith",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/craigsmith/sounds/675779/",
+  "duration": 37.2957
  }
 }

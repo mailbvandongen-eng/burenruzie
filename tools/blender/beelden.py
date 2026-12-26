@@ -244,6 +244,26 @@ if G=='spul':
         return n
     spul('schuur',schuur,80)
 
+if G=='wapens':
+    S.view_settings.exposure=.25
+    def w(naam,maak,rz=0,px=190):
+        n=maak(); a,b=grenzen(n); m=max(b.x-a.x,b.z-a.z); foto('w_'+naam,a.x-m*.03,b.x+m*.03,a.z-m*.03,b.z+m*.03,px/m,48); schoon()
+    z=lambda i,**k:(lambda: zet(SPUL+i+'.glb',h=1,**k)[1]); p=lambda i,**k:(lambda: ph(i,h=1,**k)[1])
+    w('maaier',z('maaier',rz=90));  w('vuurpijl',z('vuurpijl')); w('mest',p('trashbag')); w('gasfles',p('propane_tank')); w('napalm',p('metal_jerrycan'))
+    ro=vlak('rood',(.80,.03,.02),.35); go=vlak('goud',(.95,.62,.10),.25,1); zw=vlak('rubber',(.03,.03,.035),.5); st=vlak('staal',(.55,.57,.60),.25,1); or_=vlak('oranje',(.95,.22,.03),.3)
+    def knalmat(): # Chinese rol: twee rijen rode rotjes met gouden randjes
+        n=[]
+        for i in range(9):
+            for k in (-1,1): x=i*.13; c=math.radians(28)*k; q=(x+math.sin(c)*.34,-.02*k,-math.cos(c)*.34); n+=[buis((x,0,0),q,.052,ro,16),buis((x+math.sin(c)*.29,-.02*k,-math.cos(c)*.29),q,.056,go,16)]
+        return n+[buis((-.12,0,0),(1.2,0,0),.02,vlak('lont',(.75,.65,.45),.9))]
+    def brander(): return [buis((.1,0,0),(1.55,0,0),.035,st),buis((1.5,0,0),(1.85,0,0),.085,st,32),buis((-.35,0,0),(.15,0,0),.075,or_),buis((-.2,0,-.02),(-.26,0,-.3),.05,zw),buis((.05,0,.03),(.05,0,.12),.03,go)]
+    def fles(): # brandfles: groen glas, etiket en een brandende lap
+        g=vlak('flesglas',(.05,.28,.09),.08); n=[buis((0,0,0),(0,0,.52),.16,g,32),buis((0,0,.70),(0,0,.95),.055,g,24),buis((0,0,.10),(0,0,.38),.164,vlak('etiket',(.80,.72,.50),.8),32),buis((0,0,.93),(.10,0,1.10),.05,vlak('lap',(.85,.80,.70),.95),10)]
+        bpy.ops.mesh.primitive_cone_add(radius1=.16,radius2=.055,depth=.18,location=(0,0,.61),vertices=32); k=bpy.context.object; k.data.materials.append(g); n.append(k)
+        for x,h,r in ((.10,.34,.085),(.05,.24,.06),(.15,.22,.05)): bpy.ops.mesh.primitive_cone_add(radius1=r,radius2=0,depth=h,location=(x,-.02,1.10+h/2),vertices=14); k=bpy.context.object; k.data.materials.append(vlak('vlam%s'%h,(1.0,.42,.05) if h>.3 else (1.0,.78,.2),.5,0,3)); n.append(k)
+        return n
+    w('molotov',fles); w('knalmat',knalmat); w('brander',brander)
+
 if G=='muur':
     steenmuur=tex('red_brick_03',.62,val=1.05,sat=1.1); grijs=tex('concrete_wall_008',.9,(.82,.82,.80),val=1.05)
     doos(0,.7,0,.6,0,.65,steenmuur,.02); foto('muurtje_onder',0,.7,0,.65,150); schoon()

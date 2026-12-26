@@ -344,6 +344,14 @@ export class Bouw {
     this.wereld.destroyBody(b); this.lijf.delete(l.sleutel); this.lichamen.splice(this.lichamen.indexOf(l), 1);
     if (rest.length) { const nl = { ...l, delen: rest, x: pos.x, y: pos.y, a, vx: v.x, vy: v.y, w, wakker: true }; this.lichamen.push(nl); this.teken(this.maakLijf(nl)); }
   }
+  // Vuur op deze plek: hout, inboedel en gips branden weg. Geeft een brandbaar deel in de buurt terug (daar kan het vuur heen).
+  brand(x, y, mate = 0.6) {
+    let buur = null, af = 60; const op = [];
+    for (const d of this.el) { if (d.staat === 'kapot' || d.staat === 'weg' || !['hout', 'inboedel', 'gips'].includes(d.mat)) continue; if (Math.abs(d.x - x) > 110 || Math.abs(d.y - y) > 110) continue; const p = d.staat === 'vast' ? d : this.plekVan(d); if (!p) continue;
+      const a = this.afstand({ ...d, x: p.x, y: p.y, a: p.a }, x, y); if (a < 12) op.push(d); else if (a < af) { af = a; buur = { x: p.x + Math.sign(x - p.x) * Math.min(d.w / 3, Math.abs(x - p.x)), y: p.y }; } }
+    for (const d of op) { d.schade += MAT[d.mat].sterkte * mate; if (d.schade >= MAT[d.mat].sterkte) { const p = d.staat === 'vast' ? d : this.plekVan(d); if (p) this.breek(d, p, x, y - 12, 30, 90); } this.boek(d); }
+    if (op.length) { this.kijkSteun(); this.kijkKamers(); } return buur;
+  }
   // Vaste delen worden één vallend brok (los = per deel een eigen lichaam)
   maakLos(ids, ex, ey, R, duw, samen = false) {
     const groep = ids.map(i => this.el[i]).filter(d => d.staat === 'vast'); if (!groep.length) return;

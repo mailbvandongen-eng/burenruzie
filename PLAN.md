@@ -16,7 +16,7 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [x] **6.3.0 (25-12):** online met een WhatsApp-link.
 - [x] **7.0.0 (26-12):** nieuwe stijl uit Blender, tuinspullen met prijs.
 - [x] **7.1.0 (26-12), fase 1–3 van de opdracht "burenoorlog":** wapens in de handen, besturing, dekking, cartoonstijl.
-- [ ] **Fase 4:** burenwapens met eigen gedrag: tuinslang, mestbom, verfemmer, bladblazer, bloempotkatapult, grasmaaier, sprinkler (tuinkabouter: Bob haalde die op 19-12 weg, staat in de opdracht van 26-12; vragen).
+- [x] **7.2.0 (26-12), fase 4:** vuur en burenwapens. Bob wil geen kabouter, tuinslang of bladblazer. Niet gebouwd uit de opdracht: verfemmer, bloempotkatapult, sprinkler.
 - [ ] **Fase 5:** computer: dekking, wapenkeuze, tactische fouten, verschil per niveau.
 - [ ] **Fase 6:** alles testen op mobiel en desktop, overzicht voor Bob.
 - [ ] **Rest van stap 2: vuur en rook (zie VERBETERBLAD.md):** eigendommen met waarde (auto voor de deur, schotelantenne, zonnepanelen, duiventil met duiven, schuurtje, trampoline, barbecue, gasfles, caravan), vuur dat overslaat en nasmeult, wijk op de achtergrond (rijtjeshuizen, molen, lantaarns).

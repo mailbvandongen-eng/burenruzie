@@ -1,6 +1,19 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.2.0', datum: '26 december 2026',
+    tekst: [
+      'Acht nieuwe wapens vol vuur en knallen: vuurwerk, brandbom, onkruidbrander, gasfles, knalmat, napalm, grasmaaier en mestbom.',
+      'Echt vuur: het brandt een paar beurten, slaat over op meubels en schuttingen, en rookt daarna na.',
+      'Kettingreacties: een geraakte auto vliegt in brand en ontploft, en een stankwolk knalt zodra er vuur bij komt.',
+      'Onkruidbrander: blijf richten terwijl de vlam eruit komt.',
+      'Grotere klappen met een schokgolf.',
+      'Richten: de lijn wijst nu altijd recht waar jij wijst, en wordt langer als je meer kracht geeft.',
+      'Tijdens de herhaling staan de knoppen niet meer half achter de zwarte strook, en achter het eiland ligt nu water met een oever.',
+      'De luchtaanval valt nu netjes in een rij op je doel. Naar links vlogen alle bommen op één plek.',
+    ],
+  },
+  {
     versie: '7.1.0', datum: '26 december 2026',
     tekst: [
       'De gezinnen houden hun wapen nu echt vast: bazooka op de schouder, shotgun in beide handen, granaat klaar om te gooien, voor elke richting een eigen houding.',

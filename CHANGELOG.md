@@ -1,5 +1,14 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.2.0 · 26 december 2026
+- Fase 4 van Bobs opdracht, op zijn verzoek met vuur en explosies in plaats van tuinslang, bladblazer en kabouter.
+- Acht wapens in `WAPENS` (regels.js). Nieuw wapen toevoegen: regel in `WAPENS` + `ARSENAAL`, plaatje `assets/2d/w_*.png`, eventueel `na` (gevolg bij inslag, `naKnal`) of `ding` (voorwerp dat zelf iets doet).
+- Vuur (`zones`): schade per beurt aan hout, inboedel en gips (`bouw.brand`), overslaan, doven na 3 beurten, narook. Figuren in het vuur: 6 schade en een sprongetje. Auto en barbecue vatten vlam, auto ontploft na 0,9 s, mestwolk plus vuur = knal.
+- Computer overweegt per beurt twee willekeurige burenwapens, plus maaier, brander en knalmat als dat kan.
+- Hersteld: luchtaanval naar links liet alle bommen op één plek vallen en miste het doel door de vaart van het vliegtuig (test: beide richtingen binnen 45 px).
+- Richtlijn recht en uitschuivend met de kracht (Bob: "gewoon in de richting waarop je wijst maar dan verder"; de gebogen lijn uit 7.1 klapte omlaag bij het laden). Bovenbalk weg tijdens de herhaling. Oever en water achter het eiland.
+- Getest: test.mjs (110), speel, pad, vast, online, potje.
+
 ## 7.1.0 · 26 december 2026
 - Fase 1 t/m 3 van Bobs opdracht "Gameplay, besturing en visuele herziening" (26-12).
 - Wapens vasthouden: per figuur 35 mikhoudingen uit Blender (11 richthoeken x bazooka/shotgun/granaat, iets in de handen, wegduiken), handen met IK aan het wapen (`mik_*.webp`).

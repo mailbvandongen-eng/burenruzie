@@ -34,6 +34,8 @@ for f in glob.glob(V+'s_*.png'):
     im=cartoon(im,5 if n in('s_boom','s_bank','s_bed','s_caravan','s_schuur') else 3,22,.5)
     if n!='s_boom': K=Image.new('RGBA',(im.width+8,im.height+8)); K.paste(im,(4,4)); m=K.getchannel('A').filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.7)); R=Image.new('RGBA',K.size,(38,24,14,255)); R.putalpha(m); R.alpha_composite(K); im=R.crop((4,4,K.width-4,K.height-4))
     weg(im,n,88)
+for f in glob.glob(V+'w_*.png'): # wapens: in assets/2d, zoals de oudere
+    n=os.path.basename(f)[:-4]; im=cartoon(op(n),3,22,.6,1.35); K=Image.new('RGBA',(im.width+8,im.height+8)); K.paste(im,(4,4)); m=K.getchannel('A').filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.7)); R=Image.new('RGBA',K.size,(38,24,14,255)); R.putalpha(m); R.alpha_composite(K); R.save(N+'../2d/'+n+'.png',optimize=True)
 for n in ('muurtje_onder','muurtje_boven'):
     if bestaat(n): weg(cartoon(op(n),3,14,.6),n,90)
 for w in ('male1','female1','male2','female2','male3','female3','male4','female4'): # mikhoudingen: 6 x 6 van 288 x 256
