@@ -17,10 +17,12 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     // lopen: eerst naar het midden van het eiland (niet het water in), dan terug; kijkrichting volgt
     const muur = (r) => p.evaluate((r) => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 2000 + Math.round(e.x + r * 4)]) return true; return false; }, r);
     const kant = s.x < 1000 ? 1 : -1, toets = r => r > 0 ? 'd' : 'ArrowLeft';
-    await p.keyboard.down(toets(kant)); await p.waitForTimeout(1000); await p.keyboard.up(toets(kant)); let s2 = await S(p);
+    // vasthouden tot het figuur echt loopt: op een trage testserver duurt het eerste beeld soms langer dan een seconde
+    const loopTot = async (r, van, ver) => { await p.keyboard.down(toets(r)); const t0 = Date.now(); while (Date.now() - t0 < 10000 && Math.abs((await S(p)).x - van) <= ver) await p.waitForTimeout(100); await p.keyboard.up(toets(r)); return S(p); };
+    let s2 = await loopTot(kant, s.x, 15);
     await ok((Math.abs(s2.x - s.x) > 15 || await muur(kant)) && s2.kijk === kant, `${toets(kant)} loopt naar het midden (${s.x.toFixed(0)}→${s2.x.toFixed(0)})`);
     await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000); const vlak = await S(p);
-    await p.keyboard.down(toets(-kant)); await p.waitForTimeout(900); await p.keyboard.up(toets(-kant)); s = await S(p);
+    s = await loopTot(-kant, vlak.x, 10);
     await ok((Math.abs(s.x - vlak.x) > 10 || await muur(-kant)) && s.kijk === -kant, `${toets(-kant)} loopt terug en draait`);
     await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000);
     await p.waitForTimeout(200); const xs = (await S(p)).x; await p.waitForTimeout(500); await ok(Math.abs((await S(p)).x - xs) < 1, 'staat stil na loslaten (geen vanzelf bewegen)');
