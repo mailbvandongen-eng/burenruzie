@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.3.0', datum: '26 december 2026',
+    tekst: [
+      'De computer is een leukere tegenstander: hij wisselt van wapen, komt dichterbij als hij niets kan raken en duikt na zijn schot weg achter een muurtje.',
+      'Hij maakt ook fouten: soms vergeet hij de wind, gooit hij te kort of doet hij iets roekeloos.',
+      'Makkelijk, normaal en moeilijk verschillen nu echt. Moeilijk is lastig, maar niet meer onverslaanbaar.',
+      'Handgranaat, brandbom, mestbom, vuurwerk en gasfles komen verder. Eerst haalden ze de buren vaak niet.',
+      'Het beeld hapert niet meer als de computer nadenkt.',
+    ],
+  },
+  {
     versie: '7.2.0', datum: '26 december 2026',
     tekst: [
       'Acht nieuwe wapens vol vuur en knallen: vuurwerk, brandbom, onkruidbrander, gasfles, knalmat, napalm, grasmaaier en mestbom.',

@@ -19,7 +19,7 @@ export const RONDES = 10;         // na 10 rondes wint wie de buren de meeste sc
 // doel (luchtaanval: klik een doel), voertuig (bestuurbare helikopter). aantal = per team per spel (leeg = onbeperkt).
 export const WAPENS = {
   bazooka:     { naam: 'Bazooka', soort: 'schiet', v: 950, wind: 1, zwaarte: 1, straal: 42, schade: 48, duw: 520, beeld: 'w_bazooka' },
-  granaat:     { naam: 'Handgranaat', soort: 'gooi', v: 720, wind: 0, zwaarte: 1, stuiter: 0.42, lont: 3, straal: 44, schade: 48, duw: 520, beeld: 'w_granaat' },
+  granaat:     { naam: 'Handgranaat', soort: 'gooi', v: 830, wind: 0, zwaarte: 1, stuiter: 0.42, lont: 3, straal: 44, schade: 48, duw: 520, beeld: 'w_granaat' },
   shotgun:     { naam: 'Shotgun', soort: 'schot', schoten: 2, bereik: 700, straal: 9, schade: 25, duw: 320, beeld: 'w_shotgun' },
   homing:      { naam: 'Zoekraket', soort: 'schiet', doel: true, v: 700, wind: 0.6, zwaarte: 1, straal: 42, schade: 46, duw: 500, aantal: 2, beeld: 'raket_groen' },
   dynamiet:    { naam: 'Dynamiet', soort: 'leg', lont: 5, straal: 75, schade: 75, duw: 780, aantal: 2, beeld: 'w_dynamiet' },
@@ -27,14 +27,14 @@ export const WAPENS = {
   luchtaanval: { naam: 'Luchtaanval', soort: 'doel', bommen: 5, straal: 32, schade: 32, duw: 420, aantal: 1, beeld: 'vliegtuig1' },
   helikopter:  { naam: 'Helikopter', soort: 'voertuig', tijd: 12, straal: 46, schade: 48, duw: 520, aantal: 1, beeld: 'w_heli' },
   // burenwapens (7.2): vuur en knallen. na = wat er bij de inslag gebeurt (zie naKnal), barst = ontploft vanzelf na zoveel seconden
-  vuurwerk:    { naam: 'Vuurwerk', soort: 'schiet', v: 820, wind: 0.6, zwaarte: 0.35, barst: 0.95, straal: 24, schade: 20, duw: 300, na: 'sterren', aantal: 2, beeld: 'w_vuurpijl' },
-  brandbom:    { naam: 'Brandbom', soort: 'schiet', v: 680, wind: 0.4, zwaarte: 1, straal: 16, schade: 10, duw: 120, na: 'plas', aantal: 3, beeld: 'w_molotov' },
+  vuurwerk:    { naam: 'Vuurwerk', soort: 'schiet', v: 900, wind: 0.6, zwaarte: 0.35, barst: 1.3, straal: 24, schade: 20, duw: 300, na: 'sterren', aantal: 2, beeld: 'w_vuurpijl' },
+  brandbom:    { naam: 'Brandbom', soort: 'schiet', v: 880, wind: 0.4, zwaarte: 1, straal: 16, schade: 10, duw: 120, na: 'plas', aantal: 3, beeld: 'w_molotov' },
   brander:     { naam: 'Onkruidbrander', soort: 'straal', tijd: 1.8, bereik: 105, schade: 26, aantal: 3, beeld: 'w_brander' },
-  gasfles:     { naam: 'Gasfles', soort: 'gooi', v: 470, wind: 0, zwaarte: 1.15, stuiter: 0.3, straal: 66, schade: 62, duw: 760, na: 'vuur', aantal: 2, beeld: 'w_gasfles' },
+  gasfles:     { naam: 'Gasfles', soort: 'gooi', v: 680, wind: 0, zwaarte: 1.15, stuiter: 0.3, straal: 66, schade: 62, duw: 760, na: 'vuur', aantal: 2, beeld: 'w_gasfles' },
   knalmat:     { naam: 'Knalmat', soort: 'leg', ding: 'knalmat', aantal: 2, beeld: 'w_knalmat' },
   napalm:      { naam: 'Napalm', soort: 'doel', bommen: 7, bom: 'napalmbom', aantal: 1, beeld: 'w_napalm' },
   maaier:      { naam: 'Grasmaaier', soort: 'leg', ding: 'maaier', aantal: 2, beeld: 'w_maaier' },
-  mestbom:     { naam: 'Mestbom', soort: 'schiet', v: 640, wind: 0.5, zwaarte: 1, straal: 14, schade: 8, duw: 130, na: 'mest', aantal: 2, beeld: 'w_mest' },
+  mestbom:     { naam: 'Mestbom', soort: 'schiet', v: 860, wind: 0.5, zwaarte: 1, straal: 14, schade: 8, duw: 130, na: 'mest', aantal: 2, beeld: 'w_mest' },
   // geen wapens om te kiezen, wel dingen die ontploffen
   ster:        { zwaarte: 0.8, wind: 0.5, straal: 10, schade: 7, duw: 100, na: 'vonk' },
   rotje:       { straal: 15, schade: 7, duw: 210, na: 'vonk' },

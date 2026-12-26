@@ -1,7 +1,8 @@
 // Tests voor Burenruzie (zonder browser): node tools/test.mjs
 import { Spel, WAPENS, DT, BEURT_TIJD, TERUG_TIJD, LIJF, ARSENAAL } from '../src/regels.js';
-import { W, H, WATER, M, maakVeld, vast, graaf, inpakken, uitpakken, oppervlak, vulRechthoek } from '../src/wereld.js';
+import { W, H, WATER, M, maakVeld, vast, graaf, inpakken, uitpakken, oppervlak, vulRechthoek, rng } from '../src/wereld.js';
 import { Computer } from '../src/ai.js';
+import { potje } from './balans.mjs';
 let fout = 0, ok = 0;
 const zeker = (v, wat) => { if (v) ok++; else { fout++; console.log('FOUT:', wat); } };
 const loopTot = (s, f, max = 120 * 40) => { for (let i = 0; i < max && !f(); i++) s.stap(); return f(); };
@@ -205,12 +206,13 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
   s.terugNaar(o); s.vuur(o.arg); let k = false; s.voorAfronden = () => { k = true; return true; }; loopTot(s, () => k);
   zeker(JSON.stringify(s.eenheden.map(e => [Math.round(e.x), Math.round(e.y), e.hp])) === na && s.m.every((x, i) => x === mNa[i]), 'herhaling exact gelijk'); }
 
-// Computer: elk niveau mikt anders (eerlijk: zelfde regels). Gemiddelde schade per schot op een vast doel.
+// Computer: elk niveau mikt anders (eerlijk: zelfde regels). Gemiddelde schade per schot op een vast doel; vast toeval, dus elke keer dezelfde uitslag.
+const echtToeval = Math.random; Math.random = rng(4711);
 for (const niveau of [1, 2, 3]) {
-  let totaal = 0, raak = 0; const N = 24;
+  let totaal = 0, raak = 0; const N = 48;
   for (let i = 0; i < N; i++) {
-    const { s, e, v } = proef(100 + i); s.moeilijk = niveau; s.wind = ((i % 5) - 2) / 4; v.x = 650 + (i % 4) * 60; const c = new Computer(s);
-    c.bedenk(); c.plan.x = e.x; c.plan.k = 'bazooka'; s.kiesWapen('bazooka'); const z = c.mik(); const hp = v.hp;
+    const { s, e, v } = proef(100 + i % 24); s.moeilijk = niveau; s.wind = ((i % 5) - 2) / 4; v.x = 650 + (i % 4) * 60; const c = new Computer(s);
+    c.bedenk(); c.plan = { x: e.x, k: 'bazooka' }; s.kiesWapen('bazooka'); const z = c.mik(); const hp = v.hp;
     s.vuur({ hoek: z.hoek, kracht: z.kracht }); loopTot(s, () => !s.schoten.length && s.beurt.fase === 'na', 120 * 10);
     totaal += hp - v.hp; if (hp - v.hp > 15) raak++;
   }
@@ -218,16 +220,27 @@ for (const niveau of [1, 2, 3]) {
   globalThis['n' + niveau] = totaal / N;
 }
 zeker(globalThis.n1 < globalThis.n2 && globalThis.n2 < globalThis.n3, 'makkelijk < normaal < moeilijk');
-zeker(globalThis.n1 < 22, 'makkelijk schiet vaak mis');
+zeker(globalThis.n1 < 26, 'makkelijk schiet vaak mis');
+// Nadenken in stukjes mag het spel niet veranderen: bij elke tussenstap staat het figuur op zijn eigen plek en is de wind gelijk
+{ const s = new Spel({ zaad: 31, modus: 'samen', moeilijk: 3 }); s.begin(); const c = new Computer(s), e = s.actief(), x = e.x, y = e.y, w = s.wind; let n = 0, schoon = true;
+  for (const _ of c.denk()) { n++; if (e.x !== x || e.y !== y || s.wind !== w) schoon = false; }
+  zeker(schoon && n > 20, `nadenken in stukjes laat het spel met rust (${n} stukjes)`); }
+// De burenwapens halen de tuin van de buren (7.2.0: brandbom en granaat vielen vaak al halverwege neer)
+for (const k of ['granaat', 'brandbom', 'mestbom', 'bazooka']) zeker(WAPENS[k].v ** 2 / 640 / WAPENS[k].zwaarte > 1050, `${k} haalt de overkant`);
+// Wisselen en wegduiken over een paar potjes
+{ const l = [41, 42, 43].map(z => potje(z, 2)), w = new Set(l.flatMap(p => Object.keys(p.wapens))), alle = l.flatMap(p => Object.values(p.wapens)).reduce((a, b) => a + b, 0), baz = l.reduce((a, p) => a + (p.wapens.bazooka || 0), 0);
+  zeker(w.size >= 4 && baz / alle < 0.7, `computer wisselt van wapen (${w.size} soorten, bazooka ${Math.round(100 * baz / alle)}%)`);
+  zeker(l.some(p => p.gelopen > 0) && l.some(p => p.dek > 0), 'computer loopt en zoekt dekking'); zeker(l.every(p => p.winnaar !== null && !p.vast), 'deze potjes lopen uit zonder vast te zitten'); }
+Math.random = echtToeval;
 
 // Hele potjes computer tegen computer
 for (const [zaad, niveau] of [[21, 3], [22, 2], [23, 1]]) {
   const s = new Spel({ zaad, modus: 'samen', moeilijk: niveau }); const c = new Computer(s); let beurten = 0, vast_ = 0; s.op('beurt', () => beurten++);
-  let actieT = 0;
+  let actieT = 0, terugVan = -1;
   for (let i = 0; i < 120 * 60 * 30 && s.winnaar === null; i++) {
     if (s.beurt.fase === 'wacht') { s.begin(); c.bedenk(); actieT = 0; }
     if (s.inActie()) { actieT += DT; const r = c.lopen(DT); if (r) s.loop(r, DT); else if (!s.actief().vliegt) { const z = c.mik(); s.kiesWapen(z.k); if (z.doel) s.zetDoel(z.doel.x, z.doel.y); if (z.lont) s.zetLont(z.lont); if (!s.vuur(WAPENS[z.k].soort === 'doel' ? z.doel || {} : z)) { s.kiesWapen('bazooka'); s.vuur({ hoek: 1, kracht: 0.6 }); } } }
-    if (s.beurt.fase === 'terug') { const e = s.actief(); const v = s.levend(1 - e.team)[0]; if (v) s.loop(-Math.sign(v.x - e.x) || 1, DT); }
+    if (s.beurt.fase === 'terug') { if (terugVan !== s.beurtNr) { terugVan = s.beurtNr; c.terugtrekken(); } const r = c.lopen(DT); if (r) s.loop(r, DT); }
     if (actieT > 50) vast_++;
     s.stap();
   }

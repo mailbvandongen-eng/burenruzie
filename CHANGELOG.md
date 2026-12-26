@@ -1,5 +1,15 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.3.0 · 26 december 2026
+- Fase 5 van Bobs opdracht: computertegenstander en balans. Vooral `src/ai.js`.
+- Gemeten beginstand (7.2.0): bazooka in ruim 80% van de beurten, makkelijk liep nooit, moeilijk won 8 van 8. Nieuw meetprogramma: `node tools/balans.mjs [potjes] [zaad] [niveau]`.
+- Wapens: per beurt een andere greep, straf op de laatste twee wapens, eigen waardering voor burenwapens (`ECHT`). Bazooka nu 35 à 45%.
+- Tactische fouten (`fout`: wind, roekeloos, kort, ver, blijf), inschieten op hetzelfde doel, niet beurt na beurt zijn eigen huis raken.
+- Lopen: plekken met dekking tellen mee; niets te raken = naar de buren toe; na het schot `terugtrekken()`; weg bij vuur, mest en mijnen.
+- Nadenken in stukjes (`*denk()`), zodat het beeld doorloopt. Het duurde op de server ruim een seconde aan één stuk.
+- Bereik omhoog: handgranaat 720→830, brandbom 680→880, mestbom 640→860, gasfles 470→680, vuurwerk 820→900 en langer onderweg. De tuinen liggen 900 tot 1200 uit elkaar; de meeste haalden dat niet.
+- Test "makkelijk < normaal < moeilijk" gebruikt nu vast toeval en faalt niet meer af en toe.
+
 ## 7.2.0 · 26 december 2026
 - Fase 4 van Bobs opdracht, op zijn verzoek met vuur en explosies in plaats van tuinslang, bladblazer en kabouter.
 - Acht wapens in `WAPENS` (regels.js). Nieuw wapen toevoegen: regel in `WAPENS` + `ARSENAAL`, plaatje `assets/2d/w_*.png`, eventueel `na` (gevolg bij inslag, `naKnal`) of `ding` (voorwerp dat zelf iets doet).

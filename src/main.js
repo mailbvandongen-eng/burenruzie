@@ -430,8 +430,14 @@ function tekenBesturing() {
 async function computerBeurt(nog) {
   const n = NIVEAU[spel.moeilijk] || NIVEAU[2];
   await wacht(800); if (!nog()) return; spel.begin();
-  await wacht(n.denk[0] + Math.random() * (n.denk[1] - n.denk[0])); if (!nog()) return; // nadenken
-  const plan = computer.bedenk(); spel.kiesWapen(plan.k);
+  // nadenken in stukjes, zodat het beeld vloeiend blijft; op een traag toestel grotere stukjes, anders duurt de beurt te lang
+  const klaarOm = performance.now() + n.denk[0] + Math.random() * (n.denk[1] - n.denk[0]), gen = computer.denk(); let plan = null, stuk = 6;
+  while (!plan) {
+    const t0 = performance.now(); while (!plan && performance.now() - t0 < stuk) { const q = gen.next(); if (q.done) plan = q.value; }
+    const t1 = performance.now(); await wacht(0); if (!nog() || !spel.inActie()) return; stuk = Math.min(250, Math.max(6, performance.now() - t1));
+  }
+  await wacht(Math.max(0, klaarOm - performance.now())); if (!nog() || !spel.inActie()) return;
+  spel.kiesWapen(plan.k);
   stand.aiLopen = true; while (nog() && spel.inActie() && stand.aiLopen) await wacht(50);
   while (nog() && spel.actief()?.vliegt) await wacht(50);
   if (!nog() || !spel.inActie()) return;
@@ -454,9 +460,9 @@ async function computerBeurt(nog) {
     if (!spel.vuur({ hoek: z2.hoek, kracht: 1 })) spel.stopBeurt();
   }
   // terugtrekken na het schieten
-  stand.aiTerug = true; await wacht(TERUG_MS); stand.aiTerug = false;
+  stand.aiTerug = 1; await wacht(TERUG_MS); stand.aiTerug = false;
 }
-const TERUG_MS = 2500;
+const TERUG_MS = 3400;
 
 // ---------- herhaling ----------
 function voorAfronden() {
@@ -537,9 +543,7 @@ function lus(nu) {
         if (spel.volger) { if (stand.live && e && !e.vliegt && ['actie', 'terug'].includes(spel.beurt.fase)) { e.x += (stand.live.x - e.x) * 0.12; e.y += (stand.live.y - e.y) * 0.12; liep = stand.live.loopt; } }
         else if (aiAan(spel.beurt.team)) {
           if (stand.aiLopen && spel.inActie()) { const r = computer.lopen(DT); if (r) { if (spel.loop(r, DT)) liep = true; } else if (!e.vliegt) stand.aiLopen = false; }
-          if (stand.aiTerug && spel.beurt.fase === 'terug' && e && !e.vliegt) { const v = spel.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; const kant = e.team ? 1 : -1, dk = spel.bouw.el.filter(d => d.tex === 'muurtje_boven' && d.staat === 'vast').map(d => d.x + kant * 13).sort((a, b) => Math.abs(a - e.x) - Math.abs(b - e.x))[0];
-            if (dk !== undefined && Math.abs(dk - e.x) < 170) { if (Math.abs(dk - e.x) > 2 && spel.loop(Math.sign(dk - e.x), DT)) liep = true; } // achter een muurtje duiken
-            else if (v && Math.abs(v.x - e.x) < 220 && spel.loop(-Math.sign(v.x - e.x) || 1, DT)) liep = true; }
+          if (stand.aiTerug && spel.beurt.fase === 'terug' && e) { if (stand.aiTerug === 1) { computer.terugtrekken(); stand.aiTerug = 2; } const r = computer.lopen(DT); if (r && spel.loop(r, DT)) liep = true; } // dekking zoeken
         } else if (ik.lopen && e && !e.vliegt && spel.kanBewegen()) { if (spel.loop(ik.lopen, DT)) liep = true; }
       }
       spel.stap(DT); stand.stapTel = (stand.stapTel || 0) + 1;
