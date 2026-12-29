@@ -1,5 +1,14 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.5.0 · 29 december 2026
+- Op verzoek van Bob: eigen gezinnen met eigen namen, en tegen elkaar spelen met een code via WhatsApp.
+- `src/gezin.js`: venster "Mijn gezin / De buren", bewaard in `burenruzie-gezin` en `burenruzie-buren`; alles van een ander toestel gaat door `schoonGezin`. `new Spel({ gezinnen })`.
+- Online: kamercode van 5 tekens (oude links van 12 blijven werken), code, link of heel WhatsApp-bericht plakken kan (`leesCode`). Nodig omdat een link op de iPhone in Safari opent en niet in de app op het beginscherm.
+- Server (`online/worker.js`): gezin per speler, kant kiezen (`plek`), starten kan pas met iemand aan beide kanten.
+- Twee spelers in één team: om en om een figuur, elk uit zijn eigen gezin.
+- Namen boven de figuren (Bob: "je moet de namen ook kunnen lezen"): minstens 15 punten bij elke zoom, wit met teamrand, schuiven boven elkaar (`zetNamen` in beeld.js). Waren zo'n 9 punten. Rechtop staat de gezinsnaam onder de balk.
+- Nieuwe test `tools/gezin.cjs`.
+
 ## 7.4.0 · 26 december 2026
 - Op verzoek van Bob: euro's uit beeld (bovenbalk en zwevende bedragen) en geen schadeformulier. Per gezin één balk van 100 naar 0 (`spel.leven(team)`).
 - Winnen: balk van de buren op 0. Noodrem na 20 rondes (was 10): volste balk wint, niet meer de minste huisschade.

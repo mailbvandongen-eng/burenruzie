@@ -13,13 +13,13 @@ const wacht = ms => new Promise(r => setTimeout(r, ms));
   const A = await tel({ width: 667, height: 375 }), B = await tel({ width: 667, height: 375 });
   // wachtkamer
   await A.goto(url); await A.waitForSelector('#beginKnoppen:not(.verborgen)', { timeout: 90000 }); await A.tap('#onlineKnop'); await naam(A, 'Bob');
-  const href = await A.getAttribute('#onlineApp', 'href'), link = decodeURIComponent(href).match(/https?:\/\/(?!wa\.me)\S+\?potje=[a-z0-9]{12}/)?.[0];
+  const href = await A.getAttribute('#onlineApp', 'href'), link = decodeURIComponent(href).match(/https?:\/\/(?!wa\.me)\S+\?potje=[a-z0-9]{5}/)?.[0];
   ok(href.startsWith('https://wa.me/?text=') && link, 'WhatsApp-knop met de link naar dit potje'); ok(await A.isDisabled('#onlineStart'), 'alleen starten kan niet');
   await B.goto(link); await naam(B, 'Jan <b>'); ok(await tot(A, () => document.querySelectorAll('.plek:not(.leeg)').length === 2, 10000), 'Bob ziet Jan binnenkomen');
   await A.screenshot({ path: '/tmp/beleg-test/online-kamer.png' }); ok(!(await B.isVisible('#onlineStart')), 'alleen de maker kan starten');
   await A.tap('#onlineStart'); const speelt = () => { const g = window.__burenruzie; return g.spel && g.online.nr > 0 && !g.stand.nieuweStaat && g.spel.modus === 'online'; };
   ok(await tot(A, speelt, 30000) && await tot(B, speelt, 30000), 'potje start bij allebei');
-  let a = await S(A), c = await S(B); ok(a.pos === c.pos && a.mijn !== c.mijn, 'zelfde stand, precies één is aan de beurt'); ok(a.namen.includes('Bob') && a.namen.includes('Jan b') && a.namen === c.namen, 'figuren heten naar de speler');
+  let a = await S(A), c = await S(B); ok(a.pos === c.pos && a.mijn !== c.mijn, 'zelfde stand, precies één is aan de beurt'); ok(a.namen === c.namen && await A.evaluate(() => window.__burenruzie.spel.teams.map(t => t.naam).join()) === 'Bob,Jan b', 'zonder eigen gezin: team heet naar de speler');
   const wie = async () => (await S(A)).mijn ? [A, B] : [B, A];
   // beurten: lopen, schieten, zelfde uitkomst
   for (let r = 0; r < 3; r++) {

@@ -13,14 +13,23 @@ export default {
     const kop = mag ? { 'Access-Control-Allow-Origin': oorsprong, 'Vary': 'Origin' } : {};
     if (!mag) return new Response('Niet toegestaan', { status: 403 });
     if (url.pathname === '/nieuw' && req.method === 'POST') {
-      const id = willekeurig(12); await env.KAMER.get(env.KAMER.idFromName(id)).maak();
+      let id = null; for (let i = 0; i < 6 && !id; i++) { const c = willekeurig(5); if (await env.KAMER.get(env.KAMER.idFromName(c)).maak()) id = c; } // korte code om over te typen; bezet = een andere
+      if (!id) return new Response('Probeer opnieuw', { status: 503, headers: kop });
       return Response.json({ id }, { headers: kop });
     }
-    const m = url.pathname.match(/^\/kamer\/([a-z0-9]{12})$/);
+    const m = url.pathname.match(/^\/kamer\/([a-z0-9]{12}|[a-z0-9]{5})$/);
     if (m && req.headers.get('Upgrade') === 'websocket') return env.KAMER.get(env.KAMER.idFromName(m[1])).fetch(req);
     return new Response('Niet gevonden', { status: 404, headers: kop });
   },
 };
+
+const FIGUREN = ['male1', 'female1', 'male2', 'female2', 'male3', 'female3', 'male4', 'female4'];
+const schoon = (s, n) => [...String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>&"`]/g, '').trim()].slice(0, n).join('').trim();
+// eigen gezin van een speler: alleen bekende figuren en korte namen (zelfde regels als src/gezin.js)
+function schoonGezin(g) {
+  if (!g || typeof g !== 'object' || !Array.isArray(g.leden) || g.leden.length !== 4 || !g.leden.every(l => FIGUREN.includes(l?.fig))) return null;
+  return { naam: schoon(g.naam, 14), leden: g.leden.map(l => ({ fig: l.fig, naam: schoon(l.naam, 12) })) };
+}
 
 export class Kamer extends DurableObject {
   constructor(ctx, env) {
@@ -29,9 +38,9 @@ export class Kamer extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   async maak() {
-    if (this.k) return;
+    if (this.k) return false;
     this.k = { spelers: [], begonnen: false, afgelopen: false, nr: 0, wie: null, over: false, team: 0, j: 0 };
-    await this.bewaar(); await this.ctx.storage.setAlarm(Date.now() + BEWAAR);
+    await this.bewaar(); await this.ctx.storage.setAlarm(Date.now() + BEWAAR); return true;
   }
   bewaar() { this.k.laatst = Date.now(); return this.ctx.storage.put('kamer', this.k); }
   async fetch() {
@@ -47,7 +56,7 @@ export class Kamer extends DurableObject {
   zendKamer(weg = null) {
     const er = this.aanwezig(weg), k = this.k;
     for (const w of this.ctx.getWebSockets()) { const jij = this.wieIs(w); if (jij === null || w === weg) continue;
-      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id) })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
+      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id), gezin: s.gezin || null })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
   }
   baas(er) { return (this.k.spelers.find(s => er.has(s.id)) || this.k.spelers[0])?.id ?? null; } // de eerste die er is mag starten
   async staatBericht() { const k = this.k; return { t: 'staat', nr: k.nr, wie: k.wie, over: k.over, staat: await this.ctx.storage.get('staat') }; }
@@ -61,9 +70,15 @@ export class Kamer extends DurableObject {
     if (d.t === 'hallo') return ik === null ? this.hallo(ws, d) : undefined;
     if (ik === null) return;
     if (d.t === 'live') { if (ik === k.wie && d.nr === k.nr && !k.afgelopen && ruw.length <= MAX_LIVE) this.zend(ruw, ws); return; }
+    if ((d.t === 'gezin' || d.t === 'plek') && (!k.begonnen || k.afgelopen)) { // in de wachtkamer: ander gezin of andere kant
+      const s = k.spelers.find(s => s.id === ik); if (!s) return;
+      if (d.t === 'gezin') s.gezin = schoonGezin(d.gezin);
+      else { if (![0, 1, 2, 3].includes(d.plek) || k.spelers.some(a => a.plek === d.plek)) return; s.plek = d.plek; }
+      await this.bewaar(); this.zendKamer(); return;
+    }
     if (d.t === 'start') {
-      const er = this.aanwezig(); if ((k.begonnen && !k.afgelopen) || ik !== this.baas(er) || er.size < 2 || !this.goed(d)) return;
-      k.spelers = k.spelers.filter(s => er.has(s.id)); k.spelers.forEach((s, i) => { s.plek = i; }); // wie weg is speelt niet mee
+      const er = this.aanwezig(); if ((k.begonnen && !k.afgelopen) || ik !== this.baas(er) || ![0, 1].every(t => k.spelers.some(s => er.has(s.id) && s.plek % 2 === t)) || !this.goed(d)) return;
+      k.spelers = k.spelers.filter(s => er.has(s.id)); // wie weg is speelt niet mee
       Object.assign(k, { begonnen: true, afgelopen: false }); return this.nieuweBeurt(d, 1);
     }
     if (ik !== k.wie || !k.begonnen || k.afgelopen) return;
@@ -77,13 +92,13 @@ export class Kamer extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + (this.aanwezig().has(this.k.wie) ? BEURT_MAX : WEG_NA));
   }
   async hallo(ws, d) {
-    const k = this.k, naam = String(d.naam || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 12) || 'Buur';
+    const k = this.k, naam = schoon(d.naam, 12) || 'Buur', vrij = [0, 1, 2, 3].find(p => !k.spelers.some(s => s.plek === p));
     let s = k.spelers.find(s => typeof d.geheim === 'string' && s.geheim === d.geheim);
     if (!s) {
       if (k.begonnen || k.spelers.length >= 4) { ws.send(JSON.stringify({ t: 'nee', reden: k.begonnen ? 'bezig' : 'vol' })); ws.close(4003, 'nee'); return; }
       const g = typeof d.geheim === 'string' && /^[a-z0-9-]{16,64}$/.test(d.geheim) ? d.geheim : crypto.randomUUID();
-      s = { id: (k.volg = (k.volg || 0) + 1), geheim: g, naam, plek: k.spelers.length }; k.spelers.push(s);
-    } else if (!k.begonnen) s.naam = naam;
+      s = { id: (k.volg = (k.volg || 0) + 1), geheim: g, naam, plek: vrij, gezin: schoonGezin(d.gezin) }; k.spelers.push(s);
+    } else if (!k.begonnen || k.afgelopen) Object.assign(s, { naam, gezin: schoonGezin(d.gezin) });
     for (const w of this.ctx.getWebSockets()) if (w !== ws && this.wieIs(w) === s.id) { w.serializeAttachment(null); try { w.close(4001, 'elders'); } catch { } } // zelfde speler, nieuwe verbinding
     ws.serializeAttachment({ id: s.id }); await this.bewaar(); this.zendKamer();
     if (k.begonnen && !k.afgelopen) {

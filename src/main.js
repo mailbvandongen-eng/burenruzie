@@ -7,6 +7,7 @@ import { Geluid } from './geluid.js';
 import { icoon } from './iconen.js';
 import { VERSIE, VERSIES } from './versies.js';
 import { initGamepad, PAD } from './gamepad.js';
+import { GezinVenster, FIGUREN, leesGezin, standaardGezin, portret, schoneNaam } from './gezin.js';
 import { Online } from './online.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +24,7 @@ function zetZoom(z) { stand.zoom = Math.max(260, Math.min(2100, z)); beeld.cam.d
 const bewaardeZoom = (sl) => { const z = +localStorage.getItem(sl); return z ? Math.max(260, Math.min(2100, z)) : null; };
 const stand = { zoom: bewaardeZoom(zoomSleutel()), richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
 // online: main.js levert wat er met het spel gebeurt, online.js de verbinding en de wachtkamer
-const online = new Online({ nieuwSpel: () => beurtInfo(new Spel({ modus: 'online', moeilijk: 2 })), opStaat: (staat) => { stand.nieuweStaat = { staat, sinds: performance.now() }; }, opLive: (d) => opLive(d), opEinde: (d) => opEinde(d), opSpelers: () => toonNamen(), weg: () => { $('einde').classList.add('verborgen'); toonNamen(); naarBegin(); } });
+const online = new Online({ nieuwSpel: () => beurtInfo(new Spel({ modus: 'online', moeilijk: 2, gezinnen: online.gezinnen() })), opStaat: (staat) => { stand.nieuweStaat = { staat, sinds: performance.now() }; }, opLive: (d) => opLive(d), opEinde: (d) => opEinde(d), opSpelers: () => toonNamen(), gezin: (klaar) => gezinVenster.open(false, klaar), weg: () => { $('einde').classList.add('verborgen'); toonNamen(); naarBegin(); } });
 const aiAan = (team) => online.aan ? online.over && online.mijnBeurt() : !!spel.teams[team]?.ai; // online valt de computer in als iemand weg is
 window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand, geluid, online };
 beeld.opMaat = () => { stand.zoom = bewaardeZoom(zoomSleutel()); };
@@ -58,7 +59,7 @@ function begin(o, bewaard = null) {
   if (online.aan) koppelOnline();
   spel.voorAfronden = voorAfronden; beeld.koppel(spel); koppelGebeurtenissen();
   ['begin', 'menu', 'einde'].forEach(id => $(id).classList.add('verborgen')); $('boven').classList.remove('verborgen');
-  beurtBegonnen({ team: spel.beurt.team, geladen: true });
+  toonNamen(); beurtBegonnen({ team: spel.beurt.team, geladen: true });
 }
 
 // ---------- online ----------
@@ -69,11 +70,11 @@ function laadOnline() { // de stand aan het begin van een beurt: voor iedereen g
   const { staat } = stand.nieuweStaat; stand.nieuweStaat = null; let b; try { b = JSON.parse(staat); } catch { return; }
   for (const t of b.teams || []) for (const k in t.munitie) t.munitie[k] = Math.round(getal(t.munitie[k], 0, 99)); // komt van een andere telefoon
   if (b.beurt) { if (!ARSENAAL.includes(b.beurt.wapen)) b.beurt.wapen = 'bazooka'; b.beurt.lont = getal(b.beurt.lont, 1, 5, 3); }
+  for (const e of b.eenheden || []) { e.naam = schoneNaam(e.naam) || 'Buur'; if (!FIGUREN.includes(e.fig)) e.fig = FIGUREN[0]; } for (const t of b.teams || []) t.naam = schoneNaam(t.naam, 28);
   begin(null, b);
 }
 function koppelOnline() {
   const s = spel; s.volger = !online.mijnBeurt();
-  for (const t of [0, 1]) s.eenheden.filter(e => e.team === t).forEach((e, j) => { e.naam = online.vanWie(t, j)?.naam || 'Computer'; }); // je ziet zo welke figuren van wie zijn
   toonNamen(); if (s.volger) return;
   const plek = () => { const e = s.actief(); return { x: rond(e.x), y: rond(e.y), kijk: e.kijk }; }, vuur = s.vuur.bind(s), bom = s.bomLos.bind(s);
   s.vuur = (arg = {}) => { const b = s.beurt, v = { k: 'vuur', ...plek(), w: b.wapen, l: b.lont, d: b.doel, arg }; const r = vuur(arg); if (r) online.live(v); return r; };
@@ -81,7 +82,7 @@ function koppelOnline() {
 }
 function toonNamen() {
   document.body.classList.toggle('online', online.aan);
-  ['Blauw', 'Rood'].forEach((n, t) => { const l = online.aan ? online.spelers.filter(p => p.plek % 2 === t) : []; $('team' + t).querySelector('.teamNaam').textContent = l.length ? l.map(p => p.naam).join(' + ') : n; });
+  ['Blauw', 'Rood'].forEach((n, t) => { $('team' + t).querySelector('.teamNaam').textContent = !demo && spel?.teams[t].naam || n; });
 }
 let liveKlok = 0;
 function stuurLive(nu, liep) { // zo'n 12 keer per seconde: waar ik ben en hoe ik richt
@@ -345,6 +346,7 @@ const zichtbaar = (id) => !$(id).classList.contains('verborgen');
 function padLaag() {
   const knoppen = (sel) => [...document.querySelectorAll(sel)];
   if (zichtbaar('tekstVenster')) return { id: 'tekst', els: knoppen('#tekstVenster button, #nietMeer'), back: () => $('tekstDicht').click(), modal: true, scroll: $('tekstInhoud').parentElement };
+  if (zichtbaar('gezin')) return { id: 'gezin', els: knoppen('#gezin button'), back: () => $('gezinKlaar').click(), modal: true };
   if (zichtbaar('einde')) return { id: 'einde', els: knoppen('#einde button'), back: () => { }, modal: true };
   if (zichtbaar('menu')) return { id: 'menu', els: knoppen('#menu button:not(.verborgen)'), back: () => $('menuVerder').click(), modal: true };
   if (zichtbaar('online')) return { id: 'online', els: knoppen('#online button, #online a'), back: () => $('onlineWeg').click(), modal: true };
@@ -484,11 +486,15 @@ function startHerhaling() {
 
 // ---------- einde, begin, menu ----------
 function toonEinde(winnaar) { const s = $('eindSchild'); s.innerHTML = ''; s.style.background = winnaar >= 0 ? KLEUR_CSS[winnaar] : '#888'; s.style.borderRadius = '50%'; s.style.border = '6px solid #fff'; $('einde').classList.remove('verborgen'); }
-$('nogEens').addEventListener('click', () => { if (online.aan) { $('einde').classList.add('verborgen'); online.toonKamer(); } else begin({ ...opties, zaad: undefined }); });
+$('nogEens').addEventListener('click', () => { if (online.aan) { $('einde').classList.add('verborgen'); online.toonKamer(); } else nieuwPotje(opties); });
 $('naarBegin').addEventListener('click', () => { $('einde').classList.add('verborgen'); if (online.aan) online.verlaat(); else naarBegin(); });
-function naarBegin() { startDemo(); $('begin').classList.remove('verborgen'); $('menu').classList.add('verborgen'); toonVerder(); }
-document.querySelectorAll('[data-niveau]').forEach(k => k.addEventListener('click', () => begin({ modus: 'computer', moeilijk: +k.dataset.niveau })));
-$('samen').addEventListener('click', () => begin({ modus: 'samen', moeilijk: 2 }));
+function naarBegin() { startDemo(); toonGezinKnop(); $('begin').classList.remove('verborgen'); $('menu').classList.add('verborgen'); toonVerder(); }
+document.querySelectorAll('[data-niveau]').forEach(k => k.addEventListener('click', () => nieuwPotje({ modus: 'computer', moeilijk: +k.dataset.niveau })));
+$('samen').addEventListener('click', () => nieuwPotje({ modus: 'samen', moeilijk: 2 }));
+function nieuwPotje(o) { begin({ modus: o.modus, moeilijk: o.moeilijk, gezinnen: [leesGezin(0), leesGezin(1)] }); }
+const gezinVenster = new GezinVenster();
+function toonGezinKnop() { $('gezinKnop').replaceChildren(...(leesGezin(0) || standaardGezin(0)).leden.map(l => portret(l.fig)), document.createTextNode(leesGezin(0)?.naam || 'Mijn gezin')); }
+$('gezinKnop').addEventListener('click', () => gezinVenster.open(true, toonGezinKnop)); toonGezinKnop();
 $('verder').addEventListener('click', () => { try { begin(null, JSON.parse(localStorage.getItem(OPSLAG))); } catch { localStorage.removeItem(OPSLAG); toonVerder(); } });
 $('menuKnop').addEventListener('click', () => { $('menuGeluid').textContent = geluid.aan ? 'Geluid uit' : 'Geluid aan'; $('menu').classList.remove('verborgen'); });
 $('menuVerder').addEventListener('click', () => $('menu').classList.add('verborgen'));

@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.5.0', datum: '29 december 2026',
+    tekst: [
+      'Stel je eigen gezin samen: kies vier figuren, geef ze een naam en geef je gezin een naam. De buren kun je ook aanpassen.',
+      'Speel tegen elkaar met een code van vijf letters en cijfers. Stuur hem via WhatsApp, de ander vult hem in bij "Online met vrienden".',
+      'Online neem je je eigen gezin mee. In de wachtkamer kies je zelf of je Blauw of Rood bent, ook met drie of vier spelers.',
+      'Namen zijn goed te lezen: groter, bij elke zoom, en nooit meer over elkaar.',
+    ],
+  },
+  {
     versie: '7.4.0', datum: '26 december 2026',
     tekst: [
       'Geen euro\'s meer. Elk gezin heeft één balk die van 100 naar 0 gaat.',

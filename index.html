@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=7.4.0-8380cd7d">
+<link rel="stylesheet" href="src/stijl.css?v=7.5.0-74e76d38">
 </head>
 <body>
 <div id="spel"></div>
@@ -64,8 +64,9 @@
         <button class="knop" data-niveau="3">Moeilijk</button>
       </div>
       <div class="kop">Met anderen</div>
-      <button class="knop" id="onlineKnop">Online met vrienden</button>
-      <button class="knop" id="samen">Samen op één telefoon</button>
+      <div class="tweeling"><button class="knop" id="onlineKnop">Online met vrienden</button>
+      <button class="knop" id="samen">Samen op één telefoon</button></div>
+      <button class="knop" id="gezinKnop"></button>
     </div>
     <button class="versie" id="versieKnop"></button>
   </div>
@@ -75,9 +76,12 @@
 <div id="online" class="scherm verborgen">
   <div class="beginKaart">
     <h2 id="onlineKop">Online potje</h2>
-    <form id="onlineNaamRij"><input id="onlineNaam" maxlength="12" placeholder="Je naam" autocomplete="nickname" enterkeyhint="go" aria-label="Je naam"><button class="knop" id="onlineIn">Verder</button></form>
+    <form id="onlineNaamRij"><input id="onlineNaam" maxlength="12" placeholder="Je naam" autocomplete="nickname" enterkeyhint="go" aria-label="Je naam"><button class="knop" id="onlineIn">Nieuw potje</button></form>
+    <form id="onlineCodeRij"><input id="onlineCode" placeholder="Code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Code van een vriend"><button class="knop" id="onlineMee">Doe mee</button></form>
     <div id="onlineKamer" class="verborgen">
+      <button id="onlineCodeGroot" aria-label="Kopieer de code"></button>
       <div id="onlinePlekken"></div>
+      <button class="knop" id="onlineGezin">Mijn gezin</button>
       <a class="knop whatsapp" id="onlineApp" target="_blank" rel="noopener">Nodig uit via WhatsApp</a>
       <button class="knop" id="onlineKopie">Kopieer de link</button>
       <button class="knop" id="onlineStart">Start</button>
@@ -87,6 +91,17 @@
   </div>
 </div>
 <div id="geenVerbinding" class="verborgen" role="status" aria-label="Verbinding zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"/></svg></div>
+
+<!-- Eigen gezin samenstellen -->
+<div id="gezin" class="scherm verborgen">
+  <div class="beginKaart">
+    <div id="gezinTabs" class="rij"><button class="knop" data-gezin="0">Mijn gezin</button><button class="knop" data-gezin="1">De buren</button></div>
+    <input id="gezinNaam" maxlength="14" placeholder="Naam van het gezin" autocomplete="off" enterkeyhint="done" aria-label="Naam van het gezin">
+    <div id="gezinLeden"></div>
+    <div id="gezinKeuze"></div>
+    <button class="knop hoofd" id="gezinKlaar">Klaar</button>
+  </div>
+</div>
 
 <!-- Menu -->
 <div id="menu" class="scherm verborgen">
@@ -119,8 +134,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=7.4.0-8380cd7d","./src/beeld.js":"./src/beeld.js?v=7.4.0-8380cd7d","./src/bouw.js":"./src/bouw.js?v=7.4.0-8380cd7d","./src/gamepad.js":"./src/gamepad.js?v=7.4.0-8380cd7d","./src/geluid.js":"./src/geluid.js?v=7.4.0-8380cd7d","./src/huisbeeld.js":"./src/huisbeeld.js?v=7.4.0-8380cd7d","./src/iconen.js":"./src/iconen.js?v=7.4.0-8380cd7d","./src/main.js":"./src/main.js?v=7.4.0-8380cd7d","./src/online.js":"./src/online.js?v=7.4.0-8380cd7d","./src/regels.js":"./src/regels.js?v=7.4.0-8380cd7d","./src/versies.js":"./src/versies.js?v=7.4.0-8380cd7d","./src/wereld.js":"./src/wereld.js?v=7.4.0-8380cd7d","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=7.4.0-8380cd7d","./lib/planck.mjs":"./lib/planck.mjs?v=7.4.0-8380cd7d","./lib/three-addons.js":"./lib/three-addons.js?v=7.4.0-8380cd7d","./lib/three.module.js":"./lib/three.module.js?v=7.4.0-8380cd7d"}}</script>
-<script type="module" src="./src/main.js?v=7.4.0-8380cd7d"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=7.5.0-74e76d38","./src/beeld.js":"./src/beeld.js?v=7.5.0-74e76d38","./src/bouw.js":"./src/bouw.js?v=7.5.0-74e76d38","./src/gamepad.js":"./src/gamepad.js?v=7.5.0-74e76d38","./src/geluid.js":"./src/geluid.js?v=7.5.0-74e76d38","./src/gezin.js":"./src/gezin.js?v=7.5.0-74e76d38","./src/huisbeeld.js":"./src/huisbeeld.js?v=7.5.0-74e76d38","./src/iconen.js":"./src/iconen.js?v=7.5.0-74e76d38","./src/main.js":"./src/main.js?v=7.5.0-74e76d38","./src/online.js":"./src/online.js?v=7.5.0-74e76d38","./src/regels.js":"./src/regels.js?v=7.5.0-74e76d38","./src/versies.js":"./src/versies.js?v=7.5.0-74e76d38","./src/wereld.js":"./src/wereld.js?v=7.5.0-74e76d38","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=7.5.0-74e76d38","./lib/planck.mjs":"./lib/planck.mjs?v=7.5.0-74e76d38","./lib/three-addons.js":"./lib/three-addons.js?v=7.5.0-74e76d38","./lib/three.module.js":"./lib/three.module.js?v=7.5.0-74e76d38"}}</script>
+<script type="module" src="./src/main.js?v=7.5.0-74e76d38"></script>
 <!-- /versie -->
 </body>
 </html>

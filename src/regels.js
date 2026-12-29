@@ -47,7 +47,7 @@ export const WAPENS = {
   vat:         { straal: 55, schade: 50, duw: 600 },
 };
 export const ARSENAAL = ['bazooka', 'granaat', 'shotgun', 'brandbom', 'vuurwerk', 'brander', 'gasfles', 'knalmat', 'maaier', 'mestbom', 'homing', 'dynamiet', 'mijn', 'luchtaanval', 'napalm', 'helikopter'];
-const NAMEN = [['Bas', 'Ingrid', 'Henk', 'Fenna'], ['Ruud', 'Sanne', 'Kees', 'Mila']];
+export const NAMEN = [['Bas', 'Ingrid', 'Henk', 'Fenna'], ['Ruud', 'Sanne', 'Kees', 'Mila']];
 export { WAARDE };
 export const FIGUUR = [['male1', 'female1', 'male2', 'female2'], ['male3', 'female3', 'male4', 'female4']];
 
@@ -68,12 +68,13 @@ export class Spel {
     this.maakBouw(veld.huizen, veld.m); this.bouw.n = zaad % 2147483647; this.bouw.bouwWereld();
     this.modus = opties.modus || 'computer'; this.moeilijk = opties.moeilijk ?? 2;
     this.randZaad = zaad ^ 0x5bd1e995;
-    this.teams = [0, 1].map(i => ({ nr: i, ai: this.modus === 'computer' && i === 1, beurtIdx: 0, munitie: Object.fromEntries(ARSENAAL.filter(k => WAPENS[k].aantal).map(k => [k, WAPENS[k].aantal])) }));
+    const gezin = (t) => opties.gezinnen?.[t]; // eigen gezin: { naam, leden: [{ fig, naam }] }
+    this.teams = [0, 1].map(i => ({ nr: i, naam: gezin(i)?.naam || '', ai: this.modus === 'computer' && i === 1, beurtIdx: 0, munitie: Object.fromEntries(ARSENAAL.filter(k => WAPENS[k].aantal).map(k => [k, WAPENS[k].aantal])) }));
     // twee figuren in huis (woonkamer, slaapkamer), twee in de achtertuin
     this.eenheden = []; this.objecten = []; this.volgId = 1;
     for (const t of [0, 1]) {
       const binnen = this.bouw.plekken.filter(p => p.team === t), tuin = veld.plekken[t].slice();
-      for (let j = 0; j < PER_TEAM; j++) { const p = j < binnen.length ? binnen[j] : { x: tuin.shift() }; this.nieuweEenheid(t, j, p.x, p.y); }
+      for (let j = 0; j < PER_TEAM; j++) { const p = j < binnen.length ? binnen[j] : { x: tuin.shift() }; const e = this.nieuweEenheid(t, j, p.x, p.y), lid = gezin(t)?.leden?.[j]; if (lid) Object.assign(e, { naam: lid.naam, fig: lid.fig }); }
     }
     this.wind = 0; this.beurtNr = 0; this.winnaar = null; this.rust = 0;
     this.beurt = null; this.startBeurt(this.modus === 'computer' || this.rnd() < 0.5 ? 0 : 1);

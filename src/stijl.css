@@ -263,3 +263,32 @@ body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; }
 @media (max-width: 430px) { .leefGetal { font-size: 17px; min-width: 31px; } .kolom { gap: 5px; } .kolom .leven { width: clamp(38px, 16vw, 70px); } }
 @media (max-width: 410px) { .team { flex: 1 1 0; min-width: 0; padding: 0 6px; } .kolom { width: 100%; gap: 4px; } .kolom .leven { flex: 1 1 0; width: auto; min-width: 0; } .leefGetal { font-size: 15px; min-width: 28px; flex: none; } }
 #boven .team, #boven #klok { pointer-events: none; } /* richten en schieten gaat gewoon door de balk heen */
+/* 7.5: eigen gezin en code */
+.tweeling { display: flex; flex-direction: column; gap: 10px; } 
+#gezinKnop { display: flex; align-items: center; justify-content: center; gap: 2px; padding-top: 4px; padding-bottom: 4px; } #gezinKnop .portret { width: 27px; height: 36px; } #gezinKnop .portret:last-of-type { margin-right: 10px; }
+.portret { display: block; aspect-ratio: 3 / 4; background-size: 500% 400%; background-position: 0 0; background-repeat: no-repeat; pointer-events: none; }
+#gezinTabs .knop.aan { background: var(--goud); border-color: var(--inkt); color: #2b2118; }
+#gezin input, #onlineCodeRij input { font: 700 16px system-ui, sans-serif; border-radius: 12px; border: 2px solid var(--knopRand); background: var(--knop); color: var(--tekst); user-select: text; -webkit-user-select: text; touch-action: auto; min-width: 0; }
+#gezinNaam { padding: 10px 14px; text-align: center; min-height: 44px; }
+#gezinLeden { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gezinslid { display: flex; flex-direction: column; gap: 5px; } .gezinslid input { width: 100%; min-height: 44px; padding: 4px 2px; text-align: center; }
+.lidPortret, .kiesFiguur { border: 3px solid transparent; border-radius: 14px; background: rgba(90, 149, 245, .25); padding: 4px 0 0; display: flex; justify-content: center; align-items: flex-end; cursor: pointer; overflow: hidden; }
+#gezin[data-team="1"] .lidPortret { background: rgba(240, 100, 90, .28); } .lidPortret .portret { width: 66px; } .gezinslid.aan .lidPortret, .kiesFiguur.aan { border-color: var(--goud); }
+#gezinKeuze { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; } .kiesFiguur { background: rgba(127, 127, 127, .16); min-height: 58px; } .kiesFiguur .portret { width: 38px; }
+#onlineCodeRij { display: flex; gap: 8px; } #onlineCodeRij input { flex: 1; font-size: 18px; padding: 10px 14px; text-transform: uppercase; letter-spacing: 2px; } #onlineNaamRij .knop, #onlineCodeRij .knop { flex: 0 0 132px; padding-left: 6px; padding-right: 6px; }
+#onlineCodeGroot { border: 0; background: none; color: var(--tekst); font: 900 38px/1.1 ui-monospace, Menlo, monospace; letter-spacing: 8px; padding: 2px 0 2px 8px; min-height: 48px; cursor: pointer; user-select: text; -webkit-user-select: text; } #onlineCodeGroot.gekopieerd { color: #1f8f4e; }
+button.plek { border: 0; cursor: pointer; } #team0 .teamNaam, #team1 .teamNaam { max-width: 130px; }
+@media (max-width: 480px) { #gezinKeuze { grid-template-columns: repeat(4, minmax(0, 1fr)); } #gezin input { font-size: 16px; letter-spacing: -.4px; } }
+@media (max-height: 460px) { #begin .beginKaart, #online .beginKaart { width: min(520px, 100%); gap: 7px; padding: 12px 18px; } .tweeling { flex-direction: row; } .tweeling .knop { flex: 1; } #begin h1 { font-size: 32px; } #begin .kop { margin-top: 2px; margin-bottom: 2px; }
+  #gezin .beginKaart { width: min(760px, 100%); padding: 12px 16px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px 14px; } #gezinNaam { grid-column: 1; } #gezinTabs { grid-column: 1 / -1; } #gezinLeden { grid-column: 1; } #gezinKeuze { grid-column: 2; grid-row: 2 / span 2; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-between; } #gezinKlaar { grid-column: 1 / -1; } }
+/* het figuur vult het vakje: uitsnede uit de figurenplaat (eerste houding) */
+body:has(#gezin:not(.verborgen)) :is(#begin, #online) { visibility: hidden; }
+#onlineStart { background: var(--goud); color: #2b2118; }
+@media (max-height: 460px) { #onlineKop { display: none; } #onlineKamer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #onlineCodeGroot { grid-column: 1 / 3; grid-row: 1; } #onlineStart { grid-column: 3; grid-row: 1; } #onlinePlekken { grid-column: 1 / -1; } #onlineKamer .knop { padding: 8px 6px; font-size: 15px; } #onlineCodeGroot.verborgen ~ #onlineStart { grid-column: 1 / -1; } }
+.portret { aspect-ratio: 5 / 9; background-size: 960% 568.9%; background-position: 5.58% 4.5%; flex: none; }
+#gezinKnop .portret { width: 21px; height: auto; } .lidPortret .portret { width: 50px; } .kiesFiguur { padding-top: 5px; } .kiesFiguur .portret { width: 34px; }
+.plek { gap: 8px; } .plek .hoofden { display: flex; } .plek .portret { width: 18px; } .plek b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#online a.knop { text-align: center; }
+/* namen van de gezinnen altijd leesbaar, ook rechtop: onder het vakje */
+#team0 .teamNaam, #team1 .teamNaam { font-size: 16px; } .team { opacity: .94; }
+@media (max-width: 480px) { .team { position: relative; } #team0 .teamNaam, #team1 .teamNaam, body.online .teamNaam { display: block; position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-width: none; font-size: 15px; line-height: 1.2; text-align: center; text-shadow: 0 0 3px var(--inkt), 0 0 3px var(--inkt), 0 1px 2px var(--inkt), 0 0 6px var(--inkt); } }

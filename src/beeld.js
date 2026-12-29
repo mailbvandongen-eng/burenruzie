@@ -210,7 +210,7 @@ export class Beeld {
     const mt = (this.tex['mik_' + e.fig] || this.tex.mik_male1).clone(); mt.needsUpdate = true; mt.repeat.set(1 / 6, 1 / 6);
     const mik = vlak(mt, hoog * 288 / 256, hoog, 'onder'); mik.renderOrder = 20; mik.position.z = 5; mik.visible = false; groep.add(mik);
     // naam en levens in de teamkleur, zoals in de klassieke spellen
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 48, 24); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 18, 8);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 150; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 64, 18.75); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 16, 8);
     groep.add(label);
     const wapen = vlak(this.tex.w_bazooka, 30, 4); wapen.renderOrder = 21; wapen.position.z = 6; wapen.visible = false; groep.add(wapen);
     this.scene.add(groep);
@@ -218,10 +218,21 @@ export class Beeld {
     this.figuren.set(e.id, f); this.tekenLabel(f); return f;
   }
   tekenLabel(f) {
-    const g = f.c.getContext('2d'), e = f.e; g.clearRect(0, 0, 256, 128); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.font = '800 44px ui-rounded, "Nunito", system-ui, sans-serif'; g.lineWidth = 13; g.strokeStyle = '#2b1d12'; g.strokeText(e.naam, 128, 38, 236); g.fillStyle = ['#a9d0ff', '#ffb3a8'][e.team]; g.fillText(e.naam, 128, 38, 236);
-    const p = Math.max(0, Math.min(1, e.hp / e.max)); g.fillStyle = '#2b1d12'; g.beginPath(); g.roundRect(52, 76, 152, 32, 16); g.fill(); if (p > 0) { g.fillStyle = p > 0.5 ? '#7ed33d' : p > 0.25 ? '#f5b52e' : '#ee4b35'; g.beginPath(); g.roundRect(59, 83, Math.max(18, 138 * p), 18, 9); g.fill(); }
+    const g = f.c.getContext('2d'), e = f.e; g.clearRect(0, 0, 512, 150); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    // wit met een dikke rand in de teamkleur: leesbaar tegen lucht, huis en gras
+    g.font = '800 60px ui-rounded, "Nunito", system-ui, sans-serif'; g.lineWidth = 18; g.strokeStyle = ['#173f8f', '#94201a'][e.team]; g.strokeText(e.naam, 256, 54, 480); g.fillStyle = '#ffffff'; g.fillText(e.naam, 256, 54, 480);
+    f.naamB = Math.max(120, Math.min(480, g.measureText(e.naam).width) + 24) / 8; // breedte in wereldmaat bij schaal 1
+    const p = Math.max(0, Math.min(1, e.hp / e.max)); g.fillStyle = '#2b1d12'; g.beginPath(); g.roundRect(176, 104, 160, 34, 17); g.fill(); if (p > 0) { g.fillStyle = p > 0.5 ? '#7ed33d' : p > 0.25 ? '#f5b52e' : '#ee4b35'; g.beginPath(); g.roundRect(183, 111, Math.max(20, 146 * p), 20, 10); g.fill(); }
     f.label.material.map.needsUpdate = true; f.hpGetekend = e.hp;
+  }
+  // Namen op elk toestel en bij elke zoom minstens 15 punten hoog; staan er twee vlak naast elkaar, dan schuift de een boven de ander
+  zetNamen() {
+    const maat = Math.max(0.8, 2 * this.cam.zicht / this.b), hoog = 17 * maat, gehad = [];
+    for (const f of [...this.figuren.values()].filter(f => f.label.visible && f.groep.visible).sort((p, q) => p.e.x - q.e.x)) {
+      let y = f.e.y + FIGHOOGTE + 5 + 9.4 * maat; const b = f.naamB * maat;
+      for (let n = 0; n < 8; n++) { const bots = gehad.find(k => Math.abs(k.x - f.e.x) < (k.b + b) / 2 && Math.abs(k.y - y) < hoog * 0.98); if (!bots) break; y = bots.y + hoog; }
+      gehad.push({ x: f.e.x, y, b }); f.label.scale.set(maat, maat, 1); f.labelY = f.labelY === undefined ? y - f.e.y : f.labelY + (y - f.e.y - f.labelY) * 0.2; f.label.position.y = f.labelY + (f.wip || 0);
+    }
   }
   zetFrame(f, i) { if (f.frame === i) return; f.frame = i; f.tex.offset.set((i % 5) / 5, 1 - (Math.floor(i / 5) + 1) / 4); }
   verwijderFiguur(id) { const f = this.figuren.get(id); if (f) { this.scene.remove(f.groep); this.figuren.delete(id); } }
@@ -364,10 +375,11 @@ export class Beeld {
         } else f.dekT = 0;
         f.mik.visible = m >= 0; f.lijf.visible = m < 0;
         if (m >= 0) { f.mt.offset.set((m % 6) / 6, 1 - (Math.floor(m / 6) + 1) / 6); if (m !== 34) f.mik.scale.x = e.kijk; f.mik.scale.y = m === 34 ? 0.86 : 1; }
-        f.label.visible = true; f.label.position.y = FIGHOOGTE + 18 + (a === e && sp.beurt.fase !== 'na' ? Math.sin(this.klok * 5) * 2.5 : 0);
+        f.label.visible = true; f.wip = a === e && sp.beurt.fase !== 'na' ? Math.sin(this.klok * 5) * 2.5 : 0;
       }
       // projectielen
       for (const [s, m] of this.schoten) if (!sp.schoten.includes(s)) { this.scene.remove(m); this.schoten.delete(s); }
+      this.zetNamen();
       for (const s of sp.schoten) {
         let m = this.schoten.get(s);
         if (!m) {

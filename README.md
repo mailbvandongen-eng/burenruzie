@@ -47,6 +47,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 | Regels en computer | `node tools/test.mjs` (79 controles, o.a. huizen: gat, glas, instorten, puin, herhaling met brokken, opslaan, winnen op schade, rekentijd; lopen, elk wapen, explosies, beurten, water, opslaan, herhaling exact gelijk, nauwkeurigheid per niveau, potjes computer tegen computer) |
 | In de browser | `node tools/speel.cjs` (laptop: toetsen, muis, laden, wapenmenu, granaat, luchtaanval, helikopter; telefoon staand licht en liggend donker: knoppen ≥ 44 px, lopen, richten, schieten) |
 | Online | server: `cd online && PATH=/opt/node22/bin:$PATH /root/apps/bobvindt/node_modules/.bin/wrangler dev --port 8842`, dan `node tools/online.cjs`; publiceren: zelfde met `deploy` (sleutel in `/root/.config/bobvindt-cf.env`) |
+| Eigen gezin en code | `node tools/gezin.cjs` (onlineserver nodig) |
 | Controller | `node tools/pad.cjs` (nagebootste controller) |
 | Vastzittende knop/camera | `node tools/vast.cjs` (regressie 24-12) |
 | Beelden opnieuw maken | `tools/blender/maak.sh huis wijk ver lucht grond mens spul` (geheugengrens 6 GB: zonder die grens legde Blender op 25-12 de server plat), dan `python3 -I tools/blender/inpakken.py`; bronnen ophalen: `tools/proef/README.md` |
