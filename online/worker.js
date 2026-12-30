@@ -23,12 +23,12 @@ export default {
   },
 };
 
-const FIGUREN = ['male1', 'female1', 'male2', 'female2', 'male3', 'female3', 'male4', 'female4'];
+const TEAMS = { buren: ['b1', 'b2', 'b3', 'b4'], grote: ['f01', 'f02', 'f03', 'f04', 'f05', 'f06'], kleine: ['f07', 'f08', 'f09', 'f10', 'f11'], me: ['m1', 'm2', 'm3', 'm4'] };
 const schoon = (s, n) => [...String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>&"`]/g, '').trim()].slice(0, n).join('').trim();
-// eigen gezin van een speler: alleen bekende figuren en korte namen (zelfde regels als src/gezin.js)
+// team van een speler: alleen bekende ploegen en figuren, korte namen (zelfde regels als src/gezin.js)
 function schoonGezin(g) {
-  if (!g || typeof g !== 'object' || !Array.isArray(g.leden) || g.leden.length !== 4 || !g.leden.every(l => FIGUREN.includes(l?.fig))) return null;
-  return { naam: schoon(g.naam, 14), leden: g.leden.map(l => ({ fig: l.fig, naam: schoon(l.naam, 12) })) };
+  if (!g || typeof g !== 'object' || !Object.hasOwn(TEAMS, g.team) || !Array.isArray(g.leden) || g.leden.length !== 4 || !g.leden.every(l => TEAMS[g.team].includes(l?.fig)) || new Set(g.leden.map(l => l.fig)).size !== 4) return null;
+  return { team: g.team, naam: schoon(g.naam, 14), leden: g.leden.map(l => ({ fig: l.fig, naam: schoon(l.naam, 12) })) };
 }
 
 export class Kamer extends DurableObject {
@@ -56,7 +56,7 @@ export class Kamer extends DurableObject {
   zendKamer(weg = null) {
     const er = this.aanwezig(weg), k = this.k;
     for (const w of this.ctx.getWebSockets()) { const jij = this.wieIs(w); if (jij === null || w === weg) continue;
-      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id), gezin: s.gezin || null, gewonnen: s.gewonnen || 0 })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
+      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id), gezin: s.gezin || null, overkant: s.overkant || null, gewonnen: s.gewonnen || 0 })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
   }
   baas(er) { return (this.k.spelers.find(s => er.has(s.id)) || this.k.spelers[0])?.id ?? null; } // de eerste die er is mag starten
   async staatBericht() { const k = this.k; return { t: 'staat', nr: k.nr, wie: k.wie, over: k.over, staat: await this.ctx.storage.get('staat') }; }
@@ -72,7 +72,7 @@ export class Kamer extends DurableObject {
     if (d.t === 'live') { if (ik === k.wie && d.nr === k.nr && !k.afgelopen && ruw.length <= MAX_LIVE) this.zend(ruw, ws); return; }
     if ((d.t === 'gezin' || d.t === 'plek') && (!k.begonnen || k.afgelopen)) { // in de wachtkamer: ander gezin of andere kant
       const s = k.spelers.find(s => s.id === ik); if (!s) return;
-      if (d.t === 'gezin') s.gezin = schoonGezin(d.gezin);
+      if (d.t === 'gezin') Object.assign(s, { gezin: schoonGezin(d.gezin), overkant: schoonGezin(d.overkant) });
       else { if (![0, 1, 2, 3].includes(d.plek) || k.spelers.some(a => a.plek === d.plek)) return; s.plek = d.plek; }
       await this.bewaar(); this.zendKamer(); return;
     }
@@ -100,8 +100,8 @@ export class Kamer extends DurableObject {
     if (!s) {
       if (k.begonnen || k.spelers.length >= 4) { ws.send(JSON.stringify({ t: 'nee', reden: k.begonnen ? 'bezig' : 'vol' })); ws.close(4003, 'nee'); return; }
       const g = typeof d.geheim === 'string' && /^[a-z0-9-]{16,64}$/.test(d.geheim) ? d.geheim : crypto.randomUUID();
-      s = { id: (k.volg = (k.volg || 0) + 1), geheim: g, naam, plek: vrij, gezin: schoonGezin(d.gezin) }; k.spelers.push(s);
-    } else if (!k.begonnen || k.afgelopen) Object.assign(s, { naam, gezin: schoonGezin(d.gezin) });
+      s = { id: (k.volg = (k.volg || 0) + 1), geheim: g, naam, plek: vrij, gezin: schoonGezin(d.gezin), overkant: schoonGezin(d.overkant) }; k.spelers.push(s);
+    } else if (!k.begonnen || k.afgelopen) Object.assign(s, { naam, gezin: schoonGezin(d.gezin), overkant: schoonGezin(d.overkant) });
     for (const w of this.ctx.getWebSockets()) if (w !== ws && this.wieIs(w) === s.id) { w.serializeAttachment(null); try { w.close(4001, 'elders'); } catch { } } // zelfde speler, nieuwe verbinding
     ws.serializeAttachment({ id: s.id }); await this.bewaar(); this.zendKamer();
     if (k.begonnen && !k.afgelopen) {

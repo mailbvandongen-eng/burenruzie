@@ -1,7 +1,8 @@
-// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog. 0 = lucht, 1 = aarde, 2 = steen (taai), 3 = huis, 4 = glas.
-// Twee percelen in de polder, met water aan beide kanten. Puur rekenwerk (ook voor tests en de computer).
+// Het veld: een raster van 1 x 1 (wereldeenheden), y omhoog. 0 = lucht, 1 = aarde, 2 = steen (taai), 3 = bouw, 4 = glas.
+// Van links naar rechts: straat, rijtjeshuis, achtertuin met tegels, schutting, speeltuin, plein met de ME. Puur rekenwerk.
 
-export const W = 2000, H = 1000, WATER = 46;
+export const W = 2000, H = 1000, WATER = -400; // geen water meer in het spel; vallen kan niet, de bodem is van steen
+export const BODEM = 34, SCHUTTING_X = 928;
 export const M = { LUCHT: 0, AARDE: 1, STEEN: 2 };
 export const TAAI = [0, 1, 0.55, 0, 0];
 
@@ -11,36 +12,22 @@ export function rng(zaad) {
 }
 const glad = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// Twee percelen in de polder: sloot · straat · huis Blauw · achtertuin | schutting | achtertuin · huis Rood · straat · sloot.
-// De grond is een hoogtelijn (geen overhangen), zodat vallende brokken er goed op blijven liggen.
-export const SLOOT_BODEM = WATER - 34, BRUG_Y = 88; // de brug ligt op de schuine kanten
-export const HUIS_X = [250, W - 450], STRAAT = 170;
+export const HUIS_X = 250, STRAAT = 170;
 export function maakVeld(zaad) {
   const r = rng(zaad), m = new Uint8Array(W * H), h = new Float32Array(W);
-  const golven = Array.from({ length: 4 }, (_, i) => ({ a: (22 / (i + 1)) * (0.5 + r()), f: (i + 2) * (0.6 + r() * 0.6) * Math.PI * 2 / W, p: r() * 9 }));
+  const golven = Array.from({ length: 4 }, (_, i) => ({ a: (15 / (i + 1)) * (0.4 + r()), f: (i + 2) * (0.6 + r() * 0.6) * Math.PI * 2 / W, p: r() * 9 }));
   for (let x = 0; x < W; x++) {
-    const rand = Math.min(x, W - 1 - x);
-    let y = STRAAT;
-    // achtertuinen: zachte bulten (een border, een heuveltje bij de schutting)
-    const tuin = glad(470, 560, x) * (1 - glad(W - 560, W - 470, x));
-    for (const g of golven) y += tuin * g.a * Math.sin(x * g.f + g.p);
-    y += tuin * 26 * Math.exp(-(((x - W / 2) / 160) ** 2));
-    y = SLOOT_BODEM + (y - SLOOT_BODEM) * glad(38, 98, Math.abs(x - W / 2)); // sloot tussen de tuinen, met een schuine kant
-    // sloot aan de buitenkant
-    y = y * glad(55, 110, rand) + (WATER - 34) * (1 - glad(55, 110, rand));
+    let y = STRAAT; const gras = glad(975, 1050, x) * (1 - glad(1390, 1480, x)); // speeltuin: zachte bulten; tuin, straat en plein zijn vlak
+    for (const g of golven) y += gras * g.a * Math.sin(x * g.f + g.p);
     h[x] = Math.round(y);
   }
-  for (let x = 0; x < W; x++) for (let y = 0; y < h[x]; y++) m[y * W + x] = M.AARDE;
-  // fundering onder de huizen en de stoep: steen (taai)
-  for (const x0 of HUIS_X) vulRechthoek(m, x0 - 6, STRAAT - 26, 212, 26, M.STEEN);
-  vulRechthoek(m, 112, STRAAT - 8, 140, 8, M.STEEN); vulRechthoek(m, W - 252, STRAAT - 8, 140, 8, M.STEEN);
-  // een paar keien diep in de tuin
-  for (let i = 0; i < 5; i++) vulVorm(m, 560 + r() * (W - 1120), 40 + r() * 70, 20 + r() * 30, 12 + r() * 14, M.STEEN, r() * 7, v => v === M.AARDE);
-  // plekken in de achtertuinen (per kant)
-  const tuinPlek = (x0, x1) => { const uit = []; for (let i = 0; i < 200 && uit.length < 6; i++) { const x = Math.round(x0 + r() * (x1 - x0)); if (uit.every(p => Math.abs(p - x) > 60)) uit.push(x); } return uit; };
-  const plekken = [tuinPlek(500, W / 2 - 120), tuinPlek(W / 2 + 120, W - 500)];
-  const huizen = [{ team: 0, x0: HUIS_X[0], gy: STRAAT, spiegel: false, hoogte: h }, { team: 1, x0: HUIS_X[1], gy: STRAAT, spiegel: true, hoogte: h }];
-  return { m, zaad, plekken, huizen, hoogte: h };
+  for (let x = 0; x < W; x++) for (let y = 0; y < h[x]; y++) m[y * W + x] = y < BODEM ? M.STEEN : M.AARDE;
+  // straat, fundering, tegels in de tuin en het plein: steen (taai)
+  vulRechthoek(m, 0, STRAAT - 8, HUIS_X, 8, M.STEEN); vulRechthoek(m, HUIS_X - 6, STRAAT - 26, 212, 26, M.STEEN); vulRechthoek(m, HUIS_X + 206, STRAAT - 7, SCHUTTING_X + 40 - HUIS_X - 206, 7, M.STEEN); vulRechthoek(m, 1470, STRAAT - 8, W - 1470, 8, M.STEEN);
+  for (let i = 0; i < 6; i++) vulVorm(m, 480 + r() * (W - 700), 50 + r() * 60, 20 + r() * 30, 12 + r() * 14, M.STEEN, r() * 7, v => v === M.AARDE);
+  const plek = (x0, x1, mij) => { const uit = []; for (let i = 0; i < 300 && uit.length < 6; i++) { const x = Math.round(x0 + r() * (x1 - x0)); if (!mij.some(q => Math.abs(q - x) < 34) && uit.every(p => Math.abs(p - x) > 56)) uit.push(x); } return uit; };
+  const plekken = [plek(490, 890, [557, 757]), plek(1070, 1880, [1134, 1192, 1502, 1622, 1938])]; // niet boven op een muurtje of blok
+  return { m, zaad, plekken, huizen: [{ team: 0, x0: HUIS_X, gy: STRAAT, spiegel: false, hoogte: h }, { team: 1, plein: true, x0: 1000, gy: STRAAT, spiegel: false, hoogte: h }], hoogte: h };
 }
 
 // Een grillige vorm vullen (ellips met golvende rand)
@@ -63,7 +50,7 @@ export const vast = (m, x, y) => { x = Math.round(x); y = Math.round(y); return 
 export function graaf(m, cx, cy, r) {
   const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
   let weg = 0;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+  for (let y = Math.max(BODEM, y0); y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * W + x, v = m[i]; if (!v) continue;
     const t = r * TAAI[v]; if ((x - cx) ** 2 + (y - cy) ** 2 <= t * t) { m[i] = 0; weg++; }
   }

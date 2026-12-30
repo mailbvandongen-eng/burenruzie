@@ -1,6 +1,6 @@
 // Burenruzie: spelregels en natuurkunde, zoals een klassiek artilleriespel om de beurt.
 // Puur rekenwerk: het beeld luistert naar gebeurtenissen (spel.op(naam, fn)). Computer en mens gebruiken precies dezelfde regels.
-import { W, H, WATER, maakVeld, vast, graaf, grondOnder, oppervlak, rng, inpakken, uitpakken } from './wereld.js';
+import { W, H, WATER, SCHUTTING_X, maakVeld, vast, graaf, grondOnder, oppervlak, rng, inpakken, uitpakken } from './wereld.js';
 import { Bouw, WAARDE } from './bouw.js';
 
 export const ZWAARTE = 640;       // px/s²
@@ -18,63 +18,88 @@ export const RONDES = 20;         // noodrem: duurt het zo lang, dan wint wie de
 // Wapens. soort: schiet (raket, wind), gooi (granaat, lont), schot (shotgun, recht), leg (dynamiet/mijn bij je voeten),
 // doel (luchtaanval: klik een doel), voertuig (bestuurbare helikopter). aantal = per team per spel (leeg = onbeperkt).
 export const WAPENS = {
-  bazooka:     { naam: 'Bazooka', soort: 'schiet', v: 950, wind: 1, zwaarte: 1, straal: 42, schade: 48, duw: 520, beeld: 'w_bazooka' },
-  granaat:     { naam: 'Handgranaat', soort: 'gooi', v: 830, wind: 0, zwaarte: 1, stuiter: 0.42, lont: 3, straal: 44, schade: 48, duw: 520, beeld: 'w_granaat' },
-  shotgun:     { naam: 'Shotgun', soort: 'schot', schoten: 2, bereik: 700, straal: 9, schade: 25, duw: 320, beeld: 'w_shotgun' },
-  homing:      { naam: 'Zoekraket', soort: 'schiet', doel: true, v: 700, wind: 0.6, zwaarte: 1, straal: 42, schade: 46, duw: 500, aantal: 2, beeld: 'raket_groen' },
-  dynamiet:    { naam: 'Dynamiet', soort: 'leg', lont: 5, straal: 75, schade: 75, duw: 780, aantal: 2, beeld: 'w_dynamiet' },
-  mijn:        { naam: 'Mijn', soort: 'leg', mijn: true, straal: 40, schade: 45, duw: 520, aantal: 2, beeld: 'mijn' },
-  luchtaanval: { naam: 'Luchtaanval', soort: 'doel', bommen: 5, straal: 32, schade: 32, duw: 420, aantal: 1, beeld: 'vliegtuig1' },
-  helikopter:  { naam: 'Helikopter', soort: 'voertuig', tijd: 12, straal: 46, schade: 48, duw: 520, aantal: 1, beeld: 'w_heli' },
-  // burenwapens (7.2): vuur en knallen. na = wat er bij de inslag gebeurt (zie naKnal), barst = ontploft vanzelf na zoveel seconden
-  vuurwerk:    { naam: 'Vuurwerk', soort: 'schiet', v: 900, wind: 0.6, zwaarte: 0.35, barst: 1.3, straal: 24, schade: 20, duw: 300, na: 'sterren', aantal: 2, beeld: 'w_vuurpijl' },
-  brandbom:    { naam: 'Brandbom', soort: 'schiet', v: 880, wind: 0.4, zwaarte: 1, straal: 16, schade: 10, duw: 120, na: 'plas', aantal: 3, beeld: 'w_molotov' },
-  brander:     { naam: 'Onkruidbrander', soort: 'straal', tijd: 1.8, bereik: 105, schade: 26, aantal: 3, beeld: 'w_brander' },
-  gasfles:     { naam: 'Gasfles', soort: 'gooi', v: 680, wind: 0, zwaarte: 1.15, stuiter: 0.3, straal: 56, schade: 50, duw: 760, na: 'vuur', aantal: 2, beeld: 'w_gasfles' },
-  knalmat:     { naam: 'Knalmat', soort: 'leg', ding: 'knalmat', aantal: 2, beeld: 'w_knalmat' },
-  napalm:      { naam: 'Napalm', soort: 'doel', bommen: 7, bom: 'napalmbom', aantal: 1, beeld: 'w_napalm' },
-  maaier:      { naam: 'Grasmaaier', soort: 'leg', ding: 'maaier', aantal: 2, beeld: 'w_maaier' },
-  mestbom:     { naam: 'Mestbom', soort: 'schiet', v: 860, wind: 0.5, zwaarte: 1, straal: 14, schade: 8, duw: 130, na: 'mest', aantal: 2, beeld: 'w_mest' },
-  // geen wapens om te kiezen, wel dingen die ontploffen
+  // ---- familie: illegaal vuurwerk ----
+  pot:         { naam: 'Zware pot', soort: 'schiet', v: 950, wind: 1, zwaarte: 1, straal: 42, schade: 48, duw: 520, beeld: 'w_pot', arm: 'pot' },
+  strijker:    { naam: 'Strijker', soort: 'gooi', v: 830, wind: 0, zwaarte: 1, stuiter: 0.42, lont: 3, straal: 44, schade: 48, duw: 520, beeld: 'w_strijker', arm: 'gooi' },
+  kaars:       { naam: 'Romeinse kaarsen', soort: 'salvo', bal: 'kaarsbal', keer: 6, tussen: 0.2, spreiding: 0.05, v: 780, wind: 0.4, zwaarte: 0.5, straal: 15, schade: 11, duw: 170, beeld: 'w_kaars', arm: 'kaars' },
+  spuit:       { naam: 'Zelf tapen', soort: 'salvo', tape: true, bal: 'potbal', keer: 3, tussen: 0.34, spreiding: 0.035, v: 960, wind: 0.8, zwaarte: 1, straal: 40, schade: 42, duw: 520, aantal: 2, beeld: 'w_spuit', arm: 'spuit' },
+  vuurpijl:    { naam: 'Vuurpijl', soort: 'schiet', v: 900, wind: 0.6, zwaarte: 0.35, barst: 1.3, straal: 24, schade: 20, duw: 300, na: 'sterren', aantal: 2, beeld: 'w_vuurpijl', arm: 'houd' },
+  kerstboom:   { naam: 'Brandende kerstboom', soort: 'schiet', v: 880, wind: 0.4, zwaarte: 1, straal: 16, schade: 10, duw: 120, na: 'plas', aantal: 3, beeld: 'w_kerstboom', arm: 'gooi' },
+  melkbus:     { naam: 'Melkbus', soort: 'gooi', v: 680, wind: 0, zwaarte: 1.15, stuiter: 0.3, straal: 56, schade: 50, duw: 760, na: 'vuur', aantal: 2, beeld: 'w_melkbus', arm: 'houd' },
+  rol:         { naam: 'Chinese rol', soort: 'leg', ding: 'rol', aantal: 2, beeld: 'w_rol', arm: 'houd' },
+  brander:     { naam: 'Gasbrander', soort: 'straal', tijd: 1.8, bereik: 105, schade: 30, aantal: 2, beeld: 'w_brander', arm: 'houd' },
+  stinkbom:    { naam: 'Stinkbom', soort: 'schiet', v: 860, wind: 0.5, zwaarte: 1, straal: 14, schade: 8, duw: 130, na: 'mest', aantal: 2, beeld: 'w_stink', arm: 'gooi' },
+  zoekpijl:    { naam: 'Zoekpijl', soort: 'schiet', doel: true, v: 700, wind: 0.6, zwaarte: 1, straal: 42, schade: 46, duw: 500, aantal: 1, beeld: 'w_zoekpijl', arm: 'houd' },
+  taart:       { naam: 'Vuurwerktaart', soort: 'leg', lont: 5, straal: 75, schade: 75, duw: 780, aantal: 1, beeld: 'w_taart', arm: 'houd' },
+  drone:       { naam: 'Drone', soort: 'voertuig', tijd: 12, straal: 46, schade: 48, duw: 520, aantal: 1, beeld: 'w_drone', arm: 'houd' },
+  // ---- kinderen: alles behalve vuurwerk ----
+  katapult:    { naam: 'Katapult', soort: 'schiet', v: 980, wind: 0.8, zwaarte: 1, straal: 34, schade: 44, duw: 430, beeld: 'w_katapult', arm: 'katapult' },
+  ballon:      { naam: 'Waterballon', soort: 'schiet', v: 860, wind: 0.5, zwaarte: 1, straal: 46, schade: 34, duw: 720, na: 'nat', beeld: 'w_ballon', arm: 'gooi' },
+  eieren:      { naam: 'Eieren', soort: 'salvo', bal: 'ei', keer: 6, tussen: 0.16, spreiding: 0.09, v: 860, wind: 0.4, zwaarte: 1, straal: 15, schade: 11, duw: 150, beeld: 'w_ei', arm: 'gooi' },
+  superspuit:  { naam: 'Superspuit', soort: 'straal', nat: true, tijd: 1.8, bereik: 150, schade: 30, aantal: 3, beeld: 'w_superspuit', arm: 'waterspuit' },
+  // ---- ME ----
+  traangas:    { naam: 'Traangas', soort: 'schiet', v: 940, wind: 1, zwaarte: 1, straal: 30, schade: 30, duw: 240, na: 'gas', beeld: 'w_gas', arm: 'gas' },
+  rubber:      { naam: 'Rubberkogels', soort: 'schot', schoten: 2, bereik: 800, straal: 9, schade: 25, duw: 320, beeld: 'w_rubber', arm: 'gas' },
+  flits:       { naam: 'Flitsgranaat', soort: 'gooi', v: 830, wind: 0, zwaarte: 1, stuiter: 0.42, lont: 3, straal: 44, schade: 48, duw: 520, beeld: 'w_flits', arm: 'gooi' },
+  waterkanon:  { naam: 'Waterkanon', soort: 'doel', jet: true, tijd: 1.7, schade: 40, aantal: 3, beeld: 'w_waterkanon', arm: 'houd' },
+  charge:      { naam: 'Charge', soort: 'leg', ding: 'charge', aantal: 2, beeld: 'w_charge', arm: 'knuppel' },
+  politieheli: { naam: 'Politiehelikopter', soort: 'doel', bommen: 4, bom: 'gasbus', aantal: 1, beeld: 'w_heli', arm: 'houd' },
+  worst:       { naam: 'Worst voor DAX', soort: 'worst', aantal: 2, beeld: 'w_worst', arm: 'houd' },
+  // ---- geen wapens om te kiezen, wel dingen die ontploffen of vliegen ----
+  kaarsbal:    { zwaarte: 0.5, wind: 0.4, straal: 15, schade: 11, duw: 170, na: 'vonk' },
+  potbal:      { zwaarte: 1, wind: 0.8, straal: 40, schade: 42, duw: 520 },
+  ei:          { zwaarte: 1, wind: 0.4, straal: 15, schade: 11, duw: 150, na: 'struif' },
+  gasbus:      { zwaarte: 1, wind: 0.3, straal: 18, schade: 14, duw: 160, na: 'gas' },
   ster:        { zwaarte: 0.8, wind: 0.5, straal: 10, schade: 7, duw: 100, na: 'vonk' },
   rotje:       { straal: 15, schade: 7, duw: 210, na: 'vonk' },
-  napalmbom:   { zwaarte: 1, wind: 0.2, straal: 14, schade: 9, duw: 90, na: 'plas' },
+  tapeknal:    { straal: 46, schade: 44, duw: 560, na: 'vonk' },
   mestknal:    { straal: 52, schade: 44, duw: 560, na: 'vuur' },
-  maaiknal:    { straal: 40, schade: 38, duw: 520, na: 'vuur' },
   autoknal:    { straal: 60, schade: 52, duw: 640, na: 'vuur' },
-  bom:         { zwaarte: 1, wind: 0.3, straal: 32, schade: 32, duw: 420 },
-  helibom:     { zwaarte: 1, wind: 0.2, straal: 46, schade: 48, duw: 520 },
+  dronebom:    { zwaarte: 1, wind: 0.2, straal: 46, schade: 48, duw: 520 },
   vat:         { straal: 55, schade: 50, duw: 600 },
 };
-export const ARSENAAL = ['bazooka', 'granaat', 'shotgun', 'brandbom', 'vuurwerk', 'brander', 'gasfles', 'knalmat', 'maaier', 'mestbom', 'homing', 'dynamiet', 'mijn', 'luchtaanval', 'napalm', 'helikopter'];
-export const NAMEN = [['Bas', 'Ingrid', 'Henk', 'Fenna'], ['Ruud', 'Sanne', 'Kees', 'Mila']];
+// Elke soort team heeft zijn eigen spullen. Kinderen hebben ook DAX (los knopje, één keer per beurt).
+export const ARSENAAL = {
+  familie: ['pot', 'strijker', 'kaars', 'spuit', 'vuurpijl', 'kerstboom', 'melkbus', 'rol', 'stinkbom', 'brander', 'zoekpijl', 'taart', 'drone'],
+  kinderen: ['katapult', 'ballon', 'eieren', 'superspuit', 'stinkbom', 'drone'],
+  me: ['traangas', 'rubber', 'flits', 'waterkanon', 'charge', 'politieheli', 'worst'],
+};
+export const IN_PAKJE = { familie: ['melkbus', 'spuit', 'drone', 'zoekpijl', 'vuurpijl', 'kerstboom', 'taart'], kinderen: ['superspuit', 'stinkbom', 'drone'], me: ['waterkanon', 'charge', 'politieheli'] };
+// Figuren: volwassenen f01-f06, kinderen f07-f11, onbekende buren b1-b4, ME m1-m4
+export const TEAMS = {
+  buren: { soort: 'familie', naam: 'De buren', figuren: ['b1', 'b2', 'b3', 'b4'] },
+  grote: { soort: 'familie', naam: 'De familie', figuren: ['f01', 'f02', 'f03', 'f04', 'f05', 'f06'] },
+  kleine: { soort: 'kinderen', naam: 'De kinderen', figuren: ['f07', 'f08', 'f09', 'f10', 'f11'] },
+  me: { soort: 'me', naam: 'ME', figuren: ['m1', 'm2', 'm3', 'm4'] },
+};
+export const EIGEN_NAAM = { b1: 'Truus', b2: 'Greet', b3: 'Appie', b4: 'Sjonnie', f01: 'Opa', f02: 'Oma', f03: 'Pet', f04: 'Stekel', f05: 'Staart', f06: 'Krul', f07: 'Bobbie', f08: 'Tover', f09: 'Vlecht', f10: 'Snel', f11: 'Kuif', m1: 'Brul', m2: 'Bibber', m3: 'Snor', m4: 'Vlecht' };
 export { WAARDE };
-export const FIGUUR = [['male1', 'female1', 'male2', 'female2'], ['male3', 'female3', 'male4', 'female4']];
+export const standaardTeam = (t) => ({ team: t ? 'me' : 'buren', naam: '', leden: TEAMS[t ? 'me' : 'buren'].figuren.slice(0, 4).map(fig => ({ fig, naam: EIGEN_NAAM[fig] })) });
 
 export class Spel {
   constructor(opties = {}, bewaard = null) {
     this.luisteraars = {}; this.schoten = []; this.vliegers = [];
     if (bewaard) {
-      if (bewaard.versie !== 8) throw new Error('oud spel');
+      if (bewaard.versie !== 9) throw new Error('oud spel');
       const { grond, bouw, ...rest } = bewaard;
       Object.assign(this, rest); this.zones ||= []; this.straks ||= []; this.luisteraars = {}; this.schoten = []; this.vliegers = []; this.rust = 0;
       this.maakBouw(maakVeld(this.zaad).huizen, uitpakken(grond)); this.bouw.zetToestand(bouw);
       this.startBeurt(this.beurt.team, true); return;
     }
-    this.versie = 8; this.straks = []; this.zones = [];
+    this.versie = 9; this.straks = []; this.zones = [];
     const zaad = opties.zaad ?? Math.floor(Math.random() * 1e9);
     const veld = maakVeld(zaad);
     this.zaad = zaad; this.water = WATER;
     this.maakBouw(veld.huizen, veld.m); this.bouw.n = zaad % 2147483647; this.bouw.bouwWereld();
     this.modus = opties.modus || 'computer'; this.moeilijk = opties.moeilijk ?? 2;
     this.randZaad = zaad ^ 0x5bd1e995;
-    const gezin = (t) => opties.gezinnen?.[t]; // eigen gezin: { naam, leden: [{ fig, naam }] }
-    this.teams = [0, 1].map(i => ({ nr: i, naam: gezin(i)?.naam || '', ai: this.modus === 'computer' && i === 1, beurtIdx: 0, munitie: Object.fromEntries(ARSENAAL.filter(k => WAPENS[k].aantal).map(k => [k, WAPENS[k].aantal])) }));
+    const gezin = [0, 1].map(t => opties.gezinnen?.[t] || standaardTeam(t)); // { team, naam, leden: [{ fig, naam }] }
+    this.teams = [0, 1].map(i => ({ nr: i, naam: gezin[i].naam || '', ai: this.modus === 'computer' && i === 1, beurtIdx: 0, soort: TEAMS[gezin[i].team].soort, dax: TEAMS[gezin[i].team].soort === 'kinderen', daxRust: 0, munitie: Object.fromEntries(ARSENAAL[TEAMS[gezin[i].team].soort].filter(k => WAPENS[k].aantal).map(k => [k, WAPENS[k].aantal])) }));
     // twee figuren in huis (woonkamer, slaapkamer), twee in de achtertuin
     this.eenheden = []; this.objecten = []; this.volgId = 1;
     for (const t of [0, 1]) {
       const binnen = this.bouw.plekken.filter(p => p.team === t), tuin = veld.plekken[t].slice();
-      for (let j = 0; j < PER_TEAM; j++) { const p = j < binnen.length ? binnen[j] : { x: tuin.shift() }; const e = this.nieuweEenheid(t, j, p.x, p.y), lid = gezin(t)?.leden?.[j]; if (lid) Object.assign(e, { naam: lid.naam, fig: lid.fig }); }
+      for (let j = 0; j < PER_TEAM; j++) { const p = j < binnen.length ? binnen[j] : { x: tuin.shift() }; const e = this.nieuweEenheid(t, j, p.x, p.y), lid = gezin[t].leden[j]; Object.assign(e, { naam: lid.naam, fig: lid.fig }); }
     }
     this.wind = Math.round((this.rnd() * 1.4 - 0.7) * 10) / 10; this.beurtNr = 0; this.winnaar = null; this.rust = 0;
     this.beurt = null; this.startBeurt(this.modus === 'computer' || this.rnd() < 0.5 ? 0 : 1);
@@ -84,7 +109,7 @@ export class Spel {
     this.grond = grond; this.m = grond.slice();
     this.bouw = new Bouw(huizen, grond, WATER); this.bouw.koppelMasker(this.m);
     this.bouw.op = (naam, d) => { if (naam === 'kosten' && this.beurt && d.team !== this.beurt.team) this.beurt.euro += d.euro;
-      if (naam === 'breek') { const x = this.bouw.el[d.id].tex; if (x === 's_gasfles') this.straks.push({ t: 0.12, x: d.x, y: d.y, k: 'vat' }); else if (/^s_auto/.test(x)) { this.straks.push({ t: 0.9, x: d.x, y: d.y, k: 'autoknal' }); this.nieuwVuur(d.x, d.y); } else if (x === 's_bbq') this.nieuwVuur(d.x, d.y); } this.zend(naam, d); };
+      if (naam === 'breek') { const x = this.bouw.el[d.id].tex; if (x === 's_gasfles') this.straks.push({ t: 0.12, x: d.x, y: d.y, k: 'vat' }); else if (/^s_(auto|mebus|waterkanon)/.test(x)) { this.straks.push({ t: 0.9, x: d.x, y: d.y, k: 'autoknal' }); this.nieuwVuur(d.x, d.y); } else if (x === 's_bbq') this.nieuwVuur(d.x, d.y); } this.zend(naam, d); };
   }
   waarde(team) { return WAARDE - this.bouw.schadeTotaal(team); }
   op(naam, fn) { (this.luisteraars[naam] ||= []).push(fn); }
@@ -95,7 +120,7 @@ export class Spel {
 
   nieuweEenheid(team, j, x, y) {
     y ??= grondOnder(this.m, x, H - 1);
-    const e = { id: this.volgId++, team, naam: NAMEN[team][j], fig: FIGUUR[team][j], x, y, vx: 0, vy: 0, hp: HP, max: HP, kijk: x < W / 2 ? 1 : -1, dood: false, vliegt: false };
+    const e = { id: this.volgId++, team, naam: '', fig: '', x, y, vx: 0, vy: 0, hp: HP, max: HP, kijk: x < W / 2 ? 1 : -1, dood: false, vliegt: false };
     this.eenheden.push(e); return e;
   }
   nieuwObject(soort, x, gewapend = false, y = null) {
@@ -117,6 +142,9 @@ export class Spel {
     else if (soort === 'vuur') for (let i = -2; i <= 2; i++) this.nieuwVuur(x + i * 17 + (this.rnd() - 0.5) * 10, y + 8);
     else if (soort === 'vonk') { if (this.rnd() < 0.3) this.nieuwVuur(x, y + 3, 2); }
     else if (soort === 'mest') { this.zones.push({ soort: 'mest', x: Math.round(x), y: Math.round(y) + 14, leeft: 4, r: 62 }); this.zend('mest', { x, y }); }
+    else if (soort === 'gas') { this.zones.push({ soort: 'gas', x: Math.round(x), y: Math.round(y) + 14, leeft: 3, r: 58 }); this.zend('gas', { x, y }); }
+    else if (soort === 'nat') { this.blus(x, y, 70); this.zend('nat', { x, y }); }
+    else if (soort === 'struif') this.zend('struif', { x, y });
     else if (soort === 'sterren') for (let i = 0; i < 12; i++) { const h = i / 12 * Math.PI * 2 + this.rnd() * 0.3, v = 150 + this.rnd() * 150; this.schoten.push({ wapen: 'ster', x: x + Math.cos(h) * 4, y: y + Math.sin(h) * 4, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 60, t: 0, van: -1, team: -1, stil: false, stuiter: 0, kleur: i % 4 }); }
   }
   stapZones(dt) {
@@ -127,10 +155,11 @@ export class Spel {
       e.brandT = 0.7; this.raak(e, 9, -1); e.vliegt = true; e.vy = 190; e.vx = (e.x >= v.x ? 1 : -1) * 90; e.y += 1; this.zend('verbrand', { eenheid: e });
     }
   }
+  blus(x, y, r) { for (const z of this.zones) if (z.soort === 'vuur' && Math.hypot(z.x - x, z.y - y) < r) { z.soort = 'rook'; z.leeft = 2; } }
   zonesBeurt() { // één keer per beurt: vuur vreet aan spullen, slaat over en dooft; daarna nog even rook
     for (const z of [...this.zones]) {
       if (z.soort === 'vuur') { const buur = this.bouw.brand(z.x, z.y + 6); if (z.leeft > 1 && buur && this.rnd() < 0.55) this.nieuwVuur(buur.x, buur.y, z.leeft - 1); }
-      if (z.soort === 'mest') for (const e of this.levend()) if (Math.hypot(e.x - z.x, e.y + 12 - z.y) < z.r) { this.raak(e, 9, -1); this.zend('ziek', { eenheid: e }); }
+      if (z.soort === 'mest' || z.soort === 'gas') for (const e of this.levend()) if (Math.hypot(e.x - z.x, e.y + 12 - z.y) < z.r) { this.raak(e, 9, -1); this.zend('ziek', { eenheid: e }); }
       if (--z.leeft <= 0) { if (z.soort === 'vuur') { z.soort = 'rook'; z.leeft = 3; } else this.zones.splice(this.zones.indexOf(z), 1); }
     }
     for (const e of this.eenheden) if (!e.dood && e.hp <= 0) this.sterf(e);
@@ -143,11 +172,13 @@ export class Spel {
     for (; d < w.bereik; d += 3) { const x = ox + Math.cos(q.hoek) * d, y = oy + Math.sin(q.hoek) * d; raak = this.levend().find(u => u !== e && Math.abs(u.x - x) < 11 && y > u.y && y < u.y + LIJF + 6); if (raak) break; if (this.pixel(x, y) === 4) { const g = this.bouw.glasOp(x, y); if (g) this.bouw.breekGlas(g); } else if (vast(this.m, x, y)) break; }
     q.ver = d; if (q.tik > 0) return; q.tik = 0.2; const x = ox + Math.cos(q.hoek) * d, y = oy + Math.sin(q.hoek) * d;
     if (raak) { this.raak(raak, w.schade * 0.2, e.team); raak.vliegt = true; raak.y += 1; raak.vx += Math.cos(q.hoek) * 70; raak.vy = Math.max(raak.vy, 60); raak.brandT = 0.5; }
+    if (w.nat) { this.blus(x, y, 30); this.zend('nat', { x, y, klein: true }); if (raak) raak.vx += Math.cos(q.hoek) * 60; return; }
     this.bouw.brand(x, y, 0.35); if (raak || d < w.bereik) this.nieuwVuur(x, y, 2);
   }
   kanBewegen() { const f = this.beurt?.fase; return (f === 'actie' || f === 'terug') && this.winnaar === null; }
   inActie() { return this.beurt?.fase === 'actie' && this.winnaar === null; }
-  heeft(k) { const t = this.teams[this.beurt.team], a = WAPENS[k].aantal; return !a || t.munitie[k] > 0; }
+  heeft(k) { return this.heeftVoor(this.beurt.team, k); }
+  kanon() { return this.bouw.el.find(d => d.tex === 's_waterkanon' && d.staat === 'vast'); }
 
   // ---------- beurten: wacht → actie (lopen, richten, schieten) → terug (3 s weglopen) → na (alles komt tot rust) ----------
   startBeurt(team, hervat = false) {
@@ -161,7 +192,7 @@ export class Spel {
     const t = this.teams[team], gezin = this.eenheden.filter(e => e.team === team), oud = this.beurt;
     let e = hervat && oud ? gezin.find(u => u.id === oud.eenheid && !u.dood) : null;
     if (!e) { let i = t.beurtIdx % gezin.length; while (gezin[i].dood) i = (i + 1) % gezin.length; e = gezin[i]; t.beurtIdx = i + 1; }
-    this.beurt = { team, eenheid: e.id, fase: 'wacht', tijd: BEURT_TIJD, wapen: hervat && oud?.wapen && this.heeftVoor(team, oud.wapen) ? oud.wapen : 'bazooka', lont: 3, schoten: 0, doel: null, klaar: false, schade: 0, doden: 0, euro: 0, terug: 0, naTijd: 0 };
+    this.beurt = { team, eenheid: e.id, fase: 'wacht', tijd: BEURT_TIJD, wapen: hervat && oud?.wapen && this.heeftVoor(team, oud.wapen) ? oud.wapen : this.arsenaal(team)[0], lont: 3, dax: false, schoten: 0, doel: null, klaar: false, schade: 0, doden: 0, euro: 0, terug: 0, naTijd: 0 };
     this.zend('beurt', { team, eenheid: e, hervat });
   }
   // De wind verandert geleidelijk: wat je van je vorige schot leerde, blijft bruikbaar
@@ -170,17 +201,18 @@ export class Spel {
   pakketje() {
     if (this.beurtNr < 3 || this.objecten.filter(o => o.soort === 'pakket' && !o.weg).length >= 2 || this.rnd() > 0.34) return;
     for (let i = 0; i < 12; i++) {
-      const x = Math.round(500 + this.rnd() * (W - 1000)); if (Math.abs(x - W / 2) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
-      const soort = this.rnd() < 0.35 ? 'levens' : ['gasfles', 'dynamiet', 'luchtaanval', 'napalm', 'helikopter', 'homing', 'vuurwerk', 'brandbom'][Math.floor(this.rnd() * 8)];
+      const x = Math.round(500 + this.rnd() * (W - 1000)); if (Math.abs(x - SCHUTTING_X - 18) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
+      const soort = this.rnd() < 0.4 ? 'levens' : 'wapen'; // oliebollen of een pakje; wat erin zit hangt af van wie hem pakt
       const o = this.nieuwObject('pakket', x, false, Math.min(H - 80, oppervlak(this.m, x) + 330)); Object.assign(o, { inhoud: soort, vliegt: true, parachute: true, sinds: this.beurtNr }); this.zend('pakket', o); return;
     }
   }
   pakOp(o, e) {
     o.weg = true; this.zend('weg', o);
-    if (o.inhoud === 'levens') e.hp = Math.min(e.max, e.hp + 35); else this.teams[e.team].munitie[o.inhoud] = (this.teams[e.team].munitie[o.inhoud] || 0) + 1;
+    if (o.inhoud === 'levens') e.hp = Math.min(e.max, e.hp + 35); else { const l = IN_PAKJE[this.teams[e.team].soort], k = l[Math.floor(this.rnd() * l.length)], m = this.teams[e.team].munitie; m[k] = (m[k] || 0) + 1; o.inhoud = k; }
     this.zend('gepakt', { eenheid: e, inhoud: o.inhoud, x: o.x, y: o.y });
   }
-  heeftVoor(team, k) { const a = WAPENS[k].aantal; return !a || this.teams[team].munitie[k] > 0; }
+  arsenaal(team) { return ARSENAAL[this.teams[team].soort]; }
+  heeftVoor(team, k) { const a = WAPENS[k].aantal; if (!this.arsenaal(team).includes(k)) return false; if (k === 'waterkanon' && !this.kanon()) return false; if (k === 'worst' && !this.teams[1 - team].dax) return false; return !a || this.teams[team].munitie[k] > 0; }
   begin() { const b = this.beurt; if (b?.fase !== 'wacht') return false; b.fase = 'actie'; this.zend('start', { eenheid: this.actief() }); return true; }
   kiesWapen(k) { const b = this.beurt; if (!this.inActie() || !WAPENS[k]?.soort || !this.heeft(k) || b.schoten > 0) return false; b.wapen = k; b.doel = null; this.zend('wapen', k); return true; }
   zetLont(s) { if (this.inActie()) { this.beurt.lont = Math.max(1, Math.min(5, Math.round(s))); this.zend('lont', this.beurt.lont); } }
@@ -222,6 +254,9 @@ export class Spel {
     if (!this.inActie() || !e) return false;
     const k = b.wapen, w = WAPENS[k]; if (!this.heeft(k)) return false;
     if (w.doel && !b.doel) return false;
+    if (w.tape && !e.tape) { // eerst een beurt tapen; raak je hem nu, dan gaat het mis
+      e.tape = true; b.gevuurd = true; this.zend('getapet', { eenheid: e }); this.naSchieten(); return true;
+    }
     if (w.soort === 'doel' && !(arg.x !== undefined || b.doel)) return false;
     if (b.schoten === 0) { b.schade = 0; b.doden = 0; b.euro = 0; }
     this.momentopname = this.maakMomentopname(arg); this.bouw.zetToestand(this.momentopname.bouw); // elk schot: de herhaling laat het laatste zien (shotgun heeft er twee)
@@ -235,13 +270,18 @@ export class Spel {
       if (w.soort === 'gooi') s.lont = b.lont;
       if (w.doel) { s.doelX = b.doel.x; s.doelY = b.doel.y; }
       this.naSchieten();
+    } else if (w.soort === 'salvo') {
+      e.tape = false; this.salvo = { k: w.bal, n: w.keer, t: 0, tussen: w.tussen, sp: w.spreiding, v: w.v, hoek, kracht, van: e.id, team: e.team }; this.naSchieten();
+    } else if (w.soort === 'worst') {
+      const o = this.teams[1 - b.team]; o.daxRust = this.beurtNr + 4; this.zend('worst', { eenheid: e }); this.naSchieten(); b.fase = 'na';
+    } else if (w.jet) {
+      const d = arg.x !== undefined ? { x: arg.x, y: arg.y } : b.doel, t = this.kanon(); this.jet = { x0: t.x - 40, y0: t.y + 36, x: d.x, y: d.y, t: w.tijd, tik: 0, wacht: 0.5 }; this.naSchieten(); b.fase = 'na';
     } else if (w.soort === 'schot') {
       b.schoten++; this.hagel(e, hoek, w);
       if (b.schoten >= w.schoten) this.naSchieten(); else this.zend('nogEens', {});
     } else if (w.soort === 'leg') {
-      if (w.ding) { const o = this.nieuwObject(w.ding, Math.round(e.x + e.kijk * 16), false, e.y + 4); Object.assign(o, { vliegt: true, kijk: e.kijk, lont: 1, t: w.ding === 'maaier' ? 6 : 0.7, n: 14, van: e.id }); }
-      else if (w.mijn) { const o = this.nieuwObject('mijn', Math.round(e.x + e.kijk * 10), false, e.y + 2); o.vliegt = true; }
-      else { const s = this.lanceer(e.x + e.kijk * 6, e.y + 6, e.kijk > 0 ? 0.3 : Math.PI - 0.3, 0.05, 'dynamiet', e.id, e.team); s.lont = w.lont; s.stuiter = 0; }
+      if (w.ding) { const o = this.nieuwObject(w.ding, Math.round(e.x + e.kijk * 16), false, e.y + 4); Object.assign(o, { vliegt: true, kijk: e.kijk, lont: 1, t: w.ding === 'charge' ? 5 : 0.7, n: 14, van: e.id, team: e.team }); }
+      else { const s = this.lanceer(e.x + e.kijk * 6, e.y + 6, e.kijk > 0 ? 0.3 : Math.PI - 0.3, 0.05, k, e.id, e.team); s.lont = w.lont; s.stuiter = 0; }
       this.naSchieten();
     } else if (w.soort === 'straal') {
       b.straal = { k, t: w.tijd, hoek }; b.fase = 'straal'; this.momentopname = null;
@@ -251,10 +291,10 @@ export class Spel {
       this.naSchieten(); b.fase = 'na';
     } else if (w.soort === 'voertuig') {
       let hy = e.y + 60; for (let dx = -30; dx <= 30; dx += 6) for (let dy = 34; dy <= 170; dy += 6) if (this.pixel(e.x + dx, e.y + dy)) hy = Math.max(hy, Math.min(H - 60, oppervlak(this.m, Math.round(e.x + dx)) + 45)); // binnen of onder een boom: boven het dak beginnen
-      this.vliegers.push({ soort: 'heli', x: e.x, y: hy, vx: 0, vy: 0, kijk: e.kijk, draai: e.kijk, kantel: 0, tijd: w.tijd, bom: true, team: b.team, van: e.id });
+      this.vliegers.push({ soort: 'drone', x: e.x, y: hy, vx: 0, vy: 0, kijk: e.kijk, draai: e.kijk, kantel: 0, tijd: w.tijd, bom: true, team: b.team, van: e.id });
       b.fase = 'rijden'; this.zend('instappen', {});
     }
-    if (['schiet', 'gooi', 'schot'].includes(w.soort)) e.vorig = { hoek: Math.atan2(Math.sin(hoek), Math.abs(Math.cos(hoek))), kracht: w.soort === 'schot' ? 0 : kracht, k };
+    if (['schiet', 'gooi', 'schot', 'salvo'].includes(w.soort)) e.vorig = { hoek: Math.atan2(Math.sin(hoek), Math.abs(Math.cos(hoek))), kracht: w.soort === 'schot' ? 0 : kracht, k };
     this.zend('schot', { eenheid: e, wapen: k, hoek, kracht });
     return true;
   }
@@ -278,7 +318,7 @@ export class Spel {
     }
     this.zend('hagel', { x0: sx, y0: sy, x1: x, y1: y });
     if (raak) { this.raak(raak, w.schade, e.team); raak.vliegt = true; raak.vx += dx * w.duw; raak.vy += Math.max(80, dy * w.duw + 120); raak.y += 1; }
-    this.ontplof(x, y, 'shotgun', null, { team: e.team }, !raak);
+    this.ontplof(x, y, 'rubber', null, { team: e.team }, !raak);
   }
 
   raak(u, d, door) {
@@ -286,6 +326,7 @@ export class Spel {
     d = Math.round(d); const voor = u.hp; u.hp = Math.max(0, u.hp - d);
     if (this.beurt && u.team !== this.beurt.team) this.beurt.schade += voor - u.hp; else if (this.beurt) this.beurt.eigen = (this.beurt.eigen || 0) + voor - u.hp;
     if (!this.eersteBloed && voor > u.hp) { this.eersteBloed = true; this.zend('eersteBloed', u); }
+    if (u.tape && voor - u.hp >= 8) { u.tape = false; this.straks.push({ t: 0.35, x: u.x, y: u.y + 18, k: 'tapeknal' }); this.zend('tapeMis', { eenheid: u }); } // het vuurwerkgeweer gaat af in je eigen handen
     this.zend('geraakt', { eenheid: u, d: voor - u.hp });
   }
   sterf(u) { if (u.dood) return; u.dood = true; if (this.beurt && u.team !== this.beurt.team) this.beurt.doden++; this.zend('dood', { eenheid: u }); }
@@ -309,10 +350,10 @@ export class Spel {
     this.zend('ontploffing', { x, y, wapen: k, straal: w.straal });
     if (vak.weg) this.zend('veld', vak);
     this.bouw.ontplof(x, y, w.straal, w.schade, w.duw);
-    if (kraterAlleen && k === 'shotgun') return;
+    if (kraterAlleen && k === 'rubber') return;
     if (w.na) this.naKnal(w.na, x, y);
     const R = w.straal * 1.5 + 10;
-    if (k !== 'mestbom') for (const m of [...this.zones]) if (m.soort === 'mest' && Math.hypot(m.x - x, m.y - y) < m.r + w.straal) { this.zones.splice(this.zones.indexOf(m), 1); this.straks.push({ t: 0.2, x: m.x, y: m.y, k: 'mestknal' }); }
+    if (k !== 'stinkbom' && w.na !== 'nat' && k !== 'traangas' && k !== 'gasbus') for (const m of [...this.zones]) if (m.soort === 'mest' && Math.hypot(m.x - x, m.y - y) < m.r + w.straal) { this.zones.splice(this.zones.indexOf(m), 1); this.straks.push({ t: 0.2, x: m.x, y: m.y, k: 'mestknal' }); }
     for (const u of this.levend()) {
       const cx = u.x, cy = u.y + LIJF / 2, d = Math.hypot(cx - x, cy - y);
       const dmg = u === direct ? w.schade * 1.1 : d < R ? w.schade * Math.pow(1 - d / R, 0.65) * (achter.has(u) ? 0.35 : 1) : 0;
@@ -323,7 +364,7 @@ export class Spel {
     }
     for (const o of this.objecten) {
       if (o.weg) continue; const d = Math.hypot(o.x - x, o.y + 8 - y);
-      if (d < R) { if (o.soort === 'mijn') { if (o.lont < 0) o.lont = 0.15; } else this.raakObject(o, w.schade * (1 - d / R) * 1.5); o.vliegt = true; o.vx += (o.x - x) / (d || 1) * w.duw * 0.6; o.vy += 200 * (1 - d / R); o.y += 1; }
+      if (d < R) { this.raakObject(o, w.schade * (1 - d / R) * 1.5); o.vliegt = true; o.vx += (o.x - x) / (d || 1) * w.duw * 0.6; o.vy += 200 * (1 - d / R); o.y += 1; }
     }
   }
   vastF(x, y) { const v = this.pixel(x, y); return v !== 0 && v !== 5; } // voor figuren: deuren zijn open
@@ -335,7 +376,7 @@ export class Spel {
   stap(dt = DT) {
     if (this.winnaar !== null) { this.stapEenheden(dt); return; }
     for (const s of [...this.schoten]) this.stapSchot(s, dt);
-    this.stapVliegers(dt);
+    this.stapVliegers(dt); this.stapSalvo(dt); this.stapJet(dt);
     this.stapObjecten(dt);
     if (this.straks.length) for (const k of [...this.straks]) if ((k.t -= dt) <= 0) { this.straks.splice(this.straks.indexOf(k), 1); this.ontplof(k.x, k.y, k.k || 'vat', null, {}); }
     this.stapZones(dt); this.stapStraal(dt);
@@ -350,10 +391,10 @@ export class Spel {
     }
     if (this.rust > 0) this.rust -= dt;
     if (b.fase === 'actie' || b.fase === 'rijden') { b.tijd -= dt; const e = this.actief(); if (b.tijd <= 0 || !e || e.dood) this.stopBeurt(); }
-    else if (b.fase === 'terug') { if (!this.schoten.some(s => !s.lont)) b.terug -= dt; b.tijd -= dt; const e = this.actief(); if (b.terug <= 0 || !e || e.dood) { b.fase = 'na'; } }
+    else if (b.fase === 'terug') { if (!this.salvo && !this.schoten.some(s => !s.lont)) b.terug -= dt; b.tijd -= dt; const e = this.actief(); if (b.terug <= 0 || !e || e.dood) { b.fase = 'na'; } }
     else if (b.fase === 'na') {
       b.naTijd += dt;
-      const stil = !this.straks.length && !this.schoten.length && !this.vliegers.length && this.eenheden.every(e => !e.vliegt || e.dood) && this.objecten.every(o => o.weg || !o.vliegt && o.lont < 0) && (this.bouw.rustig() || b.naTijd > 7);
+      const stil = !this.salvo && !this.jet && !this.straks.length && !this.schoten.length && !this.vliegers.length && this.eenheden.every(e => !e.vliegt || e.dood) && this.objecten.every(o => o.weg || !o.vliegt && o.lont < 0) && (this.bouw.rustig() || b.naTijd > 7);
       if (!b.klaar && stil && this.rust <= 0) {
         if (this.voorAfronden && this.voorAfronden()) return; // ruimte voor een herhaling
         b.klaar = true; this.rust = 0.8; this.afronden(); this.zend('klaar', b);
@@ -416,10 +457,10 @@ export class Spel {
       if (v.soort === 'vliegtuig') {
         if (v.wacht > 0) { v.wacht -= dt; continue; }
         v.x += v.richting * v.v * dt;
-        const w = WAPENS[v.wapen] || WAPENS.luchtaanval, val = (Math.sqrt(1600 + 1280 * Math.max(20, v.y - 10 - this.opGrond(v.doelX, v.y - 60))) - 40) / 640; v.start ??= v.doelX - v.richting * ((w.bommen - 1) * 15 + v.v * 0.35 * val); // zo vroeg loslaten dat de rij midden op het doel valt
-        while (v.gedropt < w.bommen && (v.x - (v.start + v.richting * v.gedropt * 30)) * v.richting >= 0) { this.schoten.push({ wapen: w.bom || 'bom', x: v.x, y: v.y - 10, vx: v.richting * v.v * 0.35, vy: -40, t: 0, van: -1, team: v.team, stil: false }); v.gedropt++; this.zend('bomLos', { x: v.x, y: v.y }); }
+        const w = WAPENS[v.wapen], val = (Math.sqrt(1600 + 1280 * Math.max(20, v.y - 10 - this.opGrond(v.doelX, v.y - 60))) - 40) / 640; v.start ??= v.doelX - v.richting * ((w.bommen - 1) * 15 + v.v * 0.35 * val); // zo vroeg loslaten dat de rij midden op het doel valt
+        while (v.gedropt < w.bommen && (v.x - (v.start + v.richting * v.gedropt * 30)) * v.richting >= 0) { this.schoten.push({ wapen: w.bom, x: v.x, y: v.y - 10, vx: v.richting * v.v * 0.35, vy: -40, t: 0, van: -1, team: v.team, stil: false }); v.gedropt++; this.zend('bomLos', { x: v.x, y: v.y }); }
         if ((v.x - v.doelX) * v.richting > 1100) this.vliegers.splice(this.vliegers.indexOf(v), 1);
-      } else if (v.soort === 'heli') {
+      } else if (v.soort === 'drone') {
         v.tijd -= dt;
         const st = v.stuur || { x: 0, y: 0 };
         // stuwkracht: horizontaal via kantelen, verticaal via de rotor; zonder sturen blijft hij hangen (zweven)
@@ -432,16 +473,31 @@ export class Spel {
           // neergestort of accu leeg: ontploft
           const reden = v.tijd <= 0 ? 'tijd' : ny < this.water ? 'water' : nx < 10 || nx > W - 10 ? 'rand' : vast(this.m, nx, ny - 8) ? 'onder:' + this.pixel(nx, ny - 8) : 'voor:' + this.pixel(nx + 22 * v.kijk, ny);
           this.zend('neergestort', { x: v.x, y: v.y, reden });
-this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helibom', null, { team: v.team }); this.beurt.fase = 'na'; continue;
+this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'dronebom', null, { team: v.team }); this.beurt.fase = 'na'; continue;
         }
         v.x = nx; v.y = Math.min(H - 40, ny);
       }
     }
   }
-  stuur(x, y) { const v = this.vliegers.find(v => v.soort === 'heli'); if (v) v.stuur = { x, y }; }
+  stapSalvo(dt) { // kogel na kogel uit dezelfde bundel, elk net een andere kant op
+    const q = this.salvo; if (!q || (q.t -= dt) > 0) return; const e = this.eenheden.find(u => u.id === q.van); if (!e || e.dood) { this.salvo = null; return; }
+    const h = q.hoek + (this.rnd() * 2 - 1) * q.sp, kr = q.kracht * (1 + (this.rnd() * 2 - 1) * q.sp * 0.8);
+    this.schoten.push({ wapen: q.k, x: e.x + Math.cos(h) * 20, y: e.y + 18 + Math.sin(h) * 20, vx: Math.cos(h) * q.v * kr, vy: Math.sin(h) * q.v * kr, t: 0, van: e.id, team: e.team, stil: false, stuiter: 0, kleur: q.n % 4 }); this.zend('salvo', { eenheid: e, k: q.k });
+    q.t = q.tussen; if (--q.n <= 0) this.salvo = null;
+  }
+  stapJet(dt) { // waterkanon: een boog van de wagen naar het doel; duwt, dooft vuur en slaat hout kapot
+    const j = this.jet; if (!j) return; if (j.wacht > 0) { j.wacht -= dt; return; } j.t -= dt; j.tik -= dt; if (j.t <= 0) { this.jet = null; return; } if (j.tik > 0) return; j.tik = 0.17;
+    const y = this.opGrond(j.x, j.y + 6) + 10, r = Math.sign(j.x - j.x0) || -1; this.blus(j.x, y, 60); this.zend('nat', { x: j.x, y });
+    for (const u of this.levend()) { const a = Math.hypot(u.x - j.x, u.y + 12 - y); if (a > 40) continue; this.raak(u, 6 * (1 - a / 60), -1); u.vliegt = true; u.springt = false; u.y += 1; u.vx = r * (150 + 90 * (1 - a / 40)); u.vy = Math.max(u.vy, 120); }
+    for (const d of this.bouw.el) if (d.staat === 'vast' && d.mat === 'hout' && this.bouw.afstand(d, j.x, y) < 14) { d.schade += 5; if (d.schade >= 26) { this.bouw.breek(d, d, j.x - r * 20, y, 40, 260); this.bouw.kijkSteun(); } }
+  }
+  // DAX: één keer per beurt, naast je gewone wapen. Hij rent zelf naar de dichtstbijzijnde tegenstander.
+  daxKan() { const b = this.beurt, t = this.teams[b?.team]; return !!t?.dax && !b.dax && this.inActie() && this.beurtNr >= t.daxRust; }
+  laatDax() { if (!this.daxKan()) return false; const e = this.actief(), o = this.nieuwObject('dax', Math.round(e.x), false, e.y + 2); const v = this.levend(1 - e.team).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; Object.assign(o, { vliegt: true, kijk: v ? Math.sign(v.x - e.x) || 1 : e.kijk, lont: 1, t: 9, van: e.id, team: e.team }); this.beurt.dax = true; this.zend('dax', { eenheid: e }); return true; }
+  stuur(x, y) { const v = this.vliegers.find(v => v.soort === 'drone'); if (v) v.stuur = { x, y }; }
   bomLos() {
-    const v = this.vliegers.find(v => v.soort === 'heli'); if (!v || !v.bom) return false;
-    v.bom = false; this.schoten.push({ wapen: 'helibom', x: v.x, y: v.y - 14, vx: v.vx * 0.8, vy: v.vy * 0.5 - 30, t: 0, van: -1, team: v.team, stil: false });
+    const v = this.vliegers.find(v => v.soort === 'drone'); if (!v || !v.bom) return false;
+    v.bom = false; this.schoten.push({ wapen: 'dronebom', x: v.x, y: v.y - 14, vx: v.vx * 0.8, vy: v.vy * 0.5 - 30, t: 0, van: -1, team: v.team, stil: false });
     this.zend('bomLos', { x: v.x, y: v.y }); v.tijd = Math.min(v.tijd, 1.2); // de helikopter vertrekt
     return true;
   }
@@ -454,30 +510,30 @@ this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helib
       if (o.vliegt) {
         if (o.parachute) { o.vy = -95; o.vx = this.wind * 12; } else o.vy -= ZWAARTE * dt; const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt;
         if (ny < this.water - 4) { o.weg = true; this.zend('plons', { x: o.x, y: this.water }); continue; }
-        if (this.vastF(nx, ny)) { o.vliegt = o.parachute = false; o.vx = 0; o.vy = 0; let up = 0; while (up < 10 && this.vastF(nx, ny + up)) up++; o.x = nx; o.y = ny + up; }
+        if ((o.soort === 'dax' || o.soort === 'charge') && o.vy > -60 && this.vastF(nx, ny)) { o.y = this.vastF(o.x, ny) ? o.y : ny; }
+        else if (this.vastF(nx, ny)) { o.vliegt = o.parachute = false; o.vx = 0; o.vy = 0; let up = 0; while (up < 10 && this.vastF(nx, ny + up)) up++; o.x = nx; o.y = ny + up; }
         else { o.x = Math.max(2, Math.min(W - 2, nx)); o.y = ny; }
       }
-      if (!o.vliegt && o.soort === 'maaier') { this.rijd(o, dt); if (o.weg) continue; }
-      if (o.soort === 'knalmat' && !o.vliegt && (o.t -= dt) <= 0) { // ratelt en springt heen en weer
+      if (!o.vliegt && (o.soort === 'charge' || o.soort === 'dax')) { this.ren(o, dt); if (o.weg) continue; }
+      if (o.soort === 'rol' && !o.vliegt && (o.t -= dt) <= 0) { // ratelt en springt heen en weer
         o.t = 0.16 + this.rnd() * 0.08; this.ontplof(o.x + (this.rnd() - 0.5) * 34, o.y + 5 + this.rnd() * 12, 'rotje', null, {}); if (--o.n <= 0) { o.weg = true; this.zend('weg', o); continue; } o.vliegt = true; o.vx = (this.rnd() - 0.35) * 190 * o.kijk; o.vy = 90 + this.rnd() * 80; o.y += 1; }
       if (o.soort === 'pakket') { const e = this.levend().find(u => u.hp > 0 && Math.abs(u.x - o.x) < 20 && u.y < o.y + 22 && u.y + LIJF > o.y - 4); if (e) this.pakOp(o, e); continue; }
-      if (o.soort === 'mijn') {
-        if (!o.gewapend) { o.wacht -= dt; if (o.wacht <= 0) o.gewapend = true; }
-        if (o.lont < 0 && o.gewapend && this.levend().some(u => Math.abs(u.x - o.x) < 30 && Math.abs(u.y - o.y) < 26)) { o.lont = 1.2; this.zend('piep', o); }
-        if (o.lont >= 0) { o.lont -= dt; if (o.lont <= 0) { o.weg = true; this.zend('weg', o); this.ontplof(o.x, o.y + 4, 'mijn', null, {}); } }
-      }
     }
   }
 
-  // Grasmaaier: rijdt zelf vooruit, keert één keer om tegen een muur, lanceert wie hij raakt en ontploft
-  rijd(o, dt) {
-    o.t -= dt; const nx = o.x + o.kijk * 125 * dt; let ny = null; for (let d = 10; d >= -8; d--) if (this.vastF(nx, o.y + d - 1) && !this.vastF(nx, o.y + d)) { ny = o.y + d; break; }
-    if (nx < 6 || nx > W - 6 || o.t <= 0) return this.maaiKnal(o);
-    if (ny === null) { if (this.vastF(nx, o.y + 6)) { if (o.gekeerd) return this.maaiKnal(o); o.gekeerd = true; o.kijk = -o.kijk; } else { o.x = nx; o.vliegt = true; o.vx = o.kijk * 110; o.vy = 0; } }
-    else { o.x = nx; o.y = ny; }
-    for (const u of this.levend()) if (!(u.id === o.van && o.t > 5) && Math.abs(u.x - o.x) < 17 && Math.abs(u.y - o.y) < 24) { this.raak(u, 14, -1); u.vliegt = true; u.vx = o.kijk * 200; u.vy = 330; u.y += 2; this.zend('gemaaid', { eenheid: u }); return this.maaiKnal(o); }
+  // Rennen: DAX (springt over muurtjes) of een ME'er met schild. Rent naar de vijand, raakt er één en is dan klaar.
+  ren(o, dt) {
+    o.t -= dt; const dax = o.soort === 'dax', v = dax ? 190 : 150, nx = o.x + o.kijk * v * dt; if (nx < 6 || nx > W - 6 || o.t <= 0) return this.klaarRennen(o, null);
+    const u = this.levend().find(u => u.team !== o.team && u.hp > 0 && Math.abs(u.x - o.x) < 19 && Math.abs(u.y - o.y) < 30);
+    if (u) { this.raak(u, dax ? 16 : 26, o.team); u.vliegt = true; u.springt = false; u.y += 2; u.vx = o.kijk * (dax ? 190 : 260); u.vy = dax ? 230 : 280; return this.klaarRennen(o, u); }
+    let ny = null; for (let d = 10; d >= -8; d--) if (this.vastF(nx, o.y + d - 1) && !this.vastF(nx, o.y + d)) { ny = o.y + d; break; }
+    if (ny !== null) { o.x = nx; o.y = ny; o.sprong = 0; return; }
+    if (this.vastF(nx, o.y + 6)) { // muur: eroverheen als het kan, anders houdt het op
+      let h = 0; while (h < 100 && this.vastF(nx, o.y + h)) h++; const kan = dax ? 74 : 30; if (h > kan || (o.sprong = (o.sprong || 0) + 1) > 2) return this.klaarRennen(o, null);
+      o.vliegt = true; o.vy = Math.sqrt(2 * ZWAARTE * (h + 14)); o.vx = o.kijk * 95; o.y += 1; return; }
+    o.x = nx; o.vliegt = true; o.vx = o.kijk * v * 0.8; o.vy = 0;
   }
-  maaiKnal(o) { o.weg = true; this.zend('weg', o); this.ontplof(o.x, o.y + 8, 'maaiknal', null, {}); }
+  klaarRennen(o, u) { o.weg = true; this.zend('uitgerend', { x: o.x, y: o.y, soort: o.soort, kijk: o.kijk, eenheid: u }); }
   stapEenheden(dt) {
     for (const e of this.eenheden) {
       if (e.dood) continue;

@@ -1,5 +1,16 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 8.0.0 · 30 december 2026
+- Nieuwe richting op verzoek van Bob: weg van Worms en van de standaard-vormgeving. Oudejaarsavond, achtertuin tegen de ME in de speeltuin.
+- Beeld: alles van klei, één bouwdoos in Blender (`tools/klei`, uitvoer `assets/klei`). Figuren: 20 houdingen plus lijf en armen los, zodat richten vloeiend draait (`fig_*`, `arm_*`). Oude beelden (Kenney, Poly Haven, Quaternius, Poly Pizza) zijn eruit.
+- Teams in `TEAMS` (regels.js), elk met een eigen `ARSENAAL`: familie, kinderen, me. Namen per figuur in `burenruzie-namen`; een lijst "f01=Piet, f02=Riet" plakken in het naamveld vult alles in.
+- Nieuwe soorten wapens: `salvo` (kaarsen, eieren, getapet geweer), `tape`, `jet` (waterkanon), `ren` (DAX, charge), zones `gas`, blussen met water. DAX: `laatDax`, één keer per beurt.
+- Veld: rijtjeshuis met plat dak, schutting (solide, kan kapot), speeltuin, plein. Geen water en geen sloot meer; de bodem is van steen.
+- Uitgeschakeld = witte vlag en wegrennen (geen grafsteen).
+- Opmaak helemaal opnieuw (`stijl.css`): startscherm is de schutting, vensters zijn planken, levensbalk is een lont (nog steeds 100 naar 0).
+- Stand `versie: 9`; online krijgt elke speler een eigen team (links) en een overkant (rechts, gewoon de ME).
+- Tests herschreven: 125 regeltests, browsertests omgezet.
+
 ## 7.6.0 · 30 december 2026
 - Zes verbeteringen na de nakijkronde, akkoord Bob ("1 t/m 6").
 - Vorig schot: `e.vorig` per figuur (hoek, kracht), gele cirkel bij het vizier en streep op de vuurknop; richten begint op de vorige hoek. Wind loopt in stapjes van hooguit 0,4 (`waai`).

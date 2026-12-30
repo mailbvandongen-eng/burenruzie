@@ -270,5 +270,69 @@
   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://freesound.org/people/craigsmith/sounds/675779/",
   "duration": 37.2957
+ },
+ "blaf": {
+  "id": 386766,
+  "name": "Dog_Barking.wav",
+  "username": "ken788",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/ken788/sounds/386766/",
+  "duration": 2.61234
+ },
+ "grom": {
+  "id": 332176,
+  "name": "Dog_Bark_Agressive.wav",
+  "username": "ivolipa",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/ivolipa/sounds/332176/",
+  "duration": 4.11655
+ },
+ "tape": {
+  "id": 223375,
+  "name": "Duct Tape 1",
+  "username": "_natiKatz",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/_natiKatz/sounds/223375/",
+  "duration": 0.499229
+ },
+ "sirene": {
+  "id": 70938,
+  "name": "police2.wav",
+  "username": "guitarguy1985",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/guitarguy1985/sounds/70938/",
+  "duration": 4.31537
+ },
+ "straal": {
+  "id": 383714,
+  "name": "Garden Hose Spraying Hitting Pavement",
+  "username": "deleted_user_7146007",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/deleted_user_7146007/sounds/383714/",
+  "duration": 9.875
+ },
+ "schiettuig": {
+  "id": 353033,
+  "name": "Slingshot",
+  "username": "renne100",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/renne100/sounds/353033/",
+  "duration": 0.986848
+ },
+ "kurk": {
+  "id": 392624,
+  "name": "Champagne Cork",
+  "username": "KenRT",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/KenRT/sounds/392624/",
+  "duration": 0.666667
+ },
+ "verte": {
+  "id": 397251,
+  "name": "sfx-distant-fireworks.flac",
+  "username": "Starscade",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Starscade/sounds/397251/",
+  "duration": 85.8055
  }
 }

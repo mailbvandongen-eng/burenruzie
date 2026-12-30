@@ -46,24 +46,24 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     // wapenmenu met rechtermuisknop, granaat met lont 2
     await p.mouse.click(640, 300, { button: 'right' }); await ok(await p.isVisible('#wapenPaneel'), 'rechtermuisknop opent wapenmenu');
     await p.screenshot({ path: `${uit}/w5-wapens.png` });
-    await p.click('[data-wapen="granaat"]'); await p.click('[data-lont="2"]'); s = await S(p); await ok(s.wapen === 'granaat' && s.lont === 2, 'granaat met lont 2');
+    await p.click('[data-wapen="strijker"]'); await p.click('[data-lont="2"]'); s = await S(p); await ok(s.wapen === 'strijker' && s.lont === 2, 'granaat met lont 2');
     await p.keyboard.press('4'); await ok((await S(p)).lont === 4, 'toets 4 zet lont');
     s = await S(p); if (s.x === undefined || s.fase !== 'actie') console.log('   (beurt al voorbij, granaat overgeslagen)', JSON.stringify(s)); else {
     pt = await scr(s.x - 150, s.y + 150); if (!(Math.abs(pt.x) < 5000 && Math.abs(pt.y) < 5000)) console.log("   PT", JSON.stringify(s), JSON.stringify(pt), JSON.stringify(await p.evaluate(() => { const c = window.__burenruzie.beeld.camera; return [c.left, c.right, c.top, c.bottom, window.__burenruzie.beeld.cam]; }))); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
-    await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'granaat'), 2000), 'granaat gegooid'); }
+    await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'strijker'), 2000), 'granaat gegooid'); }
     await p.keyboard.down('d'); await p.waitForTimeout(400); await p.keyboard.up('d');
     // luchtaanval: klik doel
     await ok(await mensKlaar(p), 'weer aan de beurt'); await p.keyboard.press('Escape');
-    await p.evaluate(() => window.__burenruzie.spel.kiesWapen('luchtaanval'));
+    await p.evaluate(() => window.__burenruzie.spel.kiesWapen('zoekpijl'));
     const v = await p.evaluate(() => { const e = window.__burenruzie.spel.actief(); return { x: e.x + 150, y: e.y }; }); pt = await scr(v.x, v.y);
-    await p.mouse.click(pt.x, pt.y); await ok(await tot(p, () => window.__burenruzie.spel.vliegers.length > 0, 2000), 'luchtaanval op aangeklikt doel');
+    pt = await scr((await S(p)).x + 180, 330); await p.mouse.click(pt.x, pt.y); await ok(await tot(p, () => window.__burenruzie.spel.beurt.doel, 2000), 'zoekpijl: doel aanklikken'); await p.keyboard.down('Enter'); await p.waitForTimeout(700); await p.keyboard.up('Enter'); await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase !== 'actie', 5000), 'zoekpijl afgeschoten');
     await p.waitForTimeout(1500); await p.screenshot({ path: `${uit}/w6-luchtaanval.png` });
     // helikopter
     await ok(await mensKlaar(p), 'weer aan de beurt');
-    await p.evaluate(() => window.__burenruzie.spel.kiesWapen('helikopter')); await p.keyboard.press('Enter'); await p.keyboard.up('Enter');
+    await p.evaluate(() => window.__burenruzie.spel.kiesWapen('drone')); await p.keyboard.press('Enter'); await p.keyboard.up('Enter');
     await p.evaluate(() => window.__burenruzie.spel.op('neergestort', d => console.log('NEERGESTORT', JSON.stringify(d))));
     p.on('console', m => { if (m.text().startsWith('NEERGESTORT')) console.log('   ' + m.text()); });
-    await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase === 'rijden', 2000), 'in de helikopter');
+    await ok(await tot(p, () => window.__burenruzie.spel.beurt.fase === 'rijden', 2000), 'drone in de lucht');
     s = await S(p); const naarMidden = s.x < 1000 ? 'd' : 'a', mr = s.x < 1000 ? 1 : -1; await p.keyboard.down('w'); await p.waitForTimeout(900); await p.keyboard.down(naarMidden); await p.waitForTimeout(1200); await p.keyboard.up('w'); await p.keyboard.up(naarMidden);
     let h = await p.evaluate(() => { const v = window.__burenruzie.spel.vliegers[0]; return v && { x: v.x, y: v.y, draai: v.draai }; });
     await ok(h && (h.x - s.x) * mr > 0 && h.draai * mr > 0, 'heli stijgt en vliegt naar het midden, neus vooruit'); await p.screenshot({ path: `${uit}/w7-heli.png` });
@@ -71,7 +71,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     // paar beurten doorspelen met bazooka richting dichtstbijzijnde vijand
     for (let i = 0; i < 4; i++) {
       if (!(await mensKlaar(p))) break; if (await p.evaluate(() => window.__burenruzie.spel.winnaar !== null)) break;
-      await p.evaluate(() => window.__burenruzie.spel.kiesWapen('bazooka'));
+      await p.evaluate(() => window.__burenruzie.spel.kiesWapen('pot'));
       const d = await p.evaluate(() => { const s = window.__burenruzie.spel, e = s.actief(); const v = s.levend(1).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; return { e, v }; });
       pt = await scr(d.v.x, d.v.y + Math.abs(d.v.x - d.e.x) * 0.5); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(800); await p.mouse.up();
       await p.waitForTimeout(500);

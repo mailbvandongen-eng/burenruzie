@@ -51,10 +51,10 @@ const P = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, START: 9, UP: 12
   if (await p.evaluate(() => !document.getElementById('wapenPaneel').classList.contains('verborgen'))) await knop(P.B, 700);
   ok(await p.evaluate(() => document.getElementById('wapenPaneel').classList.contains('verborgen')), 'menu dicht');
   // 7. luchtaanval: doelkruis met de rechterstick, R2 kiest
-  await p.evaluate(() => window.__burenruzie.spel.kiesWapen('luchtaanval')); await p.waitForTimeout(500);
+  await p.evaluate(() => window.__burenruzie.spel.kiesWapen('zoekpijl')); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.__burenruzie.beeld.doelObj?.visible), 'doelkruis zichtbaar');
   await as(2, 0.5); await p.waitForTimeout(400); await as(2, 0); await knop(P.R2, 700);
-  ok(await tot(() => window.__burenruzie.spel.vliegers.length > 0, 3000), 'R2: luchtaanval op het doelkruis');
+  ok(await tot(() => window.__burenruzie.spel.beurt.doel, 3000), 'R2: doel van de zoekpijl gezet'); await p.evaluate(() => window.__burenruzie.spel.vuur({ hoek: 1.2, kracht: 0.6 }));
   // 8. Start opent het menu, A op Verder sluit het
   ok(await mensKlaar(), 'weer aan de beurt'); await knop(P.START, 700); ok(await p.evaluate(() => !document.getElementById('menu').classList.contains('verborgen')), 'Start opent het menu');
   await knop(P.START, 700); ok(await p.evaluate(() => document.getElementById('menu').classList.contains('verborgen')), 'Start sluit het menu');

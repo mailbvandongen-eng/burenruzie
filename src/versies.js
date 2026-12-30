@@ -1,6 +1,19 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.0.0', datum: '30 december 2026',
+    tekst: [
+      'Een heel nieuw spel: oudejaarsavond in de straat, alles van klei. Je staat in de achtertuin, de ME staat in de speeltuin. Hoe langer het potje duurt, hoe later het wordt.',
+      'Drie teams om mee te spelen: de buren, de familie en de kinderen. Tik op het naambord om te kiezen en namen te geven.',
+      'De buren en de familie hebben illegaal vuurwerk: Romeinse kaarsen, een melkbus, een brandende kerstboom en meer.',
+      'Zelf tapen: maak in één beurt een geweer van drie zware potten. Word je geraakt terwijl je hem vasthoudt, dan gaat hij af in je eigen handen.',
+      'De kinderen hebben een katapult, waterballonnen, eieren en DAX. Die mag elke beurt één keer los, naast je gewone schot.',
+      'De ME heeft traangas, rubberkogels, flitsgranaten, een waterkanon, een charge en een helikopter. En een worst voor DAX.',
+      'De levensbalk is nu een brandende lont. Wie is uitgeschakeld, druipt af met een witte vlag.',
+      'Speel je online, werk dan allebei bij. Een opgeslagen spel van een oudere versie kun je niet verder spelen.',
+    ],
+  },
+  {
     versie: '7.6.0', datum: '30 december 2026',
     tekst: [
       'Een sloot tussen de tuinen, met een bruggetje dat kapot kan. Wie erin valt, is weg.',

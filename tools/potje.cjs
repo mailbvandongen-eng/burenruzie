@@ -15,7 +15,7 @@ const url = process.argv[2] || 'http://127.0.0.1:8790/'; const beurten = +(proce
       if (!(st.team === 0 && st.fase === 'actie')) { vast = true; log.push('VAST ' + JSON.stringify(st)); break; }
       if (st.nr <= vorige) { vast = true; log.push('beurt telde niet op'); }
       vorige = st.nr; log.push(`${st.nr}:${st.hp.join('/')}`);
-      await p.evaluate(() => { const s = window.__burenruzie.spel, e = s.actief(), v = s.levend(1).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; const r = Math.sign(v.x - e.x) || 1; s.kiesWapen(Math.random() < 0.5 ? 'bazooka' : 'granaat'); s.vuur({ hoek: r > 0 ? 0.6 + Math.random() * 0.5 : Math.PI - 0.6 - Math.random() * 0.5, kracht: 0.5 + Math.random() * 0.4 }); });
+      await p.evaluate(() => { const s = window.__burenruzie.spel, e = s.actief(), v = s.levend(1).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; const r = Math.sign(v.x - e.x) || 1; s.kiesWapen(Math.random() < 0.5 ? 'pot' : 'strijker'); s.vuur({ hoek: r > 0 ? 0.6 + Math.random() * 0.5 : Math.PI - 0.6 - Math.random() * 0.5, kracht: 0.5 + Math.random() * 0.4 }); });
     }
     console.log(`niveau ${niveau}: ${log.join(' ')}${fouten.length ? ' FOUTEN: ' + fouten.slice(0, 3).join(' | ') : ''}`);
     if (vast || fouten.length) fout++;

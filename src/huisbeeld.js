@@ -5,11 +5,11 @@ import { MAT } from './bouw.js';
 import { VERSIE } from './versies.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
-const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel', muurtje_onder: 'heel', muurtje_boven: 'heel', brug: 'heel' };
-const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'plant', 'bureau', 'scherm', 'boekenkast', 'doos', 'wasmachine', 'lamp', 'stoel', 'auto_a', 'auto_b', 'caravan', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schutting', 'schuur'].map(n => 's_' + n);
-const KAMERS = ['a0', 'a1', 'a2', 'a3', 'b0', 'b1', 'b2', 'b3', 'zolder'].map(n => 'kamer_' + n);
+const TEX = { muur_a: [0, 128], vloer: [200, 0], ...Object.fromEntries(['dak_a', 'schoorsteen_a', 'deur', 'raam', 'trap', 'binnenmuur', 'muurtje_onder', 'muurtje_boven', 'schut_a', 'schut_b', 'schut_c', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel'])) };
+const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'bureau', 'scherm', 'boekenkast', 'stoel', 'kerstboom', 'auto_a', 'auto_b', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schuur', 'speelauto', 'schommel', 'glijbaan', 'speeldak', 'parkbank', 'hek', 'mebus', 'waterkanon'].map(n => 's_' + n);
+const KAMERS = ['kamer_a0', 'kamer_a1', 'kamer_a2', 'kamer_a3'];
 // kleur van stof en brokjes per materiaal
-const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55] };
+const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55], wagen: [0.25, 0.35, 0.65], beton: [0.8, 0.8, 0.84] };
 
 const laadT = (url) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => { console.warn('ontbreekt', url); const c = document.createElement('canvas'); c.width = c.height = 2; ok(new THREE.CanvasTexture(c)); }));
 
@@ -32,7 +32,7 @@ const FRAG = `uniform sampler2D map; uniform float glas; varying vec2 vUv; varyi
 export class HuisBeeld {
   constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; }
   async laad() {
-    this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/mooi/${k}.webp?v=${VERSIE}`); };
+    this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/klei/${k}.webp?v=${VERSIE}`); };
     await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS].map(haal)); this.mat = {};
     for (const k of Object.keys(TEX)) { if (TEX[k] !== 'heel') this.tex[k].wrapS = this.tex[k].wrapT = THREE.RepeatWrapping; this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: k === 'raam' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }); }
     for (const k of MEUBELS) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
@@ -49,7 +49,7 @@ export class HuisBeeld {
 
   // ---------- kamers (de zijgevel van binnen): behang, tegels of planken, met gaten na een klap ----------
   maakKamer(k) {
-    const uni = { map: { value: this.tex[k.beeld === 'zolder' ? 'kamer_zolder' : 'kamer_' + (k.team ? 'b' : 'a') + k.beeld] }, driehoek: { value: k.vorm === 'driehoek' ? 1 : 0 }, maat: { value: new THREE.Vector2(k.w, k.h) }, gaten: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 0, 0)) }, n: { value: 0 } };
+    const uni = { map: { value: this.tex[k.beeld === 'zolder' ? 'kamer_zolder' : 'kamer_' + 'a' + k.beeld] }, driehoek: { value: k.vorm === 'driehoek' ? 1 : 0 }, maat: { value: new THREE.Vector2(k.w, k.h) }, gaten: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 0, 0)) }, n: { value: 0 } };
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false,
       vertexShader: `varying vec2 vP; varying vec2 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `uniform sampler2D map; uniform float driehoek; uniform vec2 maat; uniform vec3 gaten[24]; uniform float n; varying vec2 vP; varying vec2 vW;
@@ -86,8 +86,8 @@ export class HuisBeeld {
     const sp = this.spel; if (!sp) return; const bouw = sp.bouw, gezien = new Set();
     for (const q of bouw.delen()) {
       const d = bouw.el[q.id]; let m = this.meshes.get(q.sleutel);
-      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schutting' ? 14 : 15) : d.mat === 'inboedel' ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
-      m.position.set(q.x, q.y, d.mat === 'inboedel' ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
+      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schommel' ? 14 : 15) : (d.mat === 'inboedel') ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
+      m.position.set(q.x, q.y, d.mat === 'inboedel' || d.mat === 'wagen' ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
       const s = q.brok ? 2 : Math.min(1, d.schade / MAT[d.mat].sterkte);
       if (Math.abs(s - m.schade) > 0.02) { const a = m.geometry.getAttribute('maat'); for (let i = 0; i < 4; i++) a.setZ(i, s); a.needsUpdate = true; m.schade = s; }
     }

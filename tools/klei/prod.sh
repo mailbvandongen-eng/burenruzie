@@ -1,0 +1,1 @@
+cd /root/data/burenruzie-bron/me; for w in me1 me2 me3 me4; do systemd-run --scope -q -p MemoryMax=5G nice -n 5 /root/data/burenruzie-bron/blender/blender -b --python-exit-code 1 -P prod.py -- $w > uit/fr/$w.log 2>&1; echo "$w $?" >> uit/fr/klaar; done; echo alles >> uit/fr/klaar

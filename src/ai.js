@@ -16,7 +16,8 @@ export const NIVEAU = {
 };
 export const MENS = { hoek: 0.12, kracht: 0.1, fout: 0.12, dekking: 0.5, gril: 16, leert: 0.25, denk: [0, 0], plekken: [0, -60, 60], sterk: 0.5 }; // een gewone speler, voor de balansmeting
 // Wat een burenwapen in het echt aanricht (de klap zelf is klein, het vuur en de sterren doen het werk)
-const ECHT = { brandbom: { schade: 34, straal: 26 }, vuurwerk: { schade: 36, straal: 36 }, mestbom: { schade: 28, straal: 34 } };
+const ECHT = { kerstboom: { schade: 46, straal: 30 }, vuurpijl: { schade: 40, straal: 36 }, stinkbom: { schade: 38, straal: 36 }, traangas: { schade: 40, straal: 40 }, kaars: { schade: 40, straal: 18 }, eieren: { schade: 40, straal: 18 }, spuit: { schade: 80, straal: 42 } };
+const VASTE = { familie: ['pot', 'strijker', 'kaars'], kinderen: ['katapult', 'ballon', 'eieren'], me: ['traangas', 'rubber', 'flits'] }; // onbeperkt voorraad
 
 function waarde(spel, team, k, p, ik, roekeloos) {
   const w = ECHT[k] || WAPENS[k]; if (!p || p.water || p.lucht) return -5;
@@ -76,8 +77,10 @@ export class Computer {
     const kan = (k) => s.heeft(k), schud = l => l.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
     this.fout = Math.random() < n.fout ? ['wind', 'roekeloos', 'kort', 'ver', 'blijf'][Math.floor(Math.random() * 5)] : null;
     // elke beurt een andere greep uit de schuur: zo blijft hij verrassend, en rekent hij niet te lang
-    const wapens = [...schud(['bazooka', 'granaat', 'shotgun']).slice(0, n.sterk === 1 ? 3 : 2), ...schud(['brandbom', 'vuurwerk', 'gasfles', 'mestbom'].filter(kan)).slice(0, 2), ...['maaier', 'brander', 'knalmat', 'dynamiet'].filter(kan)];
-    if (Math.random() < n.sterk * 0.6) wapens.push(...schud(['homing', 'luchtaanval', 'napalm'].filter(kan)).slice(0, 1));
+    const soort = s.teams[e.team].soort, rest = s.arsenaal(e.team).filter(k => !VASTE[soort].includes(k) && kan(k)), van = (...t) => rest.filter(k => t.includes(WAPENS[k].soort));
+    const wapens = [...schud(VASTE[soort]).slice(0, n.sterk === 1 ? 3 : 2), ...schud(van('schiet', 'gooi').filter(k => !WAPENS[k].doel)).slice(0, 2), ...van('leg', 'straal'), ...schud(van('doel')).slice(0, 1)];
+    if (e.tape) { wapens.length = 0; wapens.push('spuit'); } // het geweer is klaar: schieten
+    if (Math.random() < n.sterk * 0.6) wapens.push(...rest.filter(k => WAPENS[k].doel));
     const straf = {}; this.vorige.forEach((k, i) => { straf[k] = (straf[k] || 0) + (i ? 16 : 26) * (n.sterk === 1 ? 0.7 : 1); }); // liever niet steeds hetzelfde
     const luim = {}; for (const k of wapens) luim[k] = Math.random() * n.gril;
     const plekken = this.fout === 'blijf' ? [0] : [...n.plekken]; if (this.fout !== 'blijf' && n.dekking > 0.6) for (const x of this.muurtjes(e, 170).slice(0, 2)) plekken.push(x - e.x);
@@ -90,26 +93,27 @@ export class Computer {
         const w = WAPENS[k]; let z = null;
         if (w.soort === 'doel') { // luchtaanval: wie staat open en bloot?
           const v = s.levend(1 - e.team).map(u => ({ u, open: grondOnder(s.m, u.x, H - 1) - u.y < 6 })).filter(a => a.open).sort((a, b) => a.u.hp - b.u.hp)[0];
-          if (v) z = { v: k === 'napalm' ? 48 : 45, k, doel: { x: v.u.x, y: v.u.y } };
-        } else if (k === 'maaier') { // iemand op dezelfde hoogte vóór hem, zonder eigen volk ertussen
-          const r = e.team ? -1 : 1, v = s.levend(1 - e.team).filter(u => (u.x - x) * r > 50 && (u.x - x) * r < 480 && Math.abs(u.y - y) < 45).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+          if (v) z = { v: w.jet ? 44 + Math.random() * 12 : 45, k, doel: { x: v.u.x, y: v.u.y } };
+        } else if (k === 'charge') { // iemand op dezelfde hoogte vóór hem, zonder eigen volk ertussen
+          const r = e.team ? -1 : 1, vrij = u => { let yy = y; for (let q = x; Math.abs(q - u.x) > 16; q += r * 8) { let h = 0; while (h < 40 && s.vastF(q, yy + h)) h++; if (h > 28) return false; } return true; }, v = s.levend(1 - e.team).filter(u => (u.x - x) * r > 50 && (u.x - x) * r < 560 && Math.abs(u.y - y) < 45 && vrij(u)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
           if (v && !s.levend(e.team).some(u => u !== e && (u.x - x) * r > 0 && (u.x - x) * r < (v.x - x) * r + 40)) z = { v: 40, k, kijk: r };
         } else if (w.soort === 'straal') {
           const v = s.levend(1 - e.team).map(u => ({ u, a: Math.hypot(u.x - x, u.y - y) })).filter(q => q.a < w.bereik + 5).sort((a, b) => a.a - b.a)[0];
           if (v) z = { v: 52, k, hoek: Math.atan2(v.u.y + 14 - y - 20, v.u.x - x), kracht: 1 };
         } else if (w.soort === 'leg') { // dynamiet alleen als er een vijand pal naast staat
           const v = s.levend(1 - e.team).find(u => Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 20);
-          if (v && !s.levend(e.team).some(u => u !== e && Math.abs(u.x - x) < 90)) z = { v: k === 'knalmat' ? 42 : 55, k };
+          if (v && !s.levend(e.team).some(u => u !== e && Math.abs(u.x - x) < 90)) z = { v: k === 'rol' ? 42 : 55, k };
         } else z = yield* this.zoekSchot(e, k, x, y);
         yield;
-        if (z && w.na && z.v > 5) z.v += { plas: 9, sterren: 8, vuur: 5, mest: 10 }[w.na] || 0;
+        if (z && w.na && z.v > 5) z.v += { plas: 9, sterren: 8, vuur: 5, mest: 10, gas: 6, nat: 3 }[w.na] || 0;
         if (z) { z.puur = z.v; z.v -= Math.abs(dx) * 0.04 + (w.aantal ? 6 : 0) + (z.v > 0 ? (straf[k] || 0) - luim[k] - schuil : 0); if (!beste || z.v > beste.v) beste = { ...z, x }; }
       }
     }
     if (!beste || beste.puur < 4) { // niets te raken: een stuk naar de buren toe lopen en van daar opnieuw kijken
-      const r = e.team ? -1 : 1; for (const d of [200, 140, 80]) { const y = this.aankomst(e, e.x + r * d); if (y === null || this.gevaar(e.x + r * d, y)) continue; const z = yield* this.zoekSchot(e, 'bazooka', e.x + r * d, y); if (z && z.v > (beste?.puur ?? 0)) beste = { ...z, puur: z.v, x: e.x + r * d }; break; }
+      const r = e.team ? -1 : 1; for (const d of [200, 140, 80]) { const y = this.aankomst(e, e.x + r * d); if (y === null || this.gevaar(e.x + r * d, y)) continue; const z = yield* this.zoekSchot(e, VASTE[s.teams[e.team].soort][0], e.x + r * d, y); if (z && z.v > (beste?.puur ?? 0)) beste = { ...z, puur: z.v, x: e.x + r * d }; break; }
     }
-    if (!beste || beste.puur <= 0) beste = { k: 'bazooka', x: e.x, hoek: e.kijk > 0 ? 0.7 : Math.PI - 0.7, kracht: 0.7, v: 0 };
+    if (!beste || beste.puur <= 0) beste = { k: e.tape ? 'spuit' : VASTE[s.teams[e.team].soort][0], x: e.x, hoek: e.kijk > 0 ? 0.7 : Math.PI - 0.7, kracht: 0.7, v: 0 };
+    if (!e.tape && kan('spuit') && (beste.puur ?? 0) < 45 && Math.random() < 0.2 + n.sterk * 0.25) beste = { k: 'spuit', x: beste.x ?? e.x, hoek: 0.7, kracht: 0.7, v: 1 };
     this.vorige = [beste.k, ...this.vorige].slice(0, 2);
     return this.loopNaar(beste.x, beste);
   }

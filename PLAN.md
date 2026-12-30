@@ -32,3 +32,7 @@ Metingen: schade komt voor 44% van vallend puin, 49% van klappen, 6% van vuur; b
 4. Pakketjes uit de lucht (plaatje `kist.png` ligt er al).
 5. Sloot tussen de tuinen of diepere kuilen: water als wapen.
 6. WhatsApp-kaartje met echt spelbeeld; eerste potje uitleg in beeld zonder tekst.
+
+## 8.0.0 (30-12-2026): oudejaarsavond in klei
+- [x] Figuren, wereld, regels, menu's, online.
+- [ ] Na Bobs proef: balans kinderen, meer straten, uitleg in beeld bij het eerste potje (alleen na akkoord).

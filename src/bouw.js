@@ -2,7 +2,7 @@
 // Alles staat vast tot het geraakt wordt. Wat geen verbinding meer heeft met de fundering, valt als één brok (Planck.js)
 // en breekt bij een harde klap verder. Brokstukken blijven liggen als puin. Puur rekenwerk: geen beeld.
 import * as pl from '../lib/planck.mjs';
-import { W, H, BRUG_Y } from './wereld.js';
+import { W, H, SCHUTTING_X } from './wereld.js';
 
 export const PX = 20;            // pixels per meter
 export const DIEPTE = 9;         // de doorsnede is 9 m diep: een stuk muur van 1 m hoog is 9 m² gevel
@@ -25,7 +25,11 @@ export const MAT = {
   glas: { dichtheid: 1.0, sterkte: 3, wrijving: 0.4, brokken: false },
   gips: { dichtheid: 0.8, sterkte: 14, wrijving: 0.7, brokken: true },
   inboedel: { dichtheid: 0.5, sterkte: 10, wrijving: 0.6, brokken: true },
+  wagen: { dichtheid: 1.2, sterkte: 85, wrijving: 0.7, brokken: true }, // bus en waterkanon: houden geen kogels tegen, maar gaan pas na een paar klappen stuk
+  beton: { dichtheid: 2.4, sterkte: 60, wrijving: 0.9, brokken: true },
 };
+
+export const losMat = (mat) => mat === 'inboedel' || mat === 'wagen'; // staat er alleen voor de sier: je loopt en schiet erdoorheen
 
 // Inboedel: [plaatje, breedte, hoogte (px), prijs]
 const MEUBEL = {
@@ -34,8 +38,9 @@ const MEUBEL = {
   boekenkast: ['s_boekenkast', 25, 37, 200], doos: ['s_doos', 15, 13, 50], wasmachine: ['s_wasmachine', 19, 24, 550], lamp: ['s_lamp', 6, 26, 90], stoel: ['s_stoel', 19, 22, 60],
   // buiten: auto en caravan naar gemiddelde tweedehandsprijs, de rest winkelprijs (schatting)
   auto_a: ['s_auto_a', 68, 25, 18000], auto_b: ['s_auto_b', 68, 25, 18000], caravan: ['s_caravan', 105, 51, 9500], trampoline: ['s_trampoline', 61, 20, 300], bbq: ['s_bbq', 21, 27, 250], gasfles: ['s_gasfles', 11, 16, 60],
-  kruiwagen: ['s_kruiwagen', 58, 19, 90], schotel: ['s_schotel', 30, 24, 150], kliko: ['s_kliko', 22, 23, 50], tuinset: ['s_tuinset', 50, 23, 350], lantaarn: ['s_lantaarn', 19, 100, 1200], boom: ['s_boom', 93, 144, 750],
+  kruiwagen: ['s_kruiwagen', 58, 19, 90], schotel: ['s_schotel', 30, 24, 150], kliko: ['s_kliko', 22, 23, 50], tuinset: ['s_tuinset', 50, 23, 350], lantaarn: ['s_lantaarn', 22, 100, 1200], boom: ['s_boom', 93, 144, 750],
   bloembak: ['s_bloembak', 60, 23, 120], schutting: ['s_schutting', 37, 40, 95], schuur: ['s_schuur', 71, 51, 2500],
+  kerstboom: ['s_kerstboom', 28, 50, 60], speelauto: ['s_speelauto', 30, 14, 250], schommel: ['s_schommel', 80, 50, 900], parkbank: ['s_parkbank', 34, 20, 600], hek: ['s_hek', 34, 24, 90], mebus: ['s_mebus', 118, 52, 60000], waterkanon: ['s_waterkanon', 150, 74, 400000],
 };
 
 // ---------- het ontwerp van een huis (doorsnede), in pixels vanaf linksonder; spiegel = voordeur rechts ----------
@@ -65,32 +70,22 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
   // binnenmuren boven de doorgang
   zet(96, 44, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
   zet(96, 116, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
-  // zadeldak: 3 stukken per kant, en een schoorsteen
-  const nok = 90, hoek = Math.atan2(nok, 110), len = Math.hypot(nok, 110) / 3;
-  for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) {
-    const t = (i + 0.5) / 3, bx = k === 0 ? -10 + 110 * t : 210 - 110 * t, by = 144 + nok * t, a = k === 0 ? hoek : -hoek;
-    const nx = -Math.sin(a) * 6, ny = Math.cos(a) * 6; // iets naar buiten, zodat de onderkant op de vloer rust
-    zet(bx + nx - len / 2, by + ny - 6, len + 1, 12, 'dak', 'pannen', (len / PX) * DIEPTE * PRIJS.dak * AFWERKING, { tex: stijl.pan, a, dragend: true });
-  }
-  zet(140, 182, 14, 46, 'schoorsteen', 'baksteen', PRIJS.schoorsteen, { tex: stijl.pijp, dragend: false });
+  // plat dak, met een schoorsteenpijp
+  for (let i = 0; i < 5; i++) zet(-10 + i * 44, 144, 44, 12, 'dak', 'pannen', 44 / PX * DIEPTE * PRIJS.dak * AFWERKING, { tex: 'dak_a', dragend: true });
+  zet(140, 154, 14, 24, 'schoorsteen', 'baksteen', PRIJS.schoorsteen, { tex: 'schoorsteen_a', dragend: false });
   // inboedel per kamer
   const meubel = (k, lx, ly) => { const [tex, w, h, prijs] = MEUBEL[k]; zet(lx, ly, w, h, 'meubel', 'inboedel', prijs, { tex }); };
-  meubel('bank', 16, 0); meubel('tvmeubel', 67, 0); meubel('tv', 67, 9);
-  meubel('koelkast', 170, 0);
-  meubel('bed', 15, 72); meubel('plant', 82, 72);
-  meubel('bureau', 108, 72); meubel('scherm', 118, 86); meubel('stoel', 143, 72); meubel('boekenkast', 162, 72);
-  meubel('doos', 62, 144); meubel('doos', 78, 144); meubel('doos', 70, 157); meubel('wasmachine', 112, 144);
-  meubel('schotel', 18, 184);
-  // buiten: straat aan de voorkant, tuin aan de achterkant (tot de schutting in het midden van het veld)
-  const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
-  buiten('lantaarn', -132); buiten(team ? 'auto_b' : 'auto_a', -106); buiten('kliko', -33);
-  buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 256); buiten('boom', team ? 420 : 455); buiten('bloembak', 318);
-  if (team) { buiten('caravan', 520); buiten('kruiwagen', 455); } else { buiten('trampoline', 392); buiten('kruiwagen', 500); buiten('schuur', 560); }
-  buiten('schutting', 632);
-  // de halve brug over de sloot; de buren maken de andere helft
-  for (const lx of [674, 700, 726]) zet(lx - 1, BRUG_Y - 9 - gy, 26, 9, 'brug', 'hout', 120, { tex: 'brug', dragend: true });
+  meubel('bank', 14, 0); meubel('kerstboom', 67, 0); meubel('koelkast', 170, 0);
+  meubel('bed', 14, 72); meubel('tvmeubel', 66, 72); meubel('tv', 66, 81);
+  meubel('bureau', 108, 72); meubel('scherm', 118, 86); meubel('stoel', 143, 72); meubel('boekenkast', 162, 72); meubel('schotel', 18, 153);
+  // straat aan de voorkant; achtertuin tot de schutting
+  const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
+  buiten('lantaarn', -210); buiten('auto_b', -180); buiten('auto_a', -100); buiten('kliko', -30);
+  buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 252); buiten('bloembak', 326); buiten('trampoline', 392); buiten('boom', 440); buiten('speelauto', 462); buiten('schuur', 548); buiten('kruiwagen', 612);
+  // de schutting: vuren planken op elkaar, twee rijen dik
+  const sx = SCHUTTING_X - x0; for (const [k, dx] of [[0, 0], [1, 18]]) for (let v = 0; v < 2; v++) zet(sx + dx, hoogte[SCHUTTING_X + 20] - gy - 1 + v * 30, 18, 30, 'schutting', 'hout', 95, { tex: v ? 'schut_c' : k ? 'schut_b' : 'schut_a', dragend: true });
   // tuinmuurtjes: dekking voor wie erachter staat; je springt eroverheen
-  for (const lx of [300, 500, 610]) { const mx = Math.round(spiegel ? x0 + HUIS_B - (lx + 7) : x0 + lx + 7), ly = hoogte[mx] - gy - 2;
+  for (const lx of [300, 500]) { const mx = Math.round(x0 + lx + 7), ly = hoogte[mx] - gy - 2;
     zet(lx, ly, 14, 13, 'muurtje', 'baksteen', 140, { tex: 'muurtje_onder' }); zet(lx, ly + 13, 14, 13, 'muurtje', 'baksteen', 160, { tex: 'muurtje_boven' }); }
   // kamers: de zijgevel achter de kamer (zie je van binnen), krijgt gaten bij een ontploffing
   const kamer = (lx, ly, w, h, beeld, vorm = 'recht') => {
@@ -98,7 +93,6 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
     kamers.push({ x: cx, y: gy + ly + h / 2, w, h, beeld, vorm, team, prijs: Math.round((vorm === 'driehoek' ? 0.5 : 1) * (w / PX) * (h / PX) * PRIJS.zijgevel), gaten: [], weg: 0 });
   };
   kamer(T, 0, 88, 72, 0); kamer(100, 0, 88, 72, 1); kamer(T, 72, 88, 64, 2); kamer(100, 72, 88, 64, 3);
-  kamer(-4, 144, 208, 90, 'zolder', 'driehoek');
   // startplekken binnen (woonkamer, slaapkamer)
   const px = (lx) => spiegel ? x0 + HUIS_B - lx : x0 + lx;
   plekken.push({ x: px(172), y: gy + 1 }, { x: px(50), y: gy + 73 });
@@ -107,20 +101,32 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
 
 const pnt = (x, y) => pl.Vec2(x / PX, y / PX);
 
+// ---------- de overkant: speeltuin en plein met de ME (x is gewoon de plek in het veld) ----------
+function pleinPlan(team, x0, gy, hoogte) {
+  const delen = [], zet = (x, y, w, h, soort, mat, tex, dragend = false) => delen.push({ soort, mat, x: x + w / 2, y: y + h / 2, w, h, a: 0, prijs: 500, team, tex, om: false, dragend });
+  const grond = (x, w) => hoogte[Math.round(x + w / 2)] - 1, ding = (k, x, mat = 'inboedel') => { const [tex, w, h] = MEUBEL[k]; zet(x, grond(x, w), w, h, 'buiten', mat, tex); };
+  ding('schommel', 1000); ding('lantaarn', 1092); ding('boom', 1290);
+  // klimtoestel: twee palen, een vloer, een dakje en de glijbaan
+  const y = Math.max(grond(1130, 8), grond(1188, 8)); zet(1130, y, 8, 40, 'paal', 'hout', 'speel_paal', true); zet(1188, y, 8, 40, 'paal', 'hout', 'speel_paal', true); zet(1133, y + 40, 60, 8, 'plank', 'hout', 'speel_plank', true); zet(1146, y + 48, 34, 15, 'buiten', 'inboedel', 's_speeldak'); zet(1194, y + 6, 60, 34, 'buiten', 'inboedel', 's_glijbaan');
+  ding('parkbank', 1400); ding('hek', 1448); for (const x of [1480, 1600, 1916]) zet(x, grond(x, 44), 44, 22, 'blok', 'beton', 'beton', true); ding('hek', 1530); ding('hek', 1564);
+  ding('mebus', 1652, 'wagen'); ding('waterkanon', 1776, 'wagen'); ding('lantaarn', 1962);
+  return { delen, kamers: [], plekken: [] };
+}
+
 export class Bouw {
   // huizen: [{ team, x0, gy, spiegel }]
   constructor(huizen, grond, water) {
     this.grond = grond; this.water = water; this.n = 0;
     this.el = []; this.kamers = []; this.plekken = [];
     for (const h of huizen) {
-      const p = huisPlan(h.team, h.x0, h.gy, h.spiegel, h.hoogte);
+      const p = h.plein ? pleinPlan(h.team, h.x0, h.gy, h.hoogte) : huisPlan(h.team, h.x0, h.gy, h.spiegel, h.hoogte);
       for (const d of p.delen) { d.id = this.el.length; d.staat = 'vast'; d.schade = 0; d.kost = 0; this.el.push(d); }
       for (const k of p.kamers) { k.id = this.kamers.length; this.kamers.push(k); }
       this.plekken.push(...p.plekken.map(q => ({ ...q, team: h.team })));
     }
     this.buren = this.maakBuren();
     // wat draagt een kamer (vloer, muren, dak eromheen)? Is het meeste weg, dan stort de zijgevel van die kamer ook in
-    for (const k of this.kamers) k.dragers = this.el.filter(d => d.team === k.team && d.mat !== 'inboedel' && d.mat !== 'glas' && d.soort !== 'schoorsteen' && Math.abs(d.x - k.x) < k.w / 2 + d.w / 2 + 8 && Math.abs(d.y - k.y) < k.h / 2 + d.h / 2 + 8).map(d => d.id);
+    for (const k of this.kamers) k.dragers = this.el.filter(d => d.team === k.team && !losMat(d.mat) && d.mat !== 'glas' && d.soort !== 'schoorsteen' && Math.abs(d.x - k.x) < k.w / 2 + d.w / 2 + 8 && Math.abs(d.y - k.y) < k.h / 2 + d.h / 2 + 8).map(d => d.id);
     this.lichamen = [];      // vallende brokken en losse stukken: { sleutel, delen: [{ id, lx, ly, la, u0, v0, u1, v1, w, h }] }
     this.volg = 1;
     this.bouwTel = new Uint16Array(W * H); this.glasTel = new Uint16Array(W * H); this.deurTel = new Uint16Array(W * H);
@@ -167,7 +173,7 @@ export class Bouw {
   }
   vorm(d, lx = 0, ly = 0, la = 0, w = d.w, h = d.h) { return pl.Box(w / 2 / PX, h / 2 / PX, pl.Vec2(lx / PX, ly / PX), la); }
   maakVast(d) {
-    if (d.mat === 'inboedel') return; // meubels: alleen een plaatje tot ze vallen
+    if (losMat(d.mat)) return; // meubels: alleen een plaatje tot ze vallen
     const b = this.wereld.createBody({ type: 'static', position: pnt(d.x, d.y), angle: d.a });
     b.createFixture(this.vorm(d), { friction: MAT[d.mat].wrijving });
     b.setUserData({ vast: d.id }); this.lijf.set('v' + d.id, b);
@@ -216,9 +222,9 @@ export class Bouw {
   }
   // welk masker: glas (projectielen erdoor), deur (figuren erdoor, als hij nog in de sponning zit), of gewoon bouw
   // Losse spullen, takken en kleine brokken houden niemand tegen; zwaar puin wel, tot je je erdoorheen werkt (regressie Bob 26-12: Henk zat vast)
-  telVan(b) { const u = b.getUserData(); if (u.vast === undefined) return u.open || u.delen.every(q => this.el[q.id].mat === 'inboedel' || (q.w <= 13 && q.h <= 13)) ? null : this.bouwTel; const d = this.el[u.vast]; return d.mat === 'glas' ? this.glasTel : d.soort === 'deur' ? this.deurTel : this.bouwTel; }
+  telVan(b) { const u = b.getUserData(); if (u.vast === undefined) return u.open || u.delen.every(q => losMat(this.el[q.id].mat) || (q.w <= 13 && q.h <= 13)) ? null : this.bouwTel; const d = this.el[u.vast]; return d.mat === 'glas' ? this.glasTel : d.soort === 'deur' ? this.deurTel : this.bouwTel; }
   teken(b) {
-    const u = b.getUserData(); if (u.vast !== undefined && this.el[u.vast].mat === 'inboedel') return;
+    const u = b.getUserData(); if (u.vast !== undefined && losMat(this.el[u.vast].mat)) return;
     const tel = this.telVan(b); if (!tel) return; const af = this.voetafdruk(b);
     for (const i of af) { tel[i]++; this.zetPixel(i); }
     b.afdruk = af; b.afdrukTel = tel;
@@ -368,7 +374,7 @@ export class Bouw {
   }
   // Wat staat er nog op de fundering? Dragende delen houden elkaar vast; inboedel, glas en deuren hangen aan hun buren.
   kijkSteun() {
-    const vast = this.el.map(d => d.staat === 'vast'), steunt = d => vast[d.id] && d.mat !== 'inboedel';
+    const vast = this.el.map(d => d.staat === 'vast'), steunt = d => vast[d.id] && !losMat(d.mat);
     const opGrond = d => { const c = Math.abs(Math.cos(d.a)), s = Math.abs(Math.sin(d.a)), hh = (d.w * s + d.h * c) / 2; const y = Math.round(d.y - hh - 2), x0 = Math.round(d.x - d.w / 2 + 2), x1 = Math.round(d.x + d.w / 2 - 2); for (let x = x0; x <= x1; x += 2) if (this.grond[y * W + x]) return true; return false; };
     const gezien = new Uint8Array(this.el.length), rij = [];
     for (const d of this.el) if (steunt(d) && opGrond(d)) { gezien[d.id] = 1; rij.push(d.id); }
@@ -377,12 +383,12 @@ export class Bouw {
     // (ook inboedel op inboedel: de tv op het tv-meubel, dozen op elkaar; herhalen tot er niets meer bij komt)
     for (let ronde = 0, nieuw = true; nieuw && ronde < 6; ronde++) {
       nieuw = false;
-      for (const d of this.el) if (vast[d.id] && !gezien[d.id] && !steunt(d)) { if (this.buren[d.id].some(j => gezien[j] && (this.el[j].mat !== 'inboedel' || this.el[j].y < d.y)) || opGrond(d)) { gezien[d.id] = 2; nieuw = true; } }
+      for (const d of this.el) if (vast[d.id] && !gezien[d.id] && !steunt(d)) { if (this.buren[d.id].some(j => gezien[j] && (!losMat(this.el[j].mat) || this.el[j].y < d.y)) || opGrond(d)) { gezien[d.id] = 2; nieuw = true; } }
     }
     const los = this.el.filter(d => vast[d.id] && !gezien[d.id]).map(d => d.id); if (!los.length) return;
     // groepen die aan elkaar vast zitten vallen samen
     const groep = new Map(); let g = 0;
-    for (const i of los) { if (groep.has(i)) continue; g++; const r = [i]; groep.set(i, g); while (r.length) { const k = r.pop(); for (const j of this.buren[k]) if (los.includes(j) && !groep.has(j) && this.el[j].mat !== 'inboedel' && this.el[k].mat !== 'inboedel') { groep.set(j, g); r.push(j); } } }
+    for (const i of los) { if (groep.has(i)) continue; g++; const r = [i]; groep.set(i, g); while (r.length) { const k = r.pop(); for (const j of this.buren[k]) if (los.includes(j) && !groep.has(j) && !losMat(this.el[j].mat) && !losMat(this.el[k].mat)) { groep.set(j, g); r.push(j); } } }
     const per = new Map(); for (const [i, n] of groep) { if (!per.has(n)) per.set(n, []); per.get(n).push(i); }
     for (const ids of per.values()) this.maakLos(ids, 0, 0, 1, 0, true);
     this.op('instort', { n: los.length });

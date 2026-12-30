@@ -20,17 +20,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=7.6.0-3b9cd9b9">
+<link rel="stylesheet" href="src/stijl.css?v=8.0.0-b1640bc0">
 </head>
 <body>
+<div id="lucht"></div>
+<div id="nacht"></div>
 <div id="spel"></div>
 
 <!-- Bovenbalk: teams, klok en wind -->
 <div id="boven" class="verborgen">
   <button id="menuKnop" class="rond" aria-label="Menu"></button>
-  <div class="team" id="team0"><span class="teamNaam">Blauw</span><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span></div>
+  <div class="team" id="team0"><span class="teamNaam"></span><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span></div>
   <div id="klok"><b>45</b><div id="wind"><i></i></div></div>
-  <div class="team" id="team1"><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span><span class="teamNaam">Rood</span></div>
+  <div class="team" id="team1"><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span><span class="teamNaam"></span></div>
 </div>
 
 <!-- Onder: lopen en springen (links), wapen en vuur (rechts) -->
@@ -40,6 +42,7 @@
   <button class="rond groot" id="kRechts" aria-label="Naar rechts"></button>
 </div>
 <div id="vuurKnoppen" class="verborgen">
+  <button id="kDax" class="verborgen" aria-label="DAX loslaten"><img src="assets/klei/w_dax.webp" alt=""></button>
   <button id="kWapen" aria-label="Wapen kiezen"><img alt=""><span class="lont"></span><span class="aantal"></span></button>
   <button id="kVuur" aria-label="Vuur"><span class="laad"></span></button>
 </div>
@@ -55,21 +58,16 @@
 
 <!-- Begin -->
 <div id="begin" class="scherm">
-  <div class="beginKaart">
-    <h1>Burenruzie</h1>
+  <div id="tafereel">
     <div id="laden"><i></i></div>
     <div id="beginKnoppen" class="verborgen">
-      <button class="knop" id="verder">Verder spelen</button>
-      <div class="kop">Tegen de computer</div>
-      <div class="rij">
-        <button class="knop" data-niveau="1">Makkelijk</button>
-        <button class="knop" data-niveau="2">Normaal</button>
-        <button class="knop" data-niveau="3">Moeilijk</button>
-      </div>
-      <div class="kop">Met anderen</div>
-      <div class="tweeling"><button class="knop" id="onlineKnop">Online met vrienden</button>
-      <button class="knop" id="samen">Samen op één telefoon</button></div>
-      <button class="knop" id="gezinKnop"></button>
+      <button id="onlineKnop" aria-label="Online met vrienden"></button>
+      <button id="gezinKnop" aria-label="Mijn team"><span></span></button>
+      <button data-niveau="1" aria-label="Tegen de ME: makkelijk"></button>
+      <button data-niveau="2" aria-label="Tegen de ME: normaal"></button>
+      <button data-niveau="3" aria-label="Tegen de ME: moeilijk"></button>
+      <button id="samen" aria-label="Samen op één telefoon"></button>
+      <button id="verder" aria-label="Verder spelen"></button>
     </div>
     <button class="versie" id="versieKnop"></button>
   </div>
@@ -84,7 +82,7 @@
     <div id="onlineKamer" class="verborgen">
       <button id="onlineCodeGroot" aria-label="Kopieer de code"></button>
       <div id="onlinePlekken"></div>
-      <button class="knop" id="onlineGezin">Mijn gezin</button>
+      <button class="knop" id="onlineGezin">Teams</button>
       <a class="knop whatsapp" id="onlineApp" target="_blank" rel="noopener">Nodig uit via WhatsApp</a>
       <button class="knop" id="onlineKopie">Kopieer de link</button>
       <button class="knop" id="onlineStart">Start</button>
@@ -98,10 +96,10 @@
 <!-- Eigen gezin samenstellen -->
 <div id="gezin" class="scherm verborgen">
   <div class="beginKaart">
-    <div id="gezinTabs" class="rij"><button class="knop" data-gezin="0">Mijn gezin</button><button class="knop" data-gezin="1">De buren</button></div>
-    <input id="gezinNaam" maxlength="14" placeholder="Naam van het gezin" autocomplete="off" enterkeyhint="done" aria-label="Naam van het gezin">
+    <div id="gezinTabs" class="rij"><button class="knop" data-gezin="0">Mijn team</button><button class="knop" data-gezin="1">De overkant</button></div>
+    <div id="gezinPloeg"></div>
+    <input id="gezinNaam" maxlength="14" placeholder="Naam van het team" autocomplete="off" enterkeyhint="done" aria-label="Naam van het team">
     <div id="gezinLeden"></div>
-    <div id="gezinKeuze"></div>
     <button class="knop hoofd" id="gezinKlaar">Klaar</button>
   </div>
 </div>
@@ -139,8 +137,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=7.6.0-3b9cd9b9","./src/beeld.js":"./src/beeld.js?v=7.6.0-3b9cd9b9","./src/bouw.js":"./src/bouw.js?v=7.6.0-3b9cd9b9","./src/gamepad.js":"./src/gamepad.js?v=7.6.0-3b9cd9b9","./src/geluid.js":"./src/geluid.js?v=7.6.0-3b9cd9b9","./src/gezin.js":"./src/gezin.js?v=7.6.0-3b9cd9b9","./src/huisbeeld.js":"./src/huisbeeld.js?v=7.6.0-3b9cd9b9","./src/iconen.js":"./src/iconen.js?v=7.6.0-3b9cd9b9","./src/main.js":"./src/main.js?v=7.6.0-3b9cd9b9","./src/online.js":"./src/online.js?v=7.6.0-3b9cd9b9","./src/regels.js":"./src/regels.js?v=7.6.0-3b9cd9b9","./src/versies.js":"./src/versies.js?v=7.6.0-3b9cd9b9","./src/wereld.js":"./src/wereld.js?v=7.6.0-3b9cd9b9","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=7.6.0-3b9cd9b9","./lib/planck.mjs":"./lib/planck.mjs?v=7.6.0-3b9cd9b9","./lib/three-addons.js":"./lib/three-addons.js?v=7.6.0-3b9cd9b9","./lib/three.module.js":"./lib/three.module.js?v=7.6.0-3b9cd9b9"}}</script>
-<script type="module" src="./src/main.js?v=7.6.0-3b9cd9b9"></script>
+<script type="importmap">{"imports":{"./src/ai.js":"./src/ai.js?v=8.0.0-b1640bc0","./src/beeld.js":"./src/beeld.js?v=8.0.0-b1640bc0","./src/bouw.js":"./src/bouw.js?v=8.0.0-b1640bc0","./src/gamepad.js":"./src/gamepad.js?v=8.0.0-b1640bc0","./src/geluid.js":"./src/geluid.js?v=8.0.0-b1640bc0","./src/gezin.js":"./src/gezin.js?v=8.0.0-b1640bc0","./src/huisbeeld.js":"./src/huisbeeld.js?v=8.0.0-b1640bc0","./src/iconen.js":"./src/iconen.js?v=8.0.0-b1640bc0","./src/main.js":"./src/main.js?v=8.0.0-b1640bc0","./src/online.js":"./src/online.js?v=8.0.0-b1640bc0","./src/regels.js":"./src/regels.js?v=8.0.0-b1640bc0","./src/versies.js":"./src/versies.js?v=8.0.0-b1640bc0","./src/wereld.js":"./src/wereld.js?v=8.0.0-b1640bc0","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=8.0.0-b1640bc0","./lib/planck.mjs":"./lib/planck.mjs?v=8.0.0-b1640bc0","./lib/three-addons.js":"./lib/three-addons.js?v=8.0.0-b1640bc0","./lib/three.module.js":"./lib/three.module.js?v=8.0.0-b1640bc0"}}</script>
+<script type="module" src="./src/main.js?v=8.0.0-b1640bc0"></script>
 <!-- /versie -->
 </body>
 </html>
