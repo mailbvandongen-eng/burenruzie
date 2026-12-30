@@ -98,13 +98,13 @@ export class Spel {
   constructor(opties = {}, bewaard = null) {
     this.luisteraars = {}; this.schoten = []; this.vliegers = [];
     if (bewaard) {
-      if (bewaard.versie !== 10) throw new Error('oud spel');
+      if (bewaard.versie !== 11) throw new Error('oud spel');
       const { grond, bouw, ...rest } = bewaard;
       Object.assign(this, rest); this.zones ||= []; this.straks ||= []; this.luisteraars = {}; this.schoten = []; this.vliegers = []; this.rust = 0;
       this.maakBouw(maakVeld(this.zaad).huizen, uitpakken(grond)); this.bouw.zetToestand(bouw);
       this.startBeurt(this.beurt.team, true); return;
     }
-    this.versie = 10; this.straks = []; this.zones = [];
+    this.versie = 11; this.straks = []; this.zones = [];
     const zaad = opties.zaad ?? Math.floor(Math.random() * 1e9);
     const veld = maakVeld(zaad);
     this.zaad = zaad; this.water = WATER;
@@ -236,7 +236,7 @@ export class Spel {
   pakketje() {
     if (this.beurtNr < 3 || this.objecten.filter(o => o.soort === 'pakket' && !o.weg).length >= 2 || this.rnd() > 0.34) return;
     for (let i = 0; i < 12; i++) {
-      const x = Math.round(350 + this.rnd() * (W - 480)); if (Math.abs(x - SCHUTTING_X - 18) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
+      const x = Math.round(90 + this.rnd() * (W - 150)); if (Math.abs(x - SCHUTTING_X - 18) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
       const soort = this.rnd() < 0.4 ? 'levens' : 'wapen'; // oliebollen of een pakje; wat erin zit hangt af van wie hem pakt
       const o = this.nieuwObject('pakket', x, false, Math.min(H - 80, oppervlak(this.m, x) + 330)); Object.assign(o, { inhoud: soort, vliegt: true, parachute: true, sinds: this.beurtNr }); this.zend('pakket', o); return;
     }

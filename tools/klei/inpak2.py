@@ -16,8 +16,18 @@ for w,d in ID.items():
 A=Image.new('RGBA',(1024,576))
 for k in range(12): A.paste(Image.open(U+f'fr/dax_{k}.png').convert('RGBA'),((k%4)*256,(k//4)*192))
 weg(fris(A),'dax',86)
+# binnenkant van het huis en oude spullen: sinds 8.2.0 niet meer in het spel
+OUD=set('binnenmuur dak_a deur muur_a muur_b raam schoorsteen_a trap vloer s_bank s_bed s_boekenkast s_bureau s_doos s_koelkast s_lamp s_plant s_scherm s_stoel s_tv s_tvmeubel s_wasmachine s_kerstboom s_schotel s_schuur s_auto_b s_bloembak s_kruiwagen s_speeldak s_wipkip s_klimrek s_zandbak w_goud w_vlinder w_pot w_strijker w_spuit w_zoekpijl w_brander w_kaars schut_a schut_b schut_c'.split())
+for r in range(4): # kopgevel in blokken van 31 x 33
+    i=fris(Image.open(U+'w/kopgevel.png')); b,h=i.size
+    for c in range(2): weg(i.crop((round(b*c/2),round(h*(3-r)/4),round(b*(c+1)/2),round(h*(4-r)/4))),f'gevel_{r}_{c}')
+i=fris(Image.open(U+'w/dwars.png')); b,h=i.size; [weg(i.crop((b*c//2,h*(1-r)//2,b*(c+1)//2,h*(2-r)//2)),f'dwars_{r}_{c}') for r in(0,1) for c in(0,1)]
+i=fris(Image.open(U+'w/kopdak.png')); [weg(i.crop((round(i.width*c/2),0,round(i.width*(c+1)/2),i.height)),f'kopdak_{c}') for c in range(2)]
 for f in glob.glob(U+'w/*.png'):
     n=os.path.basename(f)[:-4]; i=fris(Image.open(f)); 
+    if n in OUD or n.startswith('kamer') or n in('kopgevel','kopdak','dwars'):
+        if os.path.exists(N+n+'.webp'): os.remove(N+n+'.webp')
+        continue
     if n.startswith('w_'): b=i.getchannel('A').point(lambda v:255 if v>12 else 0).getbbox(); i=i.crop(b)
     if n in('grond',) or n.startswith('kamer'): i=i.convert('RGB')
     weg(i,n,84 if n in('wijk','ver','grond') else 88)

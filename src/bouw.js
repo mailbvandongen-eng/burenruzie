@@ -2,12 +2,11 @@
 // Alles staat vast tot het geraakt wordt. Wat geen verbinding meer heeft met de fundering, valt als één brok (Planck.js)
 // en breekt bij een harde klap verder. Brokstukken blijven liggen als puin. Puur rekenwerk: geen beeld.
 import * as pl from '../lib/planck.mjs';
-import { W, H, SCHUTTING_X } from './wereld.js';
+import { W, H, SCHUTTING_X, HUIS_B, PARKEER } from './wereld.js';
 
 export const PX = 20;            // pixels per meter
 export const DIEPTE = 9;         // de doorsnede is 9 m diep: een stuk muur van 1 m hoog is 9 m² gevel
 export const AFWERKING = 1.8;    // bij dragende delen komen stuc, schilderwerk, leidingen en elektra erbij
-export const HUIS_B = 200;       // breedte van een huis in pixels (10 m)
 export const WAARDE = 400000;    // waarde van een perceel bij de start
 
 // Prijzen (materiaal + arbeid), afgerond op middenwaarden uit Nederlandse prijsgidsen (Werkspot, Homedeal, Slimster, Bobex):
@@ -25,94 +24,73 @@ export const MAT = {
   glas: { dichtheid: 1.0, sterkte: 3, wrijving: 0.4, brokken: false },
   gips: { dichtheid: 0.8, sterkte: 14, wrijving: 0.7, brokken: true },
   inboedel: { dichtheid: 0.5, sterkte: 10, wrijving: 0.6, brokken: true },
+  latten: { dichtheid: 0.5, sterkte: 52, wrijving: 0.6, brokken: true }, // de schutting langs de tuin en de straat: decor waar je voor staat, maar hij gaat wel aan flarden
   wagen: { dichtheid: 1.2, sterkte: 85, wrijving: 0.7, brokken: true }, // bus en waterkanon: houden geen kogels tegen, maar gaan pas na een paar klappen stuk
   beton: { dichtheid: 2.4, sterkte: 60, wrijving: 0.9, brokken: true },
 };
 
-export const losMat = (mat) => mat === 'inboedel' || mat === 'wagen'; // staat er alleen voor de sier: je loopt en schiet erdoorheen
+export const losMat = (mat) => mat === 'inboedel' || mat === 'wagen' || mat === 'latten'; // staat er alleen voor de sier: je loopt en schiet erdoorheen
 
 // Inboedel: [plaatje, breedte, hoogte (px), prijs]
 const MEUBEL = {
-  bank: ['s_bank', 50, 21, 900], tvmeubel: ['s_tvmeubel', 28, 9, 250], tv: ['s_tv', 27, 18, 700], koelkast: ['s_koelkast', 16, 35, 650],
-  bed: ['s_bed', 46, 27, 600], plant: ['s_plant', 12, 27, 40], bureau: ['s_bureau', 34, 14, 250], scherm: ['s_scherm', 12, 10, 200],
-  boekenkast: ['s_boekenkast', 25, 37, 200], doos: ['s_doos', 15, 13, 50], wasmachine: ['s_wasmachine', 19, 24, 550], lamp: ['s_lamp', 6, 26, 90], stoel: ['s_stoel', 19, 22, 60],
-  // buiten: auto en caravan naar gemiddelde tweedehandsprijs, de rest winkelprijs (schatting)
-  auto_a: ['s_auto_a', 68, 25, 18000], auto_b: ['s_auto_b', 68, 25, 18000], caravan: ['s_caravan', 105, 51, 9500], trampoline: ['s_trampoline', 61, 20, 300], bbq: ['s_bbq', 21, 27, 250], gasfles: ['s_gasfles', 11, 16, 60],
-  kruiwagen: ['s_kruiwagen', 58, 19, 90], schotel: ['s_schotel', 30, 24, 150], kliko: ['s_kliko', 22, 23, 50], tuinset: ['s_tuinset', 50, 23, 350], lantaarn: ['s_lantaarn', 22, 100, 1200], boom: ['s_boom', 93, 144, 750],
-  bloembak: ['s_bloembak', 60, 23, 120], schutting: ['s_schutting', 37, 40, 95], schuur: ['s_schuur', 71, 51, 2500],
-  kerstboom: ['s_kerstboom', 28, 50, 60], speelauto: ['s_speelauto', 30, 14, 250], schommel: ['s_schommel', 140, 92, 900], draaimolen: ['s_draaimolen', 112, 76, 4000], wipkip: ['s_wipkip', 46, 50, 300], klimrek: ['s_klimrek', 84, 54, 600], zandbak: ['s_zandbak', 64, 20, 200], parkbank: ['s_parkbank', 34, 20, 600], hek: ['s_hek', 34, 24, 90], mebus: ['s_mebus', 118, 52, 60000], waterkanon: ['s_waterkanon', 150, 74, 400000],
+  trampoline: ['s_trampoline', 61, 20, 300],
+  bbq: ['s_bbq', 21, 27, 250],
+  gasfles: ['s_gasfles', 11, 16, 60],
+  kliko: ['s_kliko', 22, 23, 50],
+  tuinset: ['s_tuinset', 50, 23, 350],
+  lantaarn: ['s_lantaarn', 22, 100, 1200],
+  boom: ['s_boom', 93, 144, 750],
+  speelauto: ['s_speelauto', 30, 14, 250],
+  schommel: ['s_schommel', 140, 92, 900],
+  draaimolen: ['s_draaimolen', 112, 76, 4000],
+  parkbank: ['s_parkbank', 34, 20, 600],
+  hek: ['s_hek', 34, 24, 90],
+  mebus: ['s_mebus', 118, 52, 60000],
+  waterkanon: ['s_waterkanon', 150, 74, 400000],
+  haag: ['s_haag', 66, 40, 90],
+  haag_b: ['s_haag_b', 66, 40, 90],
+  grasrand: ['s_grasrand', 44, 14, 10],
+  grasrand_b: ['s_grasrand_b', 44, 14, 10],
+  auto_a: ['s_auto_a', 68, 25, 18000],
 };
 
-// ---------- het ontwerp van een huis (doorsnede), in pixels vanaf linksonder; spiegel = voordeur rechts ----------
-function huisPlan(team, x0, gy, spiegel, hoogte) {
-  const T = 12, delen = [], kamers = [], plekken = [];
-  const stijl = team === 0 ? { steen: 'muur_a', pan: 'dak_a', pijp: 'schoorsteen_a' } : { steen: 'muur_b', pan: 'dak_b', pijp: 'schoorsteen_b' };
-  const zet = (lx, ly, w, h, soort, mat, prijs, extra = {}) => {
-    const cx = spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2;
-    delen.push({ soort, mat, x: cx, y: gy + ly + h / 2, w, h, a: spiegel ? -(extra.a || 0) : (extra.a || 0), prijs: Math.round(prijs), team, tex: extra.tex, om: spiegel !== !!extra.om, dragend: !!extra.dragend });
-  };
-  const gevel = (lx, ly, h) => zet(lx, ly, T, h, 'muur', 'baksteen', (h / PX) * DIEPTE * PRIJS.gevel * AFWERKING, { tex: stijl.steen, dragend: true, om: lx > 50 });
-  const raam = (lx, ly, h) => zet(lx, ly, T, h, 'raam', 'glas', PRIJS.raam * 3, { tex: 'raam' }); // 3 ramen naast elkaar over 9 m
-  const vloerStuk = (lx, ly, w) => zet(lx, ly, w, 8, 'vloer', 'hout', (w / PX) * DIEPTE * PRIJS.vloer * AFWERKING, { tex: 'vloer', dragend: true });
-  const vloer = (ly, trapgat) => { // in stukken van ± 2,5 m; boven de trap een gat
-    const stukken = trapgat ? [[0, 50], [50, 50], [150, 50]] : [[0, 50], [50, 50], [100, 50], [150, 50]];
-    for (const [lx, w] of stukken) vloerStuk(lx, ly, w);
-  };
-  // voorgevel (lx 0) en achtergevel (lx 188)
-  zet(0, 0, T, 44, 'deur', 'hout', PRIJS.voordeur, { tex: 'deur' }); gevel(0, 44, 20);
-  zet(HUIS_B - T, 0, T, 44, 'deur', 'hout', PRIJS.voordeur, { tex: 'deur' }); gevel(HUIS_B - T, 44, 20); // achterdeur naar de tuin
-  vloer(64, true);
-  // trap: vanuit de keuken (bij de achterdeur) naar links omhoog, 10 treden van 7 px (een figuur stapt hooguit 7 px op);
-  // boven komt hij uit naast de vloer van de verdieping, de weg van de achterdeur naar de tuin blijft vrij
-  for (let i = 0; i < 10; i++) zet(145 - i * 5, 7 * i, 5, 7, 'trap', 'hout', PRIJS.trap / 10, { tex: 'trap', dragend: false });
-  for (const lx of [0, HUIS_B - T]) { gevel(lx, 72, 16); raam(lx, 88, 32); gevel(lx, 120, 16); }
-  vloer(136);
-  // binnenmuren boven de doorgang
-  zet(96, 44, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
-  zet(96, 116, 8, 20, 'binnenmuur', 'gips', (20 / PX) * DIEPTE * PRIJS.binnenwand * AFWERKING, { tex: 'binnenmuur' });
-  // plat dak, met een schoorsteenpijp
-  for (let i = 0; i < 5; i++) zet(-10 + i * 44, 144, 44, 12, 'dak', 'pannen', 44 / PX * DIEPTE * PRIJS.dak * AFWERKING, { tex: 'dak_a', dragend: true });
-  zet(140, 154, 14, 24, 'schoorsteen', 'baksteen', PRIJS.schoorsteen, { tex: 'schoorsteen_a', dragend: false });
-  // inboedel per kamer
-  const meubel = (k, lx, ly) => { const [tex, w, h, prijs] = MEUBEL[k]; zet(lx, ly, w, h, 'meubel', 'inboedel', prijs, { tex }); };
-  meubel('bank', 14, 0); meubel('kerstboom', 67, 0); meubel('koelkast', 170, 0);
-  meubel('bed', 14, 72); meubel('tvmeubel', 66, 72); meubel('tv', 66, 81);
-  meubel('bureau', 108, 72); meubel('scherm', 118, 86); meubel('stoel', 143, 72); meubel('boekenkast', 162, 72); meubel('schotel', 18, 153);
-  // straat aan de voorkant; achtertuin tot de schutting
-  const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
-  buiten('lantaarn', -126); buiten('auto_a', -100); buiten('kliko', -28);
-  buiten('gasfles', 212); buiten('bbq', 226); buiten('tuinset', 250); buiten('boom', 300); buiten('speelauto', 322); buiten('trampoline', 352); buiten('schuur', 418);
-  // de schutting: vuren planken op elkaar, twee rijen dik
-  const sx = SCHUTTING_X - x0; for (const [k, dx] of [[0, 0], [1, 18]]) for (let v = 0; v < 2; v++) zet(sx + dx, hoogte[SCHUTTING_X + 20] - gy - 1 + v * 30, 18, 30, 'schutting', 'hout', 95, { tex: v ? 'schut_c' : k ? 'schut_b' : 'schut_a', dragend: true });
+// ---------- de achtertuin: links alleen de buitenmuur van het huis, dan de tuin met rondom de schutting ----------
+function tuinPlan(team, x0, gy, hoogte) {
+  const delen = [], zet = (x, y, w, h, soort, mat, tex, dragend = false) => delen.push({ soort, mat, x: x0 + x + w / 2, y: y + h / 2, w, h, a: 0, prijs: 500, team, tex, om: false, dragend });
+  const g = gy - 1, ding = (k, x) => { const [tex, w, h] = MEUBEL[k]; zet(x, g, w, h, 'buiten', 'inboedel', tex); };
+  // buitenmuur: massief metselwerk in blokken, met een plat dak
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) zet(c * 31, g + r * 33, 31, 33, 'muur', 'baksteen', `gevel_${r}_${c}`, true);
+  for (let c = 0; c < 2; c++) zet(c * 36, g + 132, 36, 13, 'dak', 'pannen', 'kopdak_' + c, true);
+  // de schutting langs de hele tuin (achter de figuren), met de poort bij de dwarsschutting
+  const n = Math.floor((SCHUTTING_X - HUIS_B - 42) / 22); for (let i = 0; i < n; i++) zet(HUIS_B + i * 22, g, 22, 66, 'tuinhek', 'latten', i === 6 ? 'tuin_schep' : i % 4 === 3 ? 'tuin_paal' : 'tuin_' + (i * 5 + (i >> 2)) % 4);
+  zet(HUIS_B + n * 22, g, SCHUTTING_X - HUIS_B - n * 22, 72, 'tuinhek', 'latten', 'tuin_poort');
+  for (let i = 0; i < 5; i++) ding(i % 2 ? 'grasrand_b' : 'grasrand', HUIS_B + 2 + i * 42);
+  // wat er in de tuin staat
+  ding('gasfles', 70); ding('bbq', 84); ding('tuinset', 122); ding('speelauto', 222); ding('trampoline', 258); ding('kliko', 348);
   // tuinmuurtjes: dekking voor wie erachter staat; je springt eroverheen
-  for (const lx of [290, 410]) { const mx = Math.round(x0 + lx + 7), ly = hoogte[mx] - gy - 2;
-    zet(lx, ly, 14, 13, 'muurtje', 'baksteen', 140, { tex: 'muurtje_onder' }); zet(lx, ly + 13, 14, 13, 'muurtje', 'baksteen', 160, { tex: 'muurtje_boven' }); }
-  // kamers: de zijgevel achter de kamer (zie je van binnen), krijgt gaten bij een ontploffing
-  const kamer = (lx, ly, w, h, beeld, vorm = 'recht') => {
-    const cx = spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2;
-    kamers.push({ x: cx, y: gy + ly + h / 2, w, h, beeld, vorm, team, prijs: Math.round((vorm === 'driehoek' ? 0.5 : 1) * (w / PX) * (h / PX) * PRIJS.zijgevel), gaten: [], weg: 0 });
-  };
-  kamer(T, 0, 88, 72, 0); kamer(100, 0, 88, 72, 1); kamer(T, 72, 88, 64, 2); kamer(100, 72, 88, 64, 3);
-  // startplekken binnen (woonkamer, slaapkamer)
-  const px = (lx) => spiegel ? x0 + HUIS_B - lx : x0 + lx;
-  plekken.push({ x: px(172), y: gy + 1 }, { x: px(50), y: gy + 73 });
-  return { delen, kamers, plekken, x0, gy, spiegel, team };
+  for (const x of [196, 328]) { zet(x, g - 1, 14, 13, 'muurtje', 'baksteen', 'muurtje_onder'); zet(x, g + 12, 14, 13, 'muurtje', 'baksteen', 'muurtje_boven'); }
+  // de dwarsschutting tussen tuin en speelveld: dicht, daar moet je overheen of doorheen
+  for (const [k, dx] of [[0, 0], [1, 18]]) for (let v = 0; v < 2; v++) zet(SCHUTTING_X + dx, g + v * 33, 18, 33, 'schutting', 'hout', `dwars_${v}_${k}`, true);
+  return { delen, kamers: [], plekken: [] };
 }
 
 const pnt = (x, y) => pl.Vec2(x / PX, y / PX);
 
-// ---------- de overkant: speeltuin en plein met de ME (x is gewoon de plek in het veld) ----------
+// ---------- de overkant: het speelveld en de parkeerplaats met de ME (x is gewoon de plek in het veld) ----------
 function pleinPlan(team, x0, gy, hoogte) {
   const delen = [], zet = (x, y, w, h, soort, mat, tex, dragend = false) => delen.push({ soort, mat, x: x + w / 2, y: y + h / 2, w, h, a: 0, prijs: 500, team, tex, om: false, dragend });
-  const grond = (x, w) => hoogte[Math.round(x + w / 2)] - 1, ding = (k, x, mat = 'inboedel') => { const [tex, w, h] = MEUBEL[k]; zet(x, grond(x, w), w, h, 'buiten', mat, tex); };
-  // speeltuin, vlak achter de schutting: groot, want hier wordt gevochten
-  ding('boom', 838); ding('schommel', 668); ding('wipkip', 818); ding('zandbak', 911); ding('lantaarn', 872);
-  // klimtoren: twee palen, een vloer waar je op kunt staan, een dak en de glijbaan
-  const y = Math.max(grond(900, 10), grond(976, 10)); zet(900, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(976, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(900, y + 62, 85, 10, 'plank', 'hout', 'speel_plank', true); zet(980, y + 8, 86, 60, 'buiten', 'inboedel', 's_glijbaan');
-  ding('draaimolen', 1062);
-  // het plein met de ME
-  for (const x of [1186, 1316]) zet(x, grond(x, 44), 44, 22, 'blok', 'beton', 'beton', true); ding('hek', 1232); ding('hek', 1268);
-  ding('mebus', 1228, 'wagen'); ding('waterkanon', 1346, 'wagen');
+  const grond = (x, w) => Math.min(hoogte[Math.round(x)], hoogte[Math.min(W - 1, Math.round(x + w))], hoogte[Math.round(x + w / 2)]) - 1, ding = (k, x, mat = 'inboedel') => { const [tex, w, h] = MEUBEL[k]; zet(x, grond(x, w), w, h, 'buiten', mat, tex); };
+  // langs het speelveld een haag, langs de parkeerplaats de grijze straatschutting
+  for (let i = 0; i < 10; i++) ding(i % 2 ? 'haag_b' : 'haag', 458 + i * 64);
+  for (let i = 0, x = 1104; x + 22 <= W; i++, x += 22) zet(x, grond(x, 22), 22, 56, 'tuinhek', 'latten', 'straat_' + (i * 2 + (i >> 2)) % 3);
+  // grasveldje met de boom, het bankje en de lantaarn
+  ding('boom', 482); ding('parkbank', 592); ding('lantaarn', 640);
+  // op de rubbervloer: schommel, draaimolen en het houten klimtoestel met glijbaan
+  ding('schommel', 660); ding('draaimolen', 806);
+  const y = Math.max(grond(920, 10), grond(996, 10)); zet(920, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(996, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(920, y + 62, 85, 10, 'plank', 'hout', 'speel_plank', true); zet(1000, y + 8, 86, 60, 'buiten', 'inboedel', 's_glijbaan');
+  // de parkeerplaats: een oranje auto en de ME, met betonblokken als dekking
+  for (const x of [PARKEER + 4, 1226]) zet(x, grond(x, 44), 44, 22, 'blok', 'beton', 'beton', true); ding('hek', 1176);
+  ding('auto_a', 1160); ding('mebus', 1158 + 30, 'wagen'); ding('waterkanon', 1248, 'wagen');
   return { delen, kamers: [], plekken: [] };
 }
 
@@ -122,7 +100,7 @@ export class Bouw {
     this.grond = grond; this.water = water; this.n = 0;
     this.el = []; this.kamers = []; this.plekken = [];
     for (const h of huizen) {
-      const p = h.plein ? pleinPlan(h.team, h.x0, h.gy, h.hoogte) : huisPlan(h.team, h.x0, h.gy, h.spiegel, h.hoogte);
+      const p = h.plein ? pleinPlan(h.team, h.x0, h.gy, h.hoogte) : tuinPlan(h.team, h.x0, h.gy, h.hoogte);
       for (const d of p.delen) { d.id = this.el.length; d.staat = 'vast'; d.schade = 0; d.kost = 0; this.el.push(d); }
       for (const k of p.kamers) { k.id = this.kamers.length; this.kamers.push(k); }
       this.plekken.push(...p.plekken.map(q => ({ ...q, team: h.team })));
@@ -279,7 +257,7 @@ export class Bouw {
       const st = MAT[d.mat].sterkte;
       if (d.staat === 'kapot' || d.staat === 'weg') continue;
       if (d.schade >= st) { const p = d.staat === 'vast' ? d : this.plekVan(d); if (p) this.breek(d, p, x, y, R, duw); }
-      else if (d.staat === 'vast' && (d.schade >= st * 0.55 || d.mat === 'inboedel') && afst < R * 0.85) losSet.push(d);
+      else if (d.staat === 'vast' && (d.schade >= st * 0.55 || losMat(d.mat) && d.mat !== 'wagen' && d.mat !== 'latten') && afst < R * 0.85) losSet.push(d);
     }
     for (const d of losSet) if (d.staat === 'vast') this.maakLos([d.id], x, y, R, duw);
     this.kijkSteun(x, y, R, duw);
@@ -358,7 +336,7 @@ export class Bouw {
   // Vuur op deze plek: hout, inboedel en gips branden weg. Geeft een brandbaar deel in de buurt terug (daar kan het vuur heen).
   brand(x, y, mate = 0.6) {
     let buur = null, af = 60; const op = [];
-    for (const d of this.el) { if (d.staat === 'kapot' || d.staat === 'weg' || !['hout', 'inboedel', 'gips'].includes(d.mat)) continue; if (Math.abs(d.x - x) > 110 || Math.abs(d.y - y) > 110) continue; const p = d.staat === 'vast' ? d : this.plekVan(d); if (!p) continue;
+    for (const d of this.el) { if (d.staat === 'kapot' || d.staat === 'weg' || !['hout', 'inboedel', 'gips', 'latten'].includes(d.mat)) continue; if (Math.abs(d.x - x) > 110 || Math.abs(d.y - y) > 110) continue; const p = d.staat === 'vast' ? d : this.plekVan(d); if (!p) continue;
       const a = this.afstand({ ...d, x: p.x, y: p.y, a: p.a }, x, y); if (a < 12) op.push(d); else if (a < af) { af = a; buur = { x: p.x + Math.sign(x - p.x) * Math.min(d.w / 3, Math.abs(x - p.x)), y: p.y }; } }
     for (const d of op) { d.schade += MAT[d.mat].sterkte * mate; if (d.schade >= MAT[d.mat].sterkte) { const p = d.staat === 'vast' ? d : this.plekVan(d); if (p) this.breek(d, p, x, y - 12, 30, 90); } this.boek(d); }
     if (op.length) { this.kijkSteun(); this.kijkKamers(); } return buur;

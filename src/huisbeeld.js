@@ -1,17 +1,19 @@
 // Beeld van de huizen: onderdelen met echte texturen (ambientCG, CC0) en een donkere cartoonrand, barsten bij schade,
 // brokstukken die precies het stukje van het onderdeel laten zien waar ze uit kwamen, kamers met behang waar gaten in komen.
 import * as THREE from '../lib/three.module.js';
-import { MAT } from './bouw.js';
+import { MAT, losMat } from './bouw.js';
 import { VERSIE } from './versies.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
-const TEX = { muur_a: [0, 128], vloer: [200, 0], ...Object.fromEntries(['dak_a', 'schoorsteen_a', 'deur', 'raam', 'trap', 'binnenmuur', 'muurtje_onder', 'muurtje_boven', 'schut_a', 'schut_b', 'schut_c', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel'])) };
-const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'bureau', 'scherm', 'boekenkast', 'stoel', 'kerstboom', 'auto_a', 'auto_b', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schuur', 'speelauto', 'glijbaan', 'wipkip', 'klimrek', 'zandbak', 'parkbank', 'hek', 'mebus', 'waterkanon'].map(n => 's_' + n);
+const TUIN = ['tuin_0', 'tuin_1', 'tuin_2', 'tuin_3', 'tuin_paal', 'tuin_schep', 'tuin_poort', 'straat_0', 'straat_1', 'straat_2'], GEVEL = [0, 1, 2, 3].flatMap(r => [`gevel_${r}_0`, `gevel_${r}_1`]);
+const TEX = Object.fromEntries([...TUIN, ...GEVEL, 'kopdak_0', 'kopdak_1', 'muurtje_onder', 'muurtje_boven', 'dwars_0_0', 'dwars_0_1', 'dwars_1_0', 'dwars_1_1', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel']));
+const MEUBELS = ['auto_a', 'trampoline', 'bbq', 'gasfles', 'kliko', 'tuinset', 'lantaarn', 'boom', 'speelauto', 'glijbaan', 'parkbank', 'hek', 'mebus', 'waterkanon', 'haag', 'haag_b', 'grasrand', 'grasrand_b'].map(n => 's_' + n);
+// wat ligt voor wat: haag en schutting achteraan, dan het spul in de tuin, dan de toestellen
+const LAAG = d => d.soort === 'tuinhek' ? 11 : /^s_haag/.test(d.tex) ? 10.6 : /^s_grasrand/.test(d.tex) ? 11.4 : /^s_(boom|schommel|parkbank)$/.test(d.tex) ? 14 : d.soort === 'buiten' ? 15 : 12;
 // speeltoestellen die bewegen: twaalf standen van hetzelfde plaatje
 const BEWEEGT = { s_schommel: 5, s_draaimolen: 9 };
-const KAMERS = ['kamer_a0', 'kamer_a1', 'kamer_a2', 'kamer_a3'];
 // kleur van stof en brokjes per materiaal
-const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55], wagen: [0.25, 0.35, 0.65], beton: [0.8, 0.8, 0.84] };
+const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55], latten: [0.86, 0.62, 0.34], wagen: [0.25, 0.35, 0.65], beton: [0.8, 0.8, 0.84] };
 
 const laadT = (url) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => { console.warn('ontbreekt', url); const c = document.createElement('canvas'); c.width = c.height = 2; ok(new THREE.CanvasTexture(c)); }));
 
@@ -35,39 +37,16 @@ export class HuisBeeld {
   constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; }
   async laad() {
     this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/klei/${k}.webp?v=${VERSIE}`); };
-    await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS, ...Object.keys(BEWEEGT).flatMap(k => [...Array(12)].map((_, i) => `${k}_${i}`))].map(haal)); this.mat = {};
+    await Promise.all([...Object.keys(TEX), ...MEUBELS, ...Object.keys(BEWEEGT).flatMap(k => [...Array(12)].map((_, i) => `${k}_${i}`))].map(haal)); this.mat = {};
     for (const k of Object.keys(TEX)) { if (TEX[k] !== 'heel') this.tex[k].wrapS = this.tex[k].wrapT = THREE.RepeatWrapping; this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: k === 'raam' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }); }
     for (const k of Object.keys(BEWEEGT)) this.tex[k] = this.tex[k + '_0'];
     for (const k of [...MEUBELS, ...Object.keys(BEWEEGT)]) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
   }
-  koppel(spel) {
-    this.wis(); this.spel = spel; const bouw = spel.bouw;
-    for (const k of bouw.kamers) this.maakKamer(k);
-  }
+  koppel(spel) { this.wis(); this.spel = spel;  }
   wis() {
     for (const m of this.meshes.values()) { this.b.scene.remove(m); m.geometry.dispose(); } this.meshes.clear();
     for (const m of this.kamerMesh) { this.b.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } this.kamerMesh = [];
    
-  }
-
-  // ---------- kamers (de zijgevel van binnen): behang, tegels of planken, met gaten na een klap ----------
-  maakKamer(k) {
-    const uni = { map: { value: this.tex[k.beeld === 'zolder' ? 'kamer_zolder' : 'kamer_' + 'a' + k.beeld] }, driehoek: { value: k.vorm === 'driehoek' ? 1 : 0 }, maat: { value: new THREE.Vector2(k.w, k.h) }, gaten: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 0, 0)) }, n: { value: 0 } };
-    const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false,
-      vertexShader: `varying vec2 vP; varying vec2 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform sampler2D map; uniform float driehoek; uniform vec2 maat; uniform vec3 gaten[24]; uniform float n; varying vec2 vP; varying vec2 vW;
-        void main(){
-          vec2 f = vP / maat + 0.5;
-          if (driehoek > 0.5 && abs(f.x - 0.5) * 2.0 > 1.0 - f.y) discard;
-          float rand = 1e3;
-          for (int i = 0; i < 24; i++) { if (float(i) >= n) break; vec3 g = gaten[i]; vec2 v = vW - g.xy; float hk = atan(v.y, v.x); float d = length(v) - g.z * (0.9 + 0.07 * sin(hk * 7.0 + g.x) + 0.05 * sin(hk * 13.0 + g.y)); if (d < 0.0) discard; rand = min(rand, d); }
-          vec3 kl = texture2D(map, f).rgb;
-          kl *= mix(vec3(0.10, 0.07, 0.05), vec3(1.0), smoothstep(0.0, 9.0, rand)); // geschroeide rand rond een gat
-          gl_FragColor = vec4(kl, 1.0);
-          #include <colorspace_fragment>
-        }` });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(k.w, k.h), mat); m.position.set(k.x, k.y, -3); m.renderOrder = 8; m.kamer = k; m.nGaten = -1;
-    this.b.scene.add(m); this.kamerMesh.push(m);
   }
 
   // ---------- onderdelen ----------
@@ -84,14 +63,14 @@ export class HuisBeeld {
     g.setAttribute('lok', new THREE.Float32BufferAttribute(lok, 2)); g.setAttribute('maat', new THREE.Float32BufferAttribute(maat, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     return g;
   }
-  materiaalVan(d) { return this.mat[d.tex] || this.mat.binnenmuur; }
+  materiaalVan(d) { return this.mat[d.tex] || this.mat.beton; }
   teken(dt) {
     const sp = this.spel; if (!sp) return; this.klok = (this.klok || 0) + dt; // schommels zwaaien harder als het waait; na een klap draait de molen door
     this.vaart = Math.max(1, (this.vaart || 1) - dt * 1.2); for (const [k, v] of Object.entries(BEWEEGT)) { this.stand ||= {}; this.stand[k] = (this.stand[k] || 0) + dt * v * this.vaart * (k === 's_schommel' ? 0.7 + Math.abs(sp.wind || 0) : 1); this.mat[k].uniforms.map.value = this.tex[`${k}_${Math.floor(this.stand[k]) % 12}`]; } const bouw = sp.bouw, gezien = new Set();
     for (const q of bouw.delen()) {
       const d = bouw.el[q.id]; let m = this.meshes.get(q.sleutel);
-      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schommel' ? 14 : 15) : (d.mat === 'inboedel') ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
-      m.position.set(q.x, q.y, d.mat === 'inboedel' || d.mat === 'wagen' ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
+      if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = LAAG(d); this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }
+      m.position.set(q.x, q.y, losMat(d.mat) ? -1 : 1); m.rotation.z = q.a; gezien.add(q.sleutel);
       const s = q.brok ? 2 : Math.min(1, d.schade / MAT[d.mat].sterkte);
       if (Math.abs(s - m.schade) > 0.02) { const a = m.geometry.getAttribute('maat'); for (let i = 0; i < 4; i++) a.setZ(i, s); a.needsUpdate = true; m.schade = s; }
     }

@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.2.0', datum: '30 december 2026',
+    tekst: [
+      'Je vecht nu vanuit de achtertuin. Van het huis zie je alleen nog de buitenmuur.',
+      'Langs de hele tuin staat een houten schutting met een poort. Vuurwerk slaat er gaten in.',
+      'Achter de schutting: een grasveld met een boom, een speelplek op groene rubbertegels, en de parkeerplaats waar de ME staat.',
+      'Het beeld stopt bij de muur van het huis, dus geen lege straat meer.',
+    ],
+  },
+  {
     versie: '8.1.0', datum: '30 december 2026',
     tekst: [
       'Het spel heet nu Kort Lontje. Je teams en je stand blijven gewoon staan, en oude links blijven werken.',

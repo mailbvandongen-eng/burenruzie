@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .rond:active, #kVuur:active, #kWapen:active, #kDax:active, #menuKnop:active { transform: translateY(3px) scale(.96); }
 @media (max-width: 410px) and (min-height: 461px) { .rond.groot { width: 56px; height: 56px; } .rond { width: 48px; height: 48px; } #loopKnoppen { left: 8px; gap: 4px; } #vuurKnoppen { right: 8px; gap: 5px; } #kVuur, #kRicht { width: 80px; height: 80px; } #kWapen { width: 62px; height: 52px; padding: 4px 9px 6px; } }
 @media (max-width: 345px) and (min-height: 461px) { .rond.groot, .rond { width: 46px; height: 46px; } #loopKnoppen { left: 6px; gap: 3px; } #vuurKnoppen { right: 6px; gap: 4px; } #kVuur, #kRicht { width: 74px; height: 74px; } #kWapen { width: 56px; height: 48px; } }
-@media (max-height: 460px) { #kVuur { width: 84px; height: 84px; } #kRicht { width: 80px; height: 80px; } #kDax { width: 58px; height: 58px; } #boven { top: calc(4px + var(--veilig-b)); } }
+@media (max-height: 460px) { .wijs { top: 30%; } #kVuur { width: 84px; height: 84px; } #kRicht { width: 80px; height: 80px; } #kDax { width: 58px; height: 58px; } #boven { top: calc(4px + var(--veilig-b)); } }
 body.pad #loopKnoppen, body.pad #vuurKnoppen { display: none !important; } .pf { outline: 4px solid var(--geel); outline-offset: 2px; border-radius: 10px; }
 
 /* ---- schuttingbord: elk venster ---- */

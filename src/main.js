@@ -45,7 +45,7 @@ const PLAATJE = Object.fromEntries(Object.keys(WAPENS).filter(k => WAPENS[k].bee
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); if (online.uitLink) { online.open(online.uitLink); if (localStorage.getItem('burenruzie-potje') === online.uitLink) online.naamKlaar(); } else toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 10; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 11; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 async function startDemo() {
   const s = new Spel({ zaad: 20261220, modus: 'samen', gezinnen: [leesGezin(0), leesGezin(1)] }); await beeld.laadFiguren(s.eenheden.map(e => e.fig)); demo = true; computer = null; spel = s; spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;
@@ -164,7 +164,7 @@ function koppelGebeurtenissen() {
   s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
   s.op('ontploffing', d => { beeld.ontploffing(d); if (!stand.herhaling?.bezig && (!stand.knal || d.straal > stand.knal.straal)) stand.knal = { x: d.x, y: d.y, straal: d.straal, stap: stand.stapTel }; stand.kijkNaar = stand.knal || { x: d.x, y: d.y }; if (!STERREN.has(d.wapen) && d.wapen !== 'rotje') stand.inslagTot = performance.now() + (['goud', 'knetter', 'vlinder', 'palm', 'splitter'].includes(d.wapen) ? 900 : 2600); if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (['bol', 'goud', 'knetter', 'vlinder', 'palm', 'splitter', 'reus'].includes(d.wapen)) { geluid.speel('vuurwerk', { ...waar(d.x) }); if (d.wapen === 'reus' || d.wapen === 'bol') geluid.speel('inslag', { volume: 1, toon: 0.7 }); } else if (['gloei', 'fladder', 'palmster', 'bolster'].includes(d.wapen)) { if (Math.random() < 0.3) geluid.speel('vlam', { volume: 0.3, ...waar(d.x) }); } else if (['stinkbom', 'ei'].includes(d.wapen)) geluid.speel('splat', { volume: 0.7, ...waar(d.x) }); else if (d.wapen === 'ballon') geluid.speel('plons', { ...waar(d.x) }); else if (d.wapen === 'kerstboom') geluid.speel('vlam', { ...waar(d.x) }); else if (d.wapen === 'traangas' || d.wapen === 'gasbus') geluid.speel('plof', { ...waar(d.x) }); else if (['ster', 'rotje', 'kaarsbal', 'knet', 'split', 'waaierster', 'fontein'].includes(d.wapen)) geluid.speel('ratel', { volume: 0.5, ...waar(d.x) }); else if (d.wapen === 'katapult' || d.wapen === 'rubber') geluid.speel('plof', { volume: 0.8, toon: 1.3, ...waar(d.x) }); else geluid.speel('inslag', { volume: Math.min(1, 0.5 + d.straal / 90), toon: Math.max(0.7, 1.3 - d.straal / 120), ...waar(d.x) }); });
   s.op('veld', vak => beeld.werkVeldBij(s.grond, vak));
-  s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : d.mat === 'hout' || d.mat === 'inboedel' ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
+  s.op('breek', d => { beeld.huis.breek(d); geluid.speel(d.mat === 'glas' ? 'glas' : ['hout', 'inboedel', 'latten'].includes(d.mat) ? 'kraak' : 'steen', { volume: d.mat === 'glas' ? 0.7 : 0.5, toon: 0.85 + Math.random() * 0.3, ...waar(d.x) }); });
   s.op('kosten', d => { hudLater(); });
   s.op('kamerWeg', d => { beeld.huis.kamerWeg(d); geluid.speel('steen', { volume: 0.8, toon: 0.6, ...waar(d.x) }); });
   s.op('instort', () => geluid.speel('kraak', { volume: 0.9, toon: 0.6 }));
@@ -618,7 +618,7 @@ function lus(nu) {
     // camera: schot, toestel of het figuur dat aan de beurt is; even blijven bij de inslag
     const c = beeld.cam;
     if (stand.vrij && performance.now() > stand.vrijTot && [...vingers.values()].every(f => performance.now() - f.bewogen > 4000)) stand.vrij = false;
-    if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 600; c.doelY = 380; c.snel = 0.6; }
+    if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 400; c.doelY = 330; c.snel = 0.6; }
     else if (!stand.vrij) {
       c.doelZicht = zoomNiveau(); // elke tak hieronder mag dit bijstellen; anders blijft een oude stand (herhaling, kaars, herladen) hangen
       const zwerm = spel.schoten.filter(k => STERREN.has(k.wapen)); const s = spel.schoten[0], v = spel.vliegers.find(v => !(v.wacht > 0));

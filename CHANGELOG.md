@@ -1,5 +1,11 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## 8.2.0 · 30 december 2026
+- Veld opnieuw naar Bobs foto's (verzoek Bob: niet het huis, vooral de tuin; tuin met schutting hooguit een derde van het veld). `tuinPlan`: kopgevel in acht blokken plus plat dak, schutting als decor (`tuinhek`, materiaal `latten`: je staat ervoor, hij gaat wel stuk), poort, grasrand, dwarsschutting (`dwars_*`) die je wel tegenhoudt. `pleinPlan`: haag, grasveld met boom, rubbervloer (`RUBBER`), parkeerplaats (`PARKEER`) met klinkers, grijze straatschutting en de ME.
+- Kamers, trap, ramen en meubels zijn uit het spel en uit `assets/klei` (de bron blijft in de bouwdoos). Nieuwe beelden: `tools/klei/dingen6.py`.
+- Veld 1500 → 1400; camera stopt aan de rand van het veld. Gezichtje van de ME staat hoger, los van de richtknop.
+- Stand `versie: 11`, online `v: 11`.
+
 ## 8.1.0 · 30 december 2026
 - Nieuwe naam: Kort Lontje (keuze Bob). Adres bobvindt.nl/kortlontje; /burenruzie blijft hetzelfde spel tonen, zodat apps op het beginscherm en oude uitnodigingen blijven werken. Repo, opslagsleutels en onlineserver houden hun naam.
 - Vuurwerk opnieuw (verzoek Bob): `cobra` standaard; `kaars`/`kaars3` als soort `straal` met `bal` (live bijsturen via `beurt.straal.hoek`, geen herhaling); `vuurpijl` (`direct`: één druk, inslag → 0,38 s later `bol` → `bolsterren`); `shell` trekt een effect uit `SHELLS` (goud, knetter, vlinder, palm, splitter) en barst net voorbij het hoogste punt (`top`), sterren met `zweef` drijven op de wind; `reus` met `waaier`; `fontein` als object; `random` uit `RANDOM`. Tapen eruit.
