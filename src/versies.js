@@ -1,6 +1,23 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.1.0', datum: '30 december 2026',
+    tekst: [
+      'Het spel heet nu Kort Lontje. Je teams en je stand blijven gewoon staan, en oude links blijven werken.',
+      'Nieuw vuurwerk. Je begint met een Cobra 6. De Romeinse kaars hou je vast: tien ballen, en je stuurt ze bij terwijl hij schiet. Er is ook een driedubbele.',
+      'Een vuurpijl uit je hand: aansteken en richten. Eerst een vuurstaart die gilt, dan de klap, dan een grote bol die uiteenspat.',
+      'Shells barsten in de lucht en dwarrelen omlaag met de wind. Welk effect erin zit, weet je pas als hij knalt. Let op je eigen huis.',
+      'Een reuzenshell die op de grond ontploft en breed uitwaaiert, en een fontein in drie kleuren. Soms zit er een eindknal in.',
+      'De doos met het vraagteken gooit iets willekeurigs. Zelf tapen is eruit.',
+      'Schuiven met één vinger is nu altijd rondkijken. Richten doe je met de nieuwe knop met de vuurpijl, of door het kruis te verslepen.',
+      'Twee keer tikken zoomt in of uit. De gezichtjes aan de rand laten zien waar de ME staat; tik erop om daar te kijken.',
+      'De straat is korter en je zit er dichter op. Zoom je uit, dan worden de figuren groter getekend.',
+      'De speeltuin is groter: schommels die zwaaien, een draaimolen, een klimtoren met glijbaan, een zandbak en een wipkip.',
+      'De herhaling blijft strak op de ontploffing staan.',
+      'De computer mist op elk niveau wat vaker.',
+    ],
+  },
+  {
     versie: '8.0.0', datum: '30 december 2026',
     tekst: [
       'Een heel nieuw spel: oudejaarsavond in de straat, alles van klei. Je staat in de achtertuin, de ME staat in de speeltuin. Hoe langer het potje duurt, hoe later het wordt.',

@@ -40,7 +40,7 @@ const MEUBEL = {
   auto_a: ['s_auto_a', 68, 25, 18000], auto_b: ['s_auto_b', 68, 25, 18000], caravan: ['s_caravan', 105, 51, 9500], trampoline: ['s_trampoline', 61, 20, 300], bbq: ['s_bbq', 21, 27, 250], gasfles: ['s_gasfles', 11, 16, 60],
   kruiwagen: ['s_kruiwagen', 58, 19, 90], schotel: ['s_schotel', 30, 24, 150], kliko: ['s_kliko', 22, 23, 50], tuinset: ['s_tuinset', 50, 23, 350], lantaarn: ['s_lantaarn', 22, 100, 1200], boom: ['s_boom', 93, 144, 750],
   bloembak: ['s_bloembak', 60, 23, 120], schutting: ['s_schutting', 37, 40, 95], schuur: ['s_schuur', 71, 51, 2500],
-  kerstboom: ['s_kerstboom', 28, 50, 60], speelauto: ['s_speelauto', 30, 14, 250], schommel: ['s_schommel', 80, 50, 900], parkbank: ['s_parkbank', 34, 20, 600], hek: ['s_hek', 34, 24, 90], mebus: ['s_mebus', 118, 52, 60000], waterkanon: ['s_waterkanon', 150, 74, 400000],
+  kerstboom: ['s_kerstboom', 28, 50, 60], speelauto: ['s_speelauto', 30, 14, 250], schommel: ['s_schommel', 140, 92, 900], draaimolen: ['s_draaimolen', 112, 76, 4000], wipkip: ['s_wipkip', 46, 50, 300], klimrek: ['s_klimrek', 84, 54, 600], zandbak: ['s_zandbak', 64, 20, 200], parkbank: ['s_parkbank', 34, 20, 600], hek: ['s_hek', 34, 24, 90], mebus: ['s_mebus', 118, 52, 60000], waterkanon: ['s_waterkanon', 150, 74, 400000],
 };
 
 // ---------- het ontwerp van een huis (doorsnede), in pixels vanaf linksonder; spiegel = voordeur rechts ----------
@@ -80,12 +80,12 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
   meubel('bureau', 108, 72); meubel('scherm', 118, 86); meubel('stoel', 143, 72); meubel('boekenkast', 162, 72); meubel('schotel', 18, 153);
   // straat aan de voorkant; achtertuin tot de schutting
   const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
-  buiten('lantaarn', -210); buiten('auto_b', -180); buiten('auto_a', -100); buiten('kliko', -30);
-  buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 252); buiten('bloembak', 326); buiten('trampoline', 392); buiten('boom', 440); buiten('speelauto', 462); buiten('schuur', 548); buiten('kruiwagen', 612);
+  buiten('lantaarn', -126); buiten('auto_a', -100); buiten('kliko', -28);
+  buiten('gasfles', 212); buiten('bbq', 226); buiten('tuinset', 250); buiten('boom', 300); buiten('speelauto', 322); buiten('trampoline', 352); buiten('schuur', 418);
   // de schutting: vuren planken op elkaar, twee rijen dik
   const sx = SCHUTTING_X - x0; for (const [k, dx] of [[0, 0], [1, 18]]) for (let v = 0; v < 2; v++) zet(sx + dx, hoogte[SCHUTTING_X + 20] - gy - 1 + v * 30, 18, 30, 'schutting', 'hout', 95, { tex: v ? 'schut_c' : k ? 'schut_b' : 'schut_a', dragend: true });
   // tuinmuurtjes: dekking voor wie erachter staat; je springt eroverheen
-  for (const lx of [300, 500]) { const mx = Math.round(x0 + lx + 7), ly = hoogte[mx] - gy - 2;
+  for (const lx of [290, 410]) { const mx = Math.round(x0 + lx + 7), ly = hoogte[mx] - gy - 2;
     zet(lx, ly, 14, 13, 'muurtje', 'baksteen', 140, { tex: 'muurtje_onder' }); zet(lx, ly + 13, 14, 13, 'muurtje', 'baksteen', 160, { tex: 'muurtje_boven' }); }
   // kamers: de zijgevel achter de kamer (zie je van binnen), krijgt gaten bij een ontploffing
   const kamer = (lx, ly, w, h, beeld, vorm = 'recht') => {
@@ -105,11 +105,14 @@ const pnt = (x, y) => pl.Vec2(x / PX, y / PX);
 function pleinPlan(team, x0, gy, hoogte) {
   const delen = [], zet = (x, y, w, h, soort, mat, tex, dragend = false) => delen.push({ soort, mat, x: x + w / 2, y: y + h / 2, w, h, a: 0, prijs: 500, team, tex, om: false, dragend });
   const grond = (x, w) => hoogte[Math.round(x + w / 2)] - 1, ding = (k, x, mat = 'inboedel') => { const [tex, w, h] = MEUBEL[k]; zet(x, grond(x, w), w, h, 'buiten', mat, tex); };
-  ding('schommel', 1000); ding('lantaarn', 1092); ding('boom', 1290);
-  // klimtoestel: twee palen, een vloer, een dakje en de glijbaan
-  const y = Math.max(grond(1130, 8), grond(1188, 8)); zet(1130, y, 8, 40, 'paal', 'hout', 'speel_paal', true); zet(1188, y, 8, 40, 'paal', 'hout', 'speel_paal', true); zet(1133, y + 40, 60, 8, 'plank', 'hout', 'speel_plank', true); zet(1146, y + 48, 34, 15, 'buiten', 'inboedel', 's_speeldak'); zet(1194, y + 6, 60, 34, 'buiten', 'inboedel', 's_glijbaan');
-  ding('parkbank', 1400); ding('hek', 1448); for (const x of [1480, 1600, 1916]) zet(x, grond(x, 44), 44, 22, 'blok', 'beton', 'beton', true); ding('hek', 1530); ding('hek', 1564);
-  ding('mebus', 1652, 'wagen'); ding('waterkanon', 1776, 'wagen'); ding('lantaarn', 1962);
+  // speeltuin, vlak achter de schutting: groot, want hier wordt gevochten
+  ding('boom', 838); ding('schommel', 668); ding('wipkip', 818); ding('zandbak', 911); ding('lantaarn', 872);
+  // klimtoren: twee palen, een vloer waar je op kunt staan, een dak en de glijbaan
+  const y = Math.max(grond(900, 10), grond(976, 10)); zet(900, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(976, y, 10, 62, 'paal', 'hout', 'speel_paal', true); zet(900, y + 62, 85, 10, 'plank', 'hout', 'speel_plank', true); zet(980, y + 8, 86, 60, 'buiten', 'inboedel', 's_glijbaan');
+  ding('draaimolen', 1062);
+  // het plein met de ME
+  for (const x of [1186, 1316]) zet(x, grond(x, 44), 44, 22, 'blok', 'beton', 'beton', true); ding('hek', 1232); ding('hek', 1268);
+  ding('mebus', 1228, 'wagen'); ding('waterkanon', 1346, 'wagen');
   return { delen, kamers: [], plekken: [] };
 }
 

@@ -12,7 +12,7 @@ const FIGHOOGTE = 46;                 // zichtbare hoogte van een figuur
 // Figuren van klei: fig_<id> = 5 x 4 houdingen, arm_<id> = lijf zonder armen (0) en armen met een wapen (1..), die draaien met de richting mee
 const HOUDING = { idle: 0, walk0: 1, jump: 9, fall: 10, hurt: 11, hold: 12, cheer0: 13, cheer1: 14, fallDown: 15, down: 16, duck: 17, think: 18, vlag: 19 };
 const MAAT = { f03: 1.13, f04: 1.02, f05: 0.98, f06: 0.98, f08: 0.82, f10: 0.80, f11: 0.71, b1: 0.86, b2: 0.98, b4: 1.04, m1: 1.02, m2: 0.98 }, PE = 25; // PE = spelpixels per meter klei
-const ARMEN = { familie: ['pot', 'spuit', 'kaars', 'gooi', 'houd'], kinderen: ['katapult', 'waterspuit', 'gooi', 'houd'], me: ['gas', 'knuppel', 'gooi', 'houd'] };
+const ARMEN = { familie: ['kaars1', 'spuit', 'kaars', 'gooi', 'houd'], kinderen: ['katapult', 'waterspuit', 'gooi', 'houd'], me: ['gas', 'knuppel', 'gooi', 'houd'] };
 const RAND = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2], [3, 0], [-3, 0], [0, 3], [0, -3]];
 
 const laad = (url, herhaal = false) => new Promise(ok => new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (herhaal) t.wrapS = THREE.RepeatWrapping; ok(t); }, undefined, () => { console.warn('ontbreekt', url); ok(leeg()); }));
@@ -75,7 +75,7 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const klei = ['wijk', 'ver', 'grond', 'gras', 'dax', 'p_kogel', 'p_ei', 'p_gas', 'p_rubber', 'heli_wiek', 'boem_0', 'boem_1', 'boem_2', 'wolk_0', 'wolk_1', 'vlam_0', 'vlam_1', 'vlam_2', 'w_pakje', 'w_oliebol', 'w_legblok', ...new Set(Object.values(WAPENS).map(w => w.beeld).filter(Boolean))];
+    const klei = ['wijk', 'ver', 'grond', 'gras', 'dax', 'p_kogel', 'p_ei', 'p_gas', 'p_rubber', 'heli_wiek', 'boem_0', 'boem_1', 'boem_2', 'wolk_0', 'wolk_1', 'vlam_0', 'vlam_1', 'vlam_2', 'w_pakje', 'w_oliebol', 'w_legblok', 'w_fontein_1', 'w_fontein_2', ...new Set(Object.values(WAPENS).map(w => w.beeld).filter(Boolean))];
     let n = 0; const haal = (x) => laad(`./assets/klei/${x}.webp?v=${VERSIE}`, /^(wijk|ver|gras)$/.test(x)).then(t => { voortgang(++n / (klei.length + 1)); return t; });
     const t = await Promise.all(klei.map(haal)); await document.fonts?.load('60px Knal').catch(() => { }); this.tex = Object.fromEntries(klei.map((x, i) => [x, t[i]]));
     voortgang(1);
@@ -88,7 +88,7 @@ export class Beeld {
   maat() {
     const b = this.houder.clientWidth || innerWidth, h = this.houder.clientHeight || innerHeight;
     this.renderer.setSize(b, h, false); Object.assign(this.renderer.domElement.style, { width: b + 'px', height: h + 'px' });
-    this.b = b; this.h = h; this.aspect = b / h; this.standaardZicht = b < h ? 380 : 780;
+    this.b = b; this.h = h; this.aspect = b / h; this.standaardZicht = b < h ? 320 : 620;
   }
 
   koppel(spel) {
@@ -209,7 +209,7 @@ export class Beeld {
     // naam en levens in de teamkleur, zoals in de klassieke spellen
     const c = document.createElement('canvas'); c.width = 512; c.height = 150; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 64, 18.75); label.renderOrder = 60; label.position.set(0, 60, 8);
     groep.add(label);
-    const wapen = vlak(this.tex.w_strijker, 16, 16); wapen.renderOrder = 21; wapen.visible = false; arm.add(wapen);
+    const wapen = vlak(this.tex.w_cobra, 16, 16); wapen.renderOrder = 21; wapen.visible = false; arm.add(wapen);
     this.scene.add(groep);
     const f = { e, groep, lijf, tex, mik, at, arm, maat, hoog: (e.fig === 'f08' ? 2.45 : 1.9) * maat * PE, label, c, wapen, frame: -1, hpGetekend: -1, flits: 0, loopT: 0 };
     this.figuren.set(e.id, f); this.tekenLabel(f); return f;
@@ -222,13 +222,15 @@ export class Beeld {
     const p = Math.max(0, Math.min(1, e.hp / e.max)); g.fillStyle = '#2b1d12'; g.beginPath(); g.roundRect(176, 104, 160, 34, 17); g.fill(); if (p > 0) { g.fillStyle = p > 0.5 ? '#7ed33d' : p > 0.25 ? '#f5b52e' : '#ee4b35'; g.beginPath(); g.roundRect(183, 111, Math.max(20, 146 * p), 20, 10); g.fill(); }
     f.label.material.map.needsUpdate = true; f.hpGetekend = e.hp;
   }
+  // Ver uitgezoomd worden figuren groter getekend (minstens zo'n 36 punten hoog), anders zie je ze niet meer (Bob 30-12)
+  vergroot() { return Math.max(1, Math.min(1.9, 36 * this.cam.zicht / (46 * this.b))); }
   // Namen op elk toestel en bij elke zoom minstens 15 punten hoog; staan er twee vlak naast elkaar, dan schuift de een boven de ander
   zetNamen() {
     const maat = Math.max(0.8, 2 * this.cam.zicht / this.b), hoog = 17 * maat, gehad = [];
     for (const f of [...this.figuren.values()].filter(f => f.label.visible && f.groep.visible).sort((p, q) => p.e.x - q.e.x)) {
-      let y = f.e.y + f.hoog - 1 + 9.4 * maat; const b = f.naamB * maat;
+      const k = f.k || 1; let y = f.e.y + f.hoog * k - 1 + 9.4 * maat; const b = f.naamB * maat;
       for (let n = 0; n < 8; n++) { const bots = gehad.find(k => Math.abs(k.x - f.e.x) < (k.b + b) / 2 && Math.abs(k.y - y) < hoog * 0.98); if (!bots) break; y = bots.y + hoog; }
-      gehad.push({ x: f.e.x, y, b }); f.label.scale.set(maat, maat, 1); f.labelY = f.labelY === undefined ? y - f.e.y : f.labelY + (y - f.e.y - f.labelY) * 0.2; f.label.position.y = f.labelY + (f.wip || 0);
+      gehad.push({ x: f.e.x, y, b }); f.label.scale.set(maat / k, maat / k, 1); f.labelY = f.labelY === undefined ? y - f.e.y : f.labelY + (y - f.e.y - f.labelY) * 0.2; f.label.position.y = (f.labelY + (f.wip || 0)) / k;
     }
   }
   zetFrame(f, i) { if (f.frame === i) return; f.frame = i; f.tex.offset.set((i % 5) / 5, 1 - (Math.floor(i / 5) + 1) / 4); }
@@ -257,14 +259,18 @@ export class Beeld {
   nat({ x, y, klein }) { for (let i = 0; i < (klein ? 5 : 34); i++) { const h = Math.random() * Math.PI, v = 40 + Math.random() * (klein ? 90 : 230); this.stof.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v + 30, zw: 620, maat: 3 + Math.random() * 6, duur: 0.7, r: 0.5 + Math.random() * 0.3, g: 0.82, b: 1 }); } }
   klodders(x, y, n, [r, g, b], kracht = 260) { for (let i = 0; i < n; i++) this.gruisD.zet({ x, y, vx: (Math.random() - 0.5) * kracht, vy: Math.random() * kracht * 0.9, zw: 700, maat: 3 + Math.random() * 5, duur: 1.1, draai: 4, r, g, b }); }
   ontploffing({ x, y, wapen, straal }) {
-    const groot = straal > 30;
+    const groot = straal > 30; if (this.huis) this.huis.vaart = Math.min(7, (this.huis.vaart || 1) + straal / 14);
     if (wapen === 'stinkbom') return this.klodders(x, y, 26, [0.36, 0.5, 0.14]);
     if (wapen === 'ei') { this.klodders(x, y, 8, [1, 0.98, 0.9], 200); this.klodders(x, y, 7, [1, 0.72, 0.1], 150); return; }
     if (wapen === 'ballon') { this.cam.schud = Math.max(this.cam.schud, 4); return this.nat({ x, y }); }
     if (wapen === 'katapult' || wapen === 'rubber') { this.plof(x, y, straal * 1.6, 'wolk_0', 0.4); this.klodders(x, y, 12, [0.95, 0.85, 0.35], 220); this.cam.schud = Math.max(this.cam.schud, wapen === 'katapult' ? 5 : 1); return; }
     if (wapen === 'traangas' || wapen === 'gasbus') { this.plof(x, y, 60, 'wolk_1', 0.6); return; }
-    if (wapen === 'vuurpijl') { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 150, krimp: true, duur: 0.35, r: 1, g: 0.95, b: 0.8 }); this.cam.schud = Math.max(this.cam.schud, 6); this.bloem(x, y, 260); return; }
-    if (['ster', 'rotje', 'kerstboom', 'kaarsbal'].includes(wapen)) { const n = wapen === 'ster' ? 8 : 20; this.gloed.zet({ x, y, vx: 0, vy: 0, maat: wapen === 'ster' ? 24 : 55, krimp: true, duur: 0.18, r: 1, g: 0.8, b: 0.4 }); if (wapen !== 'ster') this.plof(x, y, 34, 'boem_' + Math.floor(Math.random() * 3), 0.28); for (let i = 0; i < n; i++) { const h = Math.random() * Math.PI, v = 40 + Math.random() * 170; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 330, maat: 4 + Math.random() * 3, krimp: true, duur: 0.4 + Math.random() * 0.4, r: 1, g: 0.6, b: 0.2 }); } return; }
+    if (['goud', 'knetter', 'vlinder', 'palm', 'splitter'].includes(wapen)) { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 260, krimp: true, duur: 0.4, r: 1, g: 0.9, b: 0.7 }); this.cam.schud = Math.max(this.cam.schud, 5); if (wapen === 'vlinder') this.bloem(x, y, 190); return; }
+    if (wapen === 'fladder') { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 46, krimp: true, duur: 0.25, r: 0.6, g: 0.9, b: 1 }); return; }
+    if (wapen === 'gloei' || wapen === 'palmster' || wapen === 'bolster') { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 30, krimp: true, duur: 0.3, r: 1, g: 0.6, b: 0.2 }); return; }
+    if (wapen === 'reus') this.bloem(x, y + 20, 420, 1.5);
+    if (wapen === 'bol') { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 270, krimp: true, duur: 0.4, r: 1, g: 0.9, b: 0.7 }); this.cam.schud = Math.max(this.cam.schud, 14); this.ring(x, y, 190); this.bloem(x, y, 470, 1.6); this.bloem(x, y, 260, 1.2); return; }
+    if (['ster', 'rotje', 'kerstboom', 'kaarsbal', 'knet', 'split', 'waaierster', 'fontein'].includes(wapen)) { const n = ['ster', 'waaierster', 'knet', 'split'].includes(wapen) ? 8 : 20; this.gloed.zet({ x, y, vx: 0, vy: 0, maat: wapen === 'ster' ? 24 : 55, krimp: true, duur: 0.18, r: 1, g: 0.8, b: 0.4 }); if (!['ster', 'waaierster', 'knet', 'split'].includes(wapen)) this.plof(x, y, 34, 'boem_' + Math.floor(Math.random() * 3), 0.28); for (let i = 0; i < n; i++) { const h = Math.random() * Math.PI, v = 40 + Math.random() * 170; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 330, maat: 4 + Math.random() * 3, krimp: true, duur: 0.4 + Math.random() * 0.4, r: 1, g: 0.6, b: 0.2 }); } return; }
     if (groot) { this.gloed.zet({ x, y, vx: 0, vy: 0, maat: straal * 5, krimp: true, duur: 0.22, r: 1, g: 0.92, b: 0.7 }); this.ring(x, y, straal * 3.2); }
     this.plof(x, y + straal * 0.2, straal * (groot ? 3.6 : 3), 'boem_' + Math.floor(Math.random() * 3), groot ? 0.62 : 0.4);
     for (let i = 0; i < (groot ? 9 : 3); i++) this.plof(x + (Math.random() - 0.5) * straal * 1.6, y + Math.random() * straal, straal * (0.8 + Math.random() * 0.8), 'wolk_' + (i % 2), 1.3 + Math.random() * 0.8, { vy: 25 + Math.random() * 25, vx: (Math.random() - 0.5) * 30, wacht: 0.12 + Math.random() * 0.2 });
@@ -274,6 +280,8 @@ export class Beeld {
   }
   // een klodder klei die opzwelt en weer verdwijnt
   plof(x, y, maat, tex, duur, { vx = 0, vy = 0, wacht = 0 } = {}) { const m = vlak(this.tex[tex], maat, maat, 'midden', {}); m.material.transparent = true; m.position.set(x, y, 13); m.rotation.z = Math.random() * 6.28; m.renderOrder = tex[0] === 'b' ? 36 : 34; m.visible = false; this.scene.add(m); this.effecten.push({ mesh: m, tex: { dispose() { } }, frames: 1, t: -wacht, duur, plof: true, vx, vy }); }
+  // de vuurpijl gaat af in je hand: steekvlam en rook naar achteren
+  woef(e) { const f = this.figuren.get(e.id), h = f?.richt !== undefined ? (e.kijk > 0 ? f.richt : Math.PI - f.richt) : e.kijk > 0 ? 0.4 : 2.74, x = e.x + Math.cos(h) * 16, y = e.y + 18 + Math.sin(h) * 16; this.gloed.zet({ x, y, vx: 0, vy: 0, maat: 120, krimp: true, duur: 0.3, r: 1, g: 0.75, b: 0.35 }); for (let i = 0; i < 26; i++) { const a = h + Math.PI + (Math.random() - 0.5) * 0.9, v = 80 + Math.random() * 260; this.gloed.zet({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, zw: 120, wrijving: 2, maat: 5 + Math.random() * 8, krimp: true, duur: 0.35 + Math.random() * 0.4, r: 1, g: 0.6, b: 0.2 }); } for (let i = 0; i < 6; i++) this.plof(x - Math.cos(h) * i * 6, y - Math.sin(h) * i * 6, 22 + Math.random() * 16, 'wolk_' + (i % 2), 0.9 + Math.random() * 0.5, { vx: -Math.cos(h) * 60, vy: 14 }); this.cam.schud = Math.max(this.cam.schud, 4); }
   bloem(x, y, kracht, zacht = 1, z = 0) { const ks = [[1, 0.3, 0.25], [1, 0.85, 0.3], [0.4, 1, 0.5], [0.5, 0.65, 1], [1, 0.45, 0.8]], k = ks[Math.floor(Math.random() * 5)], k2 = ks[Math.floor(Math.random() * 5)], n = 44; for (let i = 0; i < n; i++) { const h = i / n * 6.283, v = kracht * (i % 2 ? 1 : 0.6), c = i % 2 ? k : k2; this.gloed.zet({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 70, wrijving: 1.2, maat: 6 * zacht, krimp: true, duur: 1 + Math.random() * 0.4, r: c[0], g: c[1], b: c[2] }); } }
   ring(x, y, tot) { // schokgolf
     const m = new THREE.Mesh(this.ringGeo ||= new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.position.set(x, y, 12); m.renderOrder = 37; this.scene.add(m); this.effecten.push({ mesh: m, tex: { dispose() { }, offset: {} }, frames: 1, t: 0, duur: 0.42, ring: tot });
@@ -354,14 +362,14 @@ export class Beeld {
         f.groep.position.x += (e.x - f.groep.position.x) * Math.min(1, dt * 30); f.groep.position.y += (e.y - f.groep.position.y) * Math.min(1, dt * 30);
         f.lijf.scale.x = e.kijk; if (e.hp !== f.hpGetekend) this.tekenLabel(f);
         if (e.dood) { this.stapWeg(f, dt); continue; }
-        f.flits = Math.max(0, f.flits - dt);
+        const k = this.vergroot(); f.lijf.parent.scale.set(k, k, 1); f.k = k; f.flits = Math.max(0, f.flits - dt);
         let frame;
         if (f.flits > 0) frame = HOUDING.hurt;
         else if (e.vliegt) frame = e.vy > 0 ? HOUDING.jump : HOUDING.fall;
         else if (f.loopt) { f.loopT += dt * 12; frame = 1 + Math.floor(f.loopT) % 8; }
         else if (f.juich) frame = Math.floor(this.klok * 4) % 2 ? HOUDING.cheer0 : HOUDING.cheer1;
         else if (a === e && f.richt !== undefined) frame = HOUDING.hold;
-        else frame = e.fig === 'f09' && sp.beurt?.fase !== 'na' ? (Math.floor(this.klok * 2.6 + e.id) % 4 === 3 ? 0 : Math.floor(this.klok * 2.6 + e.id) % 2 ? HOUDING.cheer0 : HOUDING.cheer1) : e.tape ? HOUDING.think : HOUDING.idle; // f09 danst en zingt altijd
+        else frame = e.fig === 'f09' && sp.beurt?.fase !== 'na' ? (Math.floor(this.klok * 2.6 + e.id) % 4 === 3 ? 0 : Math.floor(this.klok * 2.6 + e.id) % 2 ? HOUDING.cheer0 : HOUDING.cheer1) : HOUDING.idle; // f09 danst en zingt altijd
         if (e.fig === 'f09' && Math.random() < dt * 0.5 && !e.vliegt) this.noot(e);
         this.zetFrame(f, frame);
         // wapen in de hand van wie aan de beurt is
@@ -377,8 +385,8 @@ export class Beeld {
           const w = WAPENS[f.wapenNaam] || {}, l = ARMEN[sp.teams[e.team].soort], k = Math.max(0, l.indexOf(w.arm)) + 1; f.at.offset.set((k % 3) / 3, k > 2 ? 0 : 0.5);
           const gooi = w.arm === 'gooi', los = gooi || w.arm === 'houd', draai = gooi ? f.richt * 0.3 : w.arm === 'houd' && !['schiet', 'straal'].includes(w.soort) ? 0 : w.arm === 'knuppel' ? 0 : f.richt; f.arm.rotation.z += (draai - f.arm.rotation.z) * Math.min(1, dt * 24);
           f.wapen.visible = los; if (los) { // losse spullen in de hand
-            const t = this.tex[w.beeld]; if (f.wapen.material.map !== t) { f.wapen.material.map = t; const v = t.image.width / t.image.height, mx = { kerstboom: 30, melkbus: 22, ballon: 17, worst: 18, vuurpijl: 27, zoekpijl: 27, drone: 28 }[f.wapenNaam] || 17; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(v > 1 ? mx : mx * v, v > 1 ? mx / v : mx); }
-            f.wapen.position.set((gooi ? -4 : 13) * f.maat, (gooi ? 19 : 1) * f.maat, 0.5); f.wapen.rotation.z = ['vuurpijl', 'zoekpijl'].includes(f.wapenNaam) ? -0.9 : 0; }
+            const t = this.tex[w.beeld]; if (f.wapen.material.map !== t) { f.wapen.material.map = t; const v = t.image.width / t.image.height, mx = { cobra: 20, reus: 24, shell: 19, vuurpijl: 27, fontein: 22, random: 21, ballon: 17, worst: 18, drone: 28 }[f.wapenNaam] || 17; f.wapen.geometry.dispose(); f.wapen.geometry = new THREE.PlaneGeometry(v > 1 ? mx : mx * v, v > 1 ? mx / v : mx); }
+            f.wapen.position.set((gooi ? -4 : 13) * f.maat, (gooi ? 19 : 1) * f.maat, 0.5); f.wapen.rotation.z = f.wapenNaam === 'vuurpijl' ? -0.9 : 0; }
         } else if (!f.loopt && !e.vliegt && !f.juich && f.flits <= 0) { // stil naast een muurtje: wegduiken
           if (!(f.dekT > this.klok)) { f.dekT = this.klok + 0.3; f.dek = sp.dekking(e); }
           if (f.dek && !(a === e && sp.beurt.fase === 'actie')) { duik = f.dek; this.zetFrame(f, HOUDING.duck); f.lijf.scale.x = duik; }
@@ -392,16 +400,21 @@ export class Beeld {
       for (const s of sp.schoten) {
         let m = this.schoten.get(s);
         if (!m) {
-          const k = s.wapen, def = { pot: ['w_pot', 20, 20], strijker: ['w_strijker', 15, 15], melkbus: ['w_melkbus', 19, 23], kerstboom: ['w_kerstboom', 19, 34], vuurpijl: ['w_vuurpijl', 21, 27], zoekpijl: ['w_zoekpijl', 21, 27], stinkbom: ['w_stink', 17, 22], taart: ['w_taart', 26, 22], katapult: ['p_kogel', 11, 11], ballon: ['w_ballon', 16, 20], ei: ['p_ei', 9, 11], traangas: ['p_gas', 20, 15], gasbus: ['p_gas', 20, 15], flits: ['w_flits', 14, 17], dronebom: ['w_ballon', 18, 22] }[k];
+          const k = s.wapen, def = { cobra: ['w_cobra', 11, 21], reus: ['w_reus', 25, 32], goud: ['w_knetter', 17, 23], knetter: ['w_knetter', 17, 23], vlinder: ['w_knetter', 17, 23], palm: ['w_knetter', 17, 23], splitter: ['w_knetter', 17, 23], fontein: ['w_fontein', 16, 27], random: ['w_random', 20, 22], keukenmeid: ['w_keukenmeid', 23, 23], ratelband: ['w_rol', 26, 13], melkbus: ['w_melkbus', 19, 23], kerstboom: ['w_kerstboom', 19, 34], vuurpijl: ['w_vuurpijl', 21, 27], stinkbom: ['w_stink', 17, 22], taart: ['w_taart', 26, 22], katapult: ['p_kogel', 11, 11], ballon: ['w_ballon', 16, 20], ei: ['p_ei', 9, 11], traangas: ['p_gas', 20, 15], gasbus: ['p_gas', 20, 15], flits: ['w_flits', 14, 17], dronebom: ['w_ballon', 18, 22] }[k];
           m = def ? vlak(this.tex[def[0]], def[1], def[2]) : new THREE.Object3D(); m.renderOrder = 25; m.position.z = 7; this.scene.add(m); this.schoten.set(s, m);
         }
         m.position.set(s.x, s.y, 7);
         const KL = [[1, 0.25, 0.2], [1, 0.8, 0.2], [0.3, 0.95, 0.4], [0.4, 0.55, 1]][s.kleur || 0], spoor = (n, maat, duur, [r, g, b], w = 14) => { for (let q = 0; q < n; q++) this.gloed.zet({ x: s.x + (Math.random() - 0.5) * 4, y: s.y + (Math.random() - 0.5) * 4, vx: (Math.random() - 0.5) * w, vy: (Math.random() - 0.5) * w, maat, krimp: true, duur, r, g, b }); };
-        if (s.wapen === 'ster') { spoor(1, 5, 0.55, KL); spoor(1, 9, 0.12, KL); }
+        if (s.wapen === 'ster' || s.wapen === 'waaierster' || s.wapen === 'split') { spoor(1, 5, 0.55, KL); spoor(1, 9, 0.12, KL); }
+        else if (s.wapen === 'gloei') { if (Math.random() < 0.8) this.gloed.zet({ x: s.x, y: s.y, vx: 0, vy: 0, maat: 5, krimp: true, duur: 1.5, r: 1, g: 0.62, b: 0.16 }); spoor(1, 9, 0.12, [1, 0.85, 0.45]); } // gouden wilg: lange gloeiende slierten
+        else if (s.wapen === 'palmster') { this.gloed.zet({ x: s.x, y: s.y, vx: 0, vy: 0, maat: 9, krimp: true, duur: 1.1, r: 1, g: 0.78, b: 0.35 }); spoor(1, 16, 0.12, KL); }
+        else if (s.wapen === 'bolster') { this.gloed.zet({ x: s.x, y: s.y, vx: 0, vy: 0, maat: 8, krimp: true, duur: 0.8, r: KL[0], g: KL[1], b: KL[2] }); spoor(1, 13, 0.12, [1, 1, 0.9]); }
+        else if (s.wapen === 'knet') { spoor(1, 8, 0.12, [1, 1, 0.9]); if (Math.random() < 0.5) spoor(1, 3, 0.3, KL, 160); }
+        else if (s.wapen === 'fladder') { spoor(1, 14, 0.1, KL); spoor(1, 6, 0.35, KL, 20); }
+        else if (s.wapen === 'keukenmeid') { m.rotation.z = Math.atan2(s.vy, s.vx) - 0.87; spoor(3, 8, 0.6, [1, 0.8, 0.3], 60); if (Math.random() < 0.4) this.stof.zet({ x: s.x, y: s.y, vx: 0, vy: 8, maat: 5, groei: 2, vervaag: true, duur: 0.8, r: 0.95, g: 0.93, b: 0.9 }); }
         else if (s.wapen === 'kaarsbal') { spoor(2, 7, 0.5, KL, 30); spoor(1, 20, 0.1, KL); spoor(1, 9, 0.1, [1, 1, 0.9]); } // Romeinse kaars: gekleurde bal met staart
-        else if (s.wapen === 'potbal') { spoor(3, 9, 0.6, [1, 0.45, 0.12], 40); spoor(1, 30, 0.1, [1, 0.6, 0.2]); spoor(1, 13, 0.1, [1, 0.95, 0.7]); }
-        else if (s.wapen === 'vuurpijl' || s.wapen === 'zoekpijl' || s.wapen === 'pot') { const h = Math.atan2(s.vy, s.vx); m.rotation.z = h - (s.wapen === 'pot' ? 0.785 : 0.9); for (let q = 0; q < 2; q++) this.gloed.zet({ x: s.x - Math.cos(h) * 12, y: s.y - Math.sin(h) * 12, vx: (Math.random() - 0.5) * 60 - s.vx * 0.1, vy: (Math.random() - 0.5) * 60 - s.vy * 0.1, maat: 6, krimp: true, duur: 0.45, r: 1, g: 0.7, b: 0.25 }); }
-        else if (!s.stil) { m.rotation.z -= dt * 8 * Math.sign(s.vx || 1); if (s.wapen === 'kerstboom') spoor(1, 11, 0.4, [1, 0.5, 0.12], 40); else if (['strijker', 'melkbus', 'taart'].includes(s.wapen) && Math.random() < 0.6) spoor(1, 4, 0.3, [1, 0.8, 0.3], 40); else if (s.wapen === 'traangas' || s.wapen === 'gasbus') this.stof.zet({ x: s.x, y: s.y, vx: 0, vy: 8, maat: 6, groei: 2, vervaag: true, duur: 0.8, r: 0.86, g: 0.92, b: 0.78 }); }
+        else if (s.wapen === 'vuurpijl') { const h = Math.atan2(s.vy, s.vx); m.rotation.z = h - 0.9; const ax = s.x - Math.cos(h) * 13, ay = s.y - Math.sin(h) * 13; for (let q = 0; q < 6; q++) { const l = Math.random(); this.gloed.zet({ x: ax - Math.cos(h) * l * 16, y: ay - Math.sin(h) * l * 16, vx: (Math.random() - 0.5) * 90 - s.vx * 0.22, vy: (Math.random() - 0.5) * 90 - s.vy * 0.22, zw: 120, maat: 6 + Math.random() * 8, krimp: true, duur: 0.35 + Math.random() * 0.55, r: 1, g: 0.5 + Math.random() * 0.4, b: 0.15 }); } this.gloed.zet({ x: ax, y: ay, vx: 0, vy: 0, maat: 34, krimp: true, duur: 0.1, r: 1, g: 0.85, b: 0.5 }); if (Math.random() < 0.5) this.stof.zet({ x: ax, y: ay, vx: 0, vy: 10, maat: 7, groei: 2.4, vervaag: true, duur: 1.1, r: 0.93, g: 0.91, b: 0.88 }); }
+        else if (!s.stil) { m.rotation.z -= dt * 8 * Math.sign(s.vx || 1); if (s.wapen === 'kerstboom') spoor(1, 11, 0.4, [1, 0.5, 0.12], 40); else if (['cobra', 'melkbus', 'taart', 'reus', 'goud', 'knetter', 'vlinder', 'palm', 'splitter', 'fontein', 'random', 'ratelband'].includes(s.wapen) && Math.random() < 0.6) spoor(1, 4, 0.3, [1, 0.8, 0.3], 40); else if (s.wapen === 'traangas' || s.wapen === 'gasbus') this.stof.zet({ x: s.x, y: s.y, vx: 0, vy: 8, maat: 6, groei: 2, vervaag: true, duur: 0.8, r: 0.86, g: 0.92, b: 0.78 }); }
         else if (s.wapen === 'taart' && Math.random() < 0.7) spoor(1, 5, 0.4, KL, 90);
       }
       // mijnen en vaten
@@ -411,6 +424,7 @@ export class Beeld {
           if (o.soort === 'pakket') { m = vlak(this.tex[o.inhoud === 'levens' ? 'w_oliebol' : 'w_pakje'], 24, 21, 'onder'); const p = vlak(this.tex.w_drone, 46, 28, 'onder'); p.position.set(0, 13, 0.1); p.renderOrder = 19; m.add(p); m.drone = p; } // bezorgd door een drone
           else if (o.soort === 'dax') { const t = this.tex.dax.clone(); t.needsUpdate = true; t.repeat.set(1 / 4, 1 / 3); m = vlak(t, 2.4 * PE, 1.8 * PE, 'onder'); m.geometry.translate(0, -0.12 * PE, 0); }
           else if (o.soort === 'charge') { const e = sp.eenheden.find(u => u.id === o.van), t = (this.tex['fig_' + e.fig]).clone(); t.needsUpdate = true; t.repeat.set(1 / 5, 1 / 4); m = vlak(t, 2.4 * PE, 2.7 * PE, 'onder'); m.geometry.translate(0, -0.12 * PE, 0); const q = vlak(this.tex.w_charge, 25, 30, 'onder'); q.position.set(12, 6, 0.2); q.renderOrder = 19; m.add(q); }
+          else if (o.soort === 'fontein') m = vlak(this.tex[o.kleur ? 'w_fontein_' + o.kleur : 'w_fontein'], 20, 34, 'onder');
           else m = vlak(this.tex.w_rol, 34, 16, 'onder');
           m.renderOrder = 18; this.scene.add(m); this.objecten.set(o.id, m);
         }
@@ -418,6 +432,7 @@ export class Beeld {
         if (o.soort === 'pakket') { if (!o.parachute && m.drone.visible) m.drone.weg = 0; if (o.parachute) { m.rotation.z = Math.sin(this.klok * 2 + o.id) * 0.06; m.drone.visible = true; } else { m.rotation.z = 0; if (m.drone.visible) { m.drone.weg += dt; m.drone.position.y += 160 * dt; m.drone.position.x += 60 * dt; if (m.drone.weg > 2.5) m.drone.visible = false; } } }
         else if (o.soort === 'dax') { const k = o.vliegt ? 10 : Math.floor(this.klok * 14) % 6; m.material.map.offset.set((k % 4) / 4, 1 - (Math.floor(k / 4) + 1) / 3); m.scale.x = o.kijk; if (!o.vliegt && Math.random() < 0.3) this.stof.zet({ x: o.x - o.kijk * 18, y: o.y + 3, vx: -o.kijk * 40, vy: 16, maat: 5, groei: 1.5, vervaag: true, duur: 0.5, r: 0.8, g: 0.76, b: 0.7 }); }
         else if (o.soort === 'charge') { const k = 1 + Math.floor(this.klok * 14) % 8; m.material.map.offset.set((k % 5) / 5, 1 - (Math.floor(k / 5) + 1) / 4); m.scale.x = o.kijk; }
+        else if (o.soort === 'fontein' && !o.weg && !o.vliegt) { const K = [[1, 0.75, 0.3], [0.45, 0.75, 1], [0.45, 1, 0.5]][o.kleur || 0]; for (let q = 0; q < 6; q++) { const h = 1.57 + (Math.random() - 0.5) * 0.9, v = 150 + Math.random() * 170; this.gloed.zet({ x: o.x, y: o.y + 22, vx: Math.cos(h) * v + (sp.wind || 0) * 40, vy: Math.sin(h) * v, zw: 330, maat: 3.5 + Math.random() * 3.5, krimp: true, duur: 0.7 + Math.random() * 0.6, r: K[0], g: K[1], b: K[2] }); } if (Math.random() < 0.3) this.gloed.zet({ x: o.x, y: o.y + 30, vx: 0, vy: 0, maat: 90, krimp: true, duur: 0.3, r: K[0] * 0.35, g: K[1] * 0.35, b: K[2] * 0.35 }); }
         else if (o.soort === 'rol') m.rotation.z = Math.sin(this.klok * 40 + o.x) * 0.25;
       }
       // vliegtuig (neus altijd vooruit) en helikopter

@@ -1,4 +1,17 @@
-# Changelog Burenruzie (eerder Beleg)
+# Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
+
+## 8.1.0 · 30 december 2026
+- Nieuwe naam: Kort Lontje (keuze Bob). Adres bobvindt.nl/kortlontje; /burenruzie blijft hetzelfde spel tonen, zodat apps op het beginscherm en oude uitnodigingen blijven werken. Repo, opslagsleutels en onlineserver houden hun naam.
+- Vuurwerk opnieuw (verzoek Bob): `cobra` standaard; `kaars`/`kaars3` als soort `straal` met `bal` (live bijsturen via `beurt.straal.hoek`, geen herhaling); `vuurpijl` (`direct`: één druk, inslag → 0,38 s later `bol` → `bolsterren`); `shell` trekt een effect uit `SHELLS` (goud, knetter, vlinder, palm, splitter) en barst net voorbij het hoogste punt (`top`), sterren met `zweef` drijven op de wind; `reus` met `waaier`; `fontein` als object; `random` uit `RANDOM`. Tapen eruit.
+- Vallend puin doet hooguit 22 schade per beurt per figuur (een omvallende schommel was dodelijk).
+- Camera volgt neerdwarrelende sterren tot op de grond (`zwerm`).
+- Stand `versie: 10`, online `v: 10`: oude potjes worden netjes geweigerd.
+- Balans gemeten, gewone speler wint: makkelijk 19/24, normaal 12/24, moeilijk 6/24.
+- Richtknop en loopknoppen passen nu ook op een scherm van 320 breed.
+- Besturing na Bobs proef: één vinger = rondkijken en blijft staan; richten alleen via het figuur, het kruis of de richtknop (`kRicht`); dubbeltik zoomt; gezichtjes aan de rand (`wijs0/1`). Test `tools/vinger.cjs`.
+- Veld 2000 → 1500 breed, standaardzicht 780 → 620 (staand 380 → 320); figuren krijgen uitgezoomd een minimale hoogte (`vergroot`).
+- Speeltuin groter, met bewegende schommels en draaimolen (`BEWEEGT` in huisbeeld.js), klimtoren waar je op kunt staan.
+- Herhaling: camera vast op de grootste klap (`stand.knal`).
 
 ## 8.0.0 · 30 december 2026
 - Nieuwe richting op verzoek van Bob: weg van Worms en van de standaard-vormgeving. Oudejaarsavond, achtertuin tegen de ME in de speeltuin.

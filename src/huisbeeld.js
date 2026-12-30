@@ -6,7 +6,9 @@ import { VERSIE } from './versies.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
 const TEX = { muur_a: [0, 128], vloer: [200, 0], ...Object.fromEntries(['dak_a', 'schoorsteen_a', 'deur', 'raam', 'trap', 'binnenmuur', 'muurtje_onder', 'muurtje_boven', 'schut_a', 'schut_b', 'schut_c', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel'])) };
-const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'bureau', 'scherm', 'boekenkast', 'stoel', 'kerstboom', 'auto_a', 'auto_b', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schuur', 'speelauto', 'schommel', 'glijbaan', 'speeldak', 'parkbank', 'hek', 'mebus', 'waterkanon'].map(n => 's_' + n);
+const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'bureau', 'scherm', 'boekenkast', 'stoel', 'kerstboom', 'auto_a', 'auto_b', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schuur', 'speelauto', 'glijbaan', 'wipkip', 'klimrek', 'zandbak', 'parkbank', 'hek', 'mebus', 'waterkanon'].map(n => 's_' + n);
+// speeltoestellen die bewegen: twaalf standen van hetzelfde plaatje
+const BEWEEGT = { s_schommel: 5, s_draaimolen: 9 };
 const KAMERS = ['kamer_a0', 'kamer_a1', 'kamer_a2', 'kamer_a3'];
 // kleur van stof en brokjes per materiaal
 const GRUIS = { baksteen: [0.62, 0.3, 0.22], kalkzandsteen: [0.85, 0.82, 0.76], hout: [0.58, 0.4, 0.24], pannen: [0.72, 0.34, 0.2], glas: [0.8, 0.93, 1], gips: [0.94, 0.92, 0.88], inboedel: [0.85, 0.7, 0.55], wagen: [0.25, 0.35, 0.65], beton: [0.8, 0.8, 0.84] };
@@ -33,9 +35,10 @@ export class HuisBeeld {
   constructor(beeld) { this.b = beeld; this.meshes = new Map(); this.kamerMesh = []; }
   async laad() {
     this.tex = {}; const haal = async (k) => { this.tex[k] = await laadT(`./assets/klei/${k}.webp?v=${VERSIE}`); };
-    await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS].map(haal)); this.mat = {};
+    await Promise.all([...Object.keys(TEX), ...MEUBELS, ...KAMERS, ...Object.keys(BEWEEGT).flatMap(k => [...Array(12)].map((_, i) => `${k}_${i}`))].map(haal)); this.mat = {};
     for (const k of Object.keys(TEX)) { if (TEX[k] !== 'heel') this.tex[k].wrapS = this.tex[k].wrapT = THREE.RepeatWrapping; this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: k === 'raam' ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }); }
-    for (const k of MEUBELS) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
+    for (const k of Object.keys(BEWEEGT)) this.tex[k] = this.tex[k + '_0'];
+    for (const k of [...MEUBELS, ...Object.keys(BEWEEGT)]) this.mat[k] = new THREE.ShaderMaterial({ uniforms: { map: { value: this.tex[k] }, glas: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
   }
   koppel(spel) {
     this.wis(); this.spel = spel; const bouw = spel.bouw;
@@ -83,7 +86,8 @@ export class HuisBeeld {
   }
   materiaalVan(d) { return this.mat[d.tex] || this.mat.binnenmuur; }
   teken(dt) {
-    const sp = this.spel; if (!sp) return; const bouw = sp.bouw, gezien = new Set();
+    const sp = this.spel; if (!sp) return; this.klok = (this.klok || 0) + dt; // schommels zwaaien harder als het waait; na een klap draait de molen door
+    this.vaart = Math.max(1, (this.vaart || 1) - dt * 1.2); for (const [k, v] of Object.entries(BEWEEGT)) { this.stand ||= {}; this.stand[k] = (this.stand[k] || 0) + dt * v * this.vaart * (k === 's_schommel' ? 0.7 + Math.abs(sp.wind || 0) : 1); this.mat[k].uniforms.map.value = this.tex[`${k}_${Math.floor(this.stand[k]) % 12}`]; } const bouw = sp.bouw, gezien = new Set();
     for (const q of bouw.delen()) {
       const d = bouw.el[q.id]; let m = this.meshes.get(q.sleutel);
       if (!m) { m = new THREE.Mesh(this.geometrie(d, q), this.materiaalVan(d)); m.renderOrder = d.soort === 'buiten' ? (d.tex === 's_boom' || d.tex === 's_schommel' ? 14 : 15) : (d.mat === 'inboedel') ? 11 : d.mat === 'glas' ? 13 : 12; this.b.scene.add(m); this.meshes.set(q.sleutel, m); m.schade = -1; }

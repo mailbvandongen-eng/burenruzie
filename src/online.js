@@ -64,7 +64,7 @@ export class Online {
   tekenKamer() {
     toon('onlineNaamRij', false); toon('onlineCodeRij', false); toon('onlineKamer', true); this.meld(''); const code = this.id.length === 5; toon('onlineCodeGroot', code && !this.begonnen); $('onlineCodeGroot').textContent = this.id.toUpperCase(); const p = $('onlinePlekken'); p.textContent = '';
     for (let i = 0; i < 4; i++) { const s = this.spelers.find(s => s.plek === i), d = document.createElement(s ? 'div' : 'button'); if (!s) { d.setAttribute('aria-label', i % 2 ? 'Ga naar de overkant' : 'Ga naar de tuin'); d.addEventListener('click', () => this.stuur({ t: 'plek', plek: i })); } d.className = `plek ${i % 2 ? 'rood' : ''} ${s ? '' : 'leeg'} ${s && !s.er ? 'weg' : ''} ${s?.id === this.jij ? 'jij' : ''}`; if (s) { const n = document.createElement('b'), h = document.createElement('span'); n.textContent = s.naam; h.className = 'hoofden'; h.append(...this.teamVan(s, i % 2).leden.map(l => portret(l.fig))); d.append(n, h); } p.append(d); }
-    $('onlineApp').href = 'https://wa.me/?text=' + encodeURIComponent('Burenruzie! Kom matten?' + (code ? `\nCode: ${this.id.toUpperCase()}\n` : ' ') + this.link());
+    $('onlineApp').href = 'https://wa.me/?text=' + encodeURIComponent('Kort Lontje! Kom matten?' + (code ? `\nCode: ${this.id.toUpperCase()}\n` : ' ') + this.link());
     const er = this.spelers.filter(s => s.er), n = Math.min(...[0, 1].map(t => er.filter(s => s.plek % 2 === t).length)); toon('onlineStart', this.ikBenBaas()); $('onlineStart').disabled = n < 1; // aan elke kant iemand
     toon('onlineGezin', !this.begonnen || this.afgelopen); $('onlineStart').textContent = this.afgelopen ? 'Nog een keer' : 'Start';
     for (const id of ['onlineApp', 'onlineKopie']) toon(id, !this.begonnen);
@@ -78,7 +78,7 @@ export class Online {
   verbind() {
     clearTimeout(this.klok); if (!this.aan || !this.id) return; const oud = this.ws; this.ws = null; try { oud?.close(); } catch { }
     const ws = this.ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/kamer/' + this.id);
-    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', v: 9, geheim: this.geheim(), gezin: leesGezin(0), overkant: leesGezin(1) })); };
+    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', v: 10, geheim: this.geheim(), gezin: leesGezin(0), overkant: leesGezin(1) })); };
     ws.onmessage = ev => { if (ws !== this.ws) return; this.pong = performance.now(); if (ev.data === 'pong') return; let d; try { d = JSON.parse(ev.data); } catch { return; } this.bericht(d); };
     ws.onclose = () => { if (ws !== this.ws) return; this.ws = null; if (!this.aan) return; toon('geenVerbinding', this.kamerKlaar); this.klok = setTimeout(() => this.verbind(), Math.min(5000, 500 * 2 ** this.poging++)); };
   }

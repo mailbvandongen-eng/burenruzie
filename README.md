@@ -1,8 +1,8 @@
-# Burenruzie
+# Kort Lontje (eerder Burenruzie)
 
 Oudejaarsavond in een gewone straat, alles van klei. In de achtertuin staan de buren, de familie of de kinderen; aan de andere kant van de schutting staat de ME. Om de beurt schieten. Elk team heeft een lont van 100 naar 0; is die van de overkant op, dan win je. Na 20 rondes wint de langste lont.
 
-Live: https://bobvindt.nl/burenruzie/ (GitHub Pages).
+Live: https://bobvindt.nl/kortlontje/ (het oude adres /burenruzie/ blijft werken) (GitHub Pages).
 
 ## Spelen
 - **Telefoon:** knoppen lopen/springen, vinger op het veld = richten, vuurknop vasthouden = kracht. **Laptop:** A/D lopen, W/S richten, spatie springen, Enter of muis = schieten, rechtermuisknop = wapens, X = DAX. **Controller:** sticks, R2 schieten, Y wapens, L2 = DAX.

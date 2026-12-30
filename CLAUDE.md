@@ -1,4 +1,4 @@
-# Burenruzie — werkinstructie
+# Kort Lontje (map en repo heten nog burenruzie) — werkinstructie
 
 Volg de standaard werkwijze in `/root/.claude/CLAUDE.md`. Aanvullend:
 
@@ -7,11 +7,11 @@ Volg de standaard werkwijze in `/root/.claude/CLAUDE.md`. Aanvullend:
 - **Openbaar:** geen echte namen, straatnaam of foto's in de repo. Figuren heten f01-f11; namen staan alleen op het toestel.
 - **Gebouwen technisch:** `spel.grond` = aarde/steen, `spel.m` = grond + bouw (3) + glas (4). Bij elk schot `bouw.zetToestand(momentopname.bouw)` zodat de herhaling exact gelijk valt. Nieuwe onderdelen in `huisPlan` of `pleinPlan`.
 - **Versie:** bovenaan `src/versies.js` (semver). `tools/versie.mjs` draait vóór elke commit (`.git/hooks/pre-commit`; na een verse clone opnieuw: `printf '#!/bin/sh\nnode tools/versie.mjs && git add index.html versie.json\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`).
-- **Updates:** `versie.json`; oranje bolletje op de menuknop, nooit vanzelf herladen. Lopend spel in localStorage `burenruzie-spel` (`versie: 9`; oudere spellen worden netjes geweigerd).
+- **Updates:** `versie.json`; oranje bolletje op de menuknop, nooit vanzelf herladen. Lopend spel in localStorage `burenruzie-spel` (`versie: 10`; oudere spellen worden netjes geweigerd).
 - **Testen vóór live:** `node tools/test.mjs`, `node tools/speel.cjs`, `node tools/potje.cjs`, `tools/alles.sh` (server op 8790). De testbrowser (swiftshader) haalt maar ~4 beelden/s; de lus rekent met stappen tot 0,25 s, dus het spel loopt dan wel op tempo. Schermafbeeldingen zelf bekijken.
 - **Beelden:** zie `tools/klei` en README; altijd met geheugengrens. Nooit commentaar midden in een regel plakken in main.js/regels.js; altijd `node --check`.
 - **Geluid:** alleen echte opnames (Freesound CC0/CC BY, Kenney); bron in `assets/geluid/bronnen.json`.
 - **Teksten:** geen uitleg of meldingen in beeld tijdens het spelen zonder akkoord van Bob. Wapens zijn plaatjes met naam in het menu.
 - **Computer:** nooit valsspelen: alleen `spel.loop/spring/kiesWapen/zetDoel/vuur`, zelfde tijd; fouten per niveau in `NIVEAU` (`src/ai.js`).
 - **Voorspelbaar:** alle toeval via `spel.rnd()`; de herhaling speelt exact hetzelfde (test). Instorten in hele pixels.
-- **Publiceren:** push naar `main` → GitHub Pages. bobvindt.nl/burenruzie/ via de router in `/root/apps/bobvindt`; /beleg/ stuurt door.
+- **Publiceren:** push naar `main` → GitHub Pages. bobvindt.nl/kortlontje/ via de router in `/root/apps/bobvindt`; /burenruzie/ toont hetzelfde spel, /beleg/ stuurt door. Verandert de spelregel of stand: `versie` (regels.js, main.js) en `v` (online.js) ophogen en eerst de onlineserver bekijken.
