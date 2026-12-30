@@ -23,3 +23,12 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 - [ ] **Stap 3:** napalm, vuurpijl, walkietalkie-luchtaanval. Vervallen (Bob 26-12): euro's en schadeformulier.
 
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.
+
+## Voorstel na de nakijkronde (30-12-2026), wacht op akkoord van Bob
+Metingen: schade komt voor 44% van vallend puin, 49% van klappen, 6% van vuur; bijna de helft van de beurten heeft een herhaling; wind verschuift een bazookaschot tot ruim 500 en springt elke beurt; gasfles 94, brandbom 28, mestbom 29 per rake klap.
+1. Eindscherm: nu alleen een gekleurde rondje. Winnend gezin juichend met namen, stand in potjes, revanche.
+2. Vorige schot onthouden: streepje bij de kracht en hoek van dat figuur; wind die geleidelijk verandert.
+3. Vuur sterker (brandbom, mestbom), gasfles iets zwakker.
+4. Pakketjes uit de lucht (plaatje `kist.png` ligt er al).
+5. Sloot tussen de tuinen of diepere kuilen: water als wapen.
+6. WhatsApp-kaartje met echt spelbeeld; eerste potje uitleg in beeld zonder tekst.

@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.5.1', datum: '30 december 2026',
+    tekst: [
+      'De herhaling verandert de uitslag niet meer. Eerst telde een helikopterbom soms niet mee, en stond je na het weglopen weer op je oude plek.',
+      'Iedereen komt netjes om de beurt, ook als er iemand weg is. Online en na "Verder spelen" is altijd de juiste figuur aan de beurt.',
+      'Je springt nu over je tuinmuurtje, ook als je er vlak voor staat.',
+      'Open je het menu, dan staat de klok stil (niet online).',
+    ],
+  },
+  {
     versie: '7.5.0', datum: '29 december 2026',
     tekst: [
       'Stel je eigen gezin samen: kies vier figuren, geef ze een naam en geef je gezin een naam. De buren kun je ook aanpassen.',

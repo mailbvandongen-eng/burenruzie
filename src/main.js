@@ -136,7 +136,7 @@ function koppelGebeurtenissen() {
   s.op('tijdOp', () => { stand.laden = false; beeld.verbergRichten(); werkHudBij(); });
   s.op('terug', () => werkHudBij());
   s.op('schot', ({ eenheid, wapen }) => {
-    if (!stand.herhaling?.bezig && s.beurt.schoten <= 1) { stand.stapTel = 0; stand.inslagStap = null; } stand.inslagTot = 0;
+    if (!stand.herhaling?.bezig) { stand.stapTel = 0; stand.inslagStap = null; } stand.inslagTot = 0;
     if (wapen === 'granaat') zeg('grenade', eenheid); else if (wapen === 'dynamiet' || wapen === 'mijn') zeg('runaway', eenheid, { belangrijk: true });
     else if (wapen === 'luchtaanval' || wapen === 'napalm') setTimeout(() => zeg(STEM.lucht, iemandVan(1 - eenheid.team)), 900); else if (Math.random() < 0.4) zeg('fire', eenheid);
     stand.vrij = false; stand.kijkNaar = null; werkHudBij();
@@ -470,9 +470,9 @@ const TERUG_MS = 3400;
 function voorAfronden() {
   if (online.aan) return false; // online geen herhaling: iedereen moet gelijk door kunnen
   const b = spel.beurt, h = stand.herhaling;
-  if (h?.bezig) { if (h.wacht > 0) return true; stand.herhaling = { klaar: true }; stand.tijdSchaal = 1; $('film').classList.add('verborgen'); return false; }
-  if (h?.klaar || !spel.momentopname || !(b.schade >= 40 || b.doden > 0 || b.euro >= 40000)) return false;
-  stand.herhaling = { bezig: true, wacht: 0.8 }; return true;
+  if (h?.bezig) { if (h.wacht > 0) return true; spel.terugNaar(h.echt); stand.herhaling = { klaar: true }; stand.tijdSchaal = 1; $('film').classList.add('verborgen'); werkHudBij(); return true; } // de herhaling is alleen beeld: verder met de echte uitslag, ook als je bent weggelopen
+  if (h?.klaar || !spel.momentopname || b.wapen === 'helikopter' || !(b.schade >= 40 || b.doden > 0 || b.euro >= 40000)) return false;
+  stand.herhaling = { bezig: true, wacht: 0.8, echt: spel.maakMomentopname(null) }; return true;
 }
 function startHerhaling() {
   const o = spel.momentopname; spel.terugNaar(o); werkHudBij(); spel.vuur(o.arg);
@@ -542,6 +542,7 @@ function lus(nu) {
     { const b = spel.beurt, som = (b.euro || 0) + (b.schade || 0) * 250; if (!demo && !h?.bezig && som - (stand.vorigeSom ?? som) > 7000 && nu - (stand.traagSinds || 0) > 4000) { stand.traagSinds = nu; stand.inslagTot = nu + 4200; } stand.vorigeSom = som; }
     const sinds = nu - (stand.traagSinds || -9999), slow = h?.bezig ? 1 : sinds < 1700 ? 0.28 : sinds < 2500 ? 0.28 + 0.72 * (sinds - 1700) / 800 : 1, tempo = stand.tijdSchaal * slow; stand.tempo = tempo;
     rest += dt * tempo; let liep = false;
+    if (!online.aan && !demo && (zichtbaar('menu') || zichtbaar('tekstVenster'))) rest = 0; // menu open = pauze (online niet: de ander speelt door)
     while (rest >= DT) {
       rest -= DT;
       if (!demo && !stand.herhaling?.bezig) {

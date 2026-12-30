@@ -157,8 +157,10 @@ export class Spel {
       if (this.beurtNr > RONDES * 2) { this.eindeOpLeven(); return; }
     }
     if (!this.levend(team).length) team = 1 - team;
-    const t = this.teams[team], lev = this.levend(team), e = lev[t.beurtIdx % lev.length]; if (!hervat) t.beurtIdx++;
-    const oud = this.beurt;
+    // Vaste volgorde van het gezin: de volgende die nog leeft. Bij hervatten (opgeslagen spel, online) blijft dezelfde aan de beurt.
+    const t = this.teams[team], gezin = this.eenheden.filter(e => e.team === team), oud = this.beurt;
+    let e = hervat && oud ? gezin.find(u => u.id === oud.eenheid && !u.dood) : null;
+    if (!e) { let i = t.beurtIdx % gezin.length; while (gezin[i].dood) i = (i + 1) % gezin.length; e = gezin[i]; t.beurtIdx = i + 1; }
     this.beurt = { team, eenheid: e.id, fase: 'wacht', tijd: BEURT_TIJD, wapen: hervat && oud?.wapen && this.heeftVoor(team, oud.wapen) ? oud.wapen : 'bazooka', lont: 3, schoten: 0, doel: null, klaar: false, schade: 0, doden: 0, euro: 0, terug: 0, naTijd: 0 };
     this.zend('beurt', { team, eenheid: e, hervat });
   }
@@ -193,7 +195,7 @@ export class Spel {
   draai(kijk) { const e = this.actief(); if (e && this.kanBewegen() && !e.vliegt) e.kijk = kijk; }
   spring(achterover = false) {
     const e = this.actief(); if (!this.kanBewegen() || !e || e.vliegt) return false;
-    e.vliegt = true; e.vy = SPRONG.vy * (achterover ? 1.3 : 1); e.vx = e.kijk * (achterover ? -50 : SPRONG.vx); e.y += 1;
+    e.vliegt = e.springt = true; e.vy = SPRONG.vy * (achterover ? 1.3 : 1); e.vx = e.kijk * (achterover ? -50 : SPRONG.vx); e.y += 1;
     this.zend('sprong', e); return true;
   }
 
@@ -205,7 +207,8 @@ export class Spel {
     const k = b.wapen, w = WAPENS[k]; if (!this.heeft(k)) return false;
     if (w.doel && !b.doel) return false;
     if (w.soort === 'doel' && !(arg.x !== undefined || b.doel)) return false;
-    if (b.schoten === 0) { this.momentopname = this.maakMomentopname(arg); this.bouw.zetToestand(this.momentopname.bouw); b.schade = 0; b.doden = 0; b.euro = 0; }
+    if (b.schoten === 0) { b.schade = 0; b.doden = 0; b.euro = 0; }
+    this.momentopname = this.maakMomentopname(arg); this.bouw.zetToestand(this.momentopname.bouw); // elk schot: de herhaling laat het laatste zien (shotgun heeft er twee)
     b.gevuurd = true;
     if (w.aantal) this.teams[b.team].munitie[k]--;
     const hoek = arg.hoek ?? (e.kijk > 0 ? 0.3 : Math.PI - 0.3), kracht = Math.max(0.05, Math.min(1, arg.kracht ?? 1));
@@ -299,7 +302,7 @@ export class Spel {
       if (dmg < 1) continue;
       this.raak(u, dmg, s?.team);
       const dx = (cx - x) / (d || 1), dy = (cy - y) / (d || 1) + 0.6, n = Math.hypot(dx, dy) || 1, kr = w.duw * Math.min(1, dmg / w.schade + 0.2);
-      u.vliegt = true; u.vx += dx / n * kr; u.vy += Math.max(90, dy / n * kr); u.y += 1;
+      u.vliegt = true; u.springt = false; u.vx += dx / n * kr; u.vy += Math.max(90, dy / n * kr); u.y += 1;
     }
     for (const o of this.objecten) {
       if (o.weg) continue; const d = Math.hypot(o.x - x, o.y + 8 - y);
@@ -467,17 +470,17 @@ this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'helib
       let x = e.x, y = e.y, geland = false, botsZij = false;
       for (let i = 1; i <= n; i++) {
         let tx = botsZij ? x : e.x + (nx - e.x) * i / n; const ty = e.y + (ny - e.y) * i / n;
-        if (!botsZij && tx !== x && (this.vastF(tx, y + 8) || this.vastF(tx, y + 18)) && !(this.vastF(x, y + 8) || this.vastF(x, y + 18))) { botsZij = true; e.vx = -e.vx * 0.3; tx = x; }
+        if (!botsZij && tx !== x && (this.vastF(tx, y + 8) || this.vastF(tx, y + 18)) && !(this.vastF(x, y + 8) || this.vastF(x, y + 18))) { botsZij = true; if (!e.springt || e.vy < -200) e.vx = -e.vx * 0.3; tx = x; } // springen: langs de muur omhoog en eroverheen
         if (e.vy > 0 && this.vastF(tx, ty + LIJF)) { e.vy = 0; x = tx; break; }
-        if (this.vastF(tx, ty)) { let up = 0; while (up < 8 && this.vastF(tx, ty + up)) up++; x = tx; y = ty + up; geland = true; break; }
+        if (this.vastF(tx, ty)) { let up = 0; while (up < 8 && this.vastF(tx, ty + up)) up++; x = tx; y = ty + up; if (e.springt && e.vy > 0 && up < 8) break; geland = true; break; }
         x = tx; y = ty;
       }
       if (Math.abs(x - e.x) + Math.abs(y - e.y) < 0.6) e.stil = (e.stil || 0) + dt; else e.stil = 0;
       e.x = Math.max(2, Math.min(W - 2, x)); e.y = y;
-      if (e.stil > 1.5) { e.vliegt = false; e.vx = 0; e.vy = 0; e.stil = 0; continue; }
+      if (e.stil > 1.5) { e.vliegt = e.springt = false; e.vx = 0; e.vy = 0; e.stil = 0; continue; }
       if (e.y < this.water - 4) { this.verdrink(e); continue; }
       if (geland) {
-        const v = -e.vy;
+        const v = -e.vy; e.springt = false;
         if (v > 440) this.raak(e, (v - 440) / 7);
         if (v > 260 && Math.abs(e.vx) > 60) { e.vy = v * 0.22; e.vx *= 0.45; e.y += 1; }
         else { e.vliegt = false; e.vx = 0; e.vy = 0; this.zend('geland', { eenheid: e, v }); }

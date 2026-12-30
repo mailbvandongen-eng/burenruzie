@@ -1,5 +1,14 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.5.1 · 30 december 2026
+- Nakijkronde op verzoek van Bob. Hersteld, elk met een regressietest:
+  - Herhaling speelde het schot na en ging met dát resultaat verder: helikopterbom weg, tweede shotgunschot opnieuw, weglopen teruggedraaid (bijna de helft van de beurten heeft een herhaling). Nu wordt de echte stand bewaard en teruggezet; helikopter krijgt geen herhaling.
+  - Beurtvolgorde liep via de lijst levenden: na een dode sloeg er iemand over.
+  - Hervatten (opslag en elke onlinebeurt) koos de volgende figuur in plaats van dezelfde; online klopte dat niet met wie volgens de server aan de beurt was.
+  - Springen terwijl je tegen een muurtje staat lukte nooit (0 van 60). Nu langs de muur omhoog en eroverheen.
+  - Menu of wijzigingen open: spel staat stil (behalve online).
+- Nieuwe test `tools/herhaling.cjs`.
+
 ## 7.5.0 · 29 december 2026
 - Op verzoek van Bob: eigen gezinnen met eigen namen, en tegen elkaar spelen met een code via WhatsApp.
 - `src/gezin.js`: venster "Mijn gezin / De buren", bewaard in `burenruzie-gezin` en `burenruzie-buren`; alles van een ander toestel gaat door `schoonGezin`. `new Spel({ gezinnen })`.

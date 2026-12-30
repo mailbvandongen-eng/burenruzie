@@ -198,6 +198,19 @@ const deel = (s, team, soort, f = () => true) => s.bouw.el.filter(d => d.team ==
 // Beurtwisseling en tijd
 { const s = new Spel({ zaad: 11, modus: 'computer' }); s.begin(); for (let i = 0; i < 120 * (BEURT_TIJD + 6); i++) s.stap(); zeker(s.beurt.team === 1, 'na de tijd is de ander'); }
 { const { s } = proef(12); s.vuur({ hoek: 0.4, kracht: 0.8 }); zeker(loopTot(s, () => s.beurt.team !== 0, 120 * 20), 'na het schot is de ander'); }
+// Vaste volgorde: ook als er iemand wegvalt slaat niemand een beurt over (regressie 30-12)
+{ const s = new Spel({ zaad: 9, modus: 'samen' }), rij = [], verder = () => { s.beurt.fase = 'na'; s.beurt.klaar = true; s.rust = 0; s.stap(); };
+  for (let i = 0; i < 14; i++) { if (s.beurt.team === 0) rij.push(s.actief().naam); if (rij.length === 2 && s.beurt.team === 1) { const d = s.eenheden[0]; if (!d.dood) { d.hp = 0; s.sterf(d); } } verder(); }
+  zeker(rij.slice(0, 7).join() === 'Bas,Ingrid,Henk,Fenna,Ingrid,Henk,Fenna', 'volgorde na een dode: ' + rij.slice(0, 7).join()); }
+// Hervatten (opslag en elke onlinebeurt): dezelfde figuur blijft aan de beurt
+{ let goed = 0; for (let z = 0; z < 6; z++) { const s = new Spel({ zaad: 60 + z, modus: 'samen' }); const s2 = new Spel({}, JSON.parse(JSON.stringify(s.bewaar()))); if (s2.actief().id === s.actief().id) goed++; } zeker(goed === 6, `hervatten houdt dezelfde figuur aan de beurt (${goed}/6)`); }
+// Over het eigen tuinmuurtje springen, ook als je ertegenaan staat (was 0 van 60)
+{ let over = 0, n = 0; for (let z = 30; z < 50; z++) { const s = new Spel({ zaad: z, modus: 'samen' }); s.begin(); const e = s.actief(), r = e.team ? -1 : 1;
+  for (const d of s.bouw.el.filter(d => d.tex === 'muurtje_boven' && (d.x > 1000) === !!e.team)) { e.x = d.x - r * 9; e.y = d.y + 60; while (e.y > 40 && !s.vastF(e.x, e.y - 1)) e.y--; e.vliegt = false; e.kijk = r; for (let i = 0; i < 40; i++) s.loop(r, DT); s.spring(); for (let i = 0; i < 200 && (e.vliegt || i < 20); i++) s.stap(); n++; if ((e.x - d.x) * r > 4) over++; } } zeker(over / n > 0.95, `over het tuinmuurtje (${over}/${n})`); }
+// Herhaling is alleen beeld: daarna geldt de echte uitslag (helikopterbom en weglopen telden niet meer mee)
+{ const s = new Spel({ zaad: 8, modus: 'samen' }); s.begin(); const e = s.actief(); s.vuur({ hoek: e.team ? 2.2 : 0.9, kracht: 0.8 }); for (let i = 0; i < 1080; i++) { if (s.beurt.fase === 'terug') s.loop(e.team ? 1 : -1, DT); s.stap(); }
+  const beeld = () => JSON.stringify([s.eenheden.map(u => [u.x, u.y, u.hp]), s.bouw.schadeTotaal(0), s.bouw.schadeTotaal(1)]), voor = beeld(), m = s.m.slice(), echt = s.maakMomentopname(null), o = s.momentopname;
+  s.terugNaar(o); s.vuur(o.arg); for (let i = 0; i < 900; i++) s.stap(); const tussen = beeld(); s.terugNaar(echt); zeker(tussen !== voor && beeld() === voor && s.m.every((v, i) => v === m[i]), 'na de herhaling staat de echte uitslag er weer'); }
 // Water is dodelijk
 { const { s, e } = proef(13); e.x = 30; e.y = 300; e.vliegt = true; s.m.fill(0, 0, W * 200); loopTot(s, () => e.dood, 600); zeker(e.dood && e.verdronken, 'in het water = af'); }
 // Opslaan en laden
