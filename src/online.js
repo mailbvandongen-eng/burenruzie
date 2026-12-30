@@ -68,6 +68,8 @@ export class Online {
     toon('onlineGezin', !this.begonnen || this.afgelopen); $('onlineStart').textContent = this.afgelopen ? 'Nog een keer' : 'Start';
     for (const id of ['onlineApp', 'onlineKopie']) toon(id, !this.begonnen);
   }
+  // Opnieuw tegen dezelfde mensen: de maker start meteen, de anderen wachten in de kamer
+  revanche() { const er = this.spelers.filter(s => s.er); if (this.ikBenBaas() && this.verbonden() && [0, 1].every(t => er.some(s => s.plek % 2 === t))) this.stuur({ t: 'start', ...this.haken.nieuwSpel() }); else this.toonKamer(); }
   toonKamer() { toon('online', true); this.tekenKamer(); }
   verlaat() { this.aan = false; this.jij = null; this.wachtrij = null; const w = this.ws; this.ws = null; try { w?.close(); } catch { } this.spelers = []; this.begonnen = this.afgelopen = false; this.nr = 0; this.wie = null; this.laatsteStaat = null; toon('geenVerbinding', false); toon('online', false); this.id = this.uitLink = null; this.geladen = false; localStorage.removeItem('burenruzie-potje'); history.replaceState(null, '', location.pathname); this.haken.weg(); }
 
@@ -75,7 +77,7 @@ export class Online {
   verbind() {
     clearTimeout(this.klok); if (!this.aan || !this.id) return; const oud = this.ws; this.ws = null; try { oud?.close(); } catch { }
     const ws = this.ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/kamer/' + this.id);
-    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', geheim: this.geheim(), gezin: leesGezin(0) })); };
+    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', v: 8, geheim: this.geheim(), gezin: leesGezin(0) })); };
     ws.onmessage = ev => { if (ws !== this.ws) return; this.pong = performance.now(); if (ev.data === 'pong') return; let d; try { d = JSON.parse(ev.data); } catch { return; } this.bericht(d); };
     ws.onclose = () => { if (ws !== this.ws) return; this.ws = null; if (!this.aan) return; toon('geenVerbinding', this.kamerKlaar); this.klok = setTimeout(() => this.verbind(), Math.min(5000, 500 * 2 ** this.poging++)); };
   }
@@ -89,10 +91,10 @@ export class Online {
   // einde van mijn beurt: moet aankomen, dus bewaren tot de server verder is
   klaar(d) { this.wachtrij = { ...d, nr: this.nr }; this.stuur(this.wachtrij); }
   bericht(d) {
-    if (d.t === 'nee') { this.ws = null; this.uitLink = null; localStorage.removeItem('burenruzie-potje'); history.replaceState(null, '', location.pathname); this.open(null); this.meld({ vol: 'Dit potje zit vol.', bezig: 'Dit potje is al begonnen.', weg: 'Deze code is niet (meer) bekend.' }[d.reden] || 'Dat lukt niet.'); return; }
+    if (d.t === 'nee') { this.ws = null; this.uitLink = null; localStorage.removeItem('burenruzie-potje'); history.replaceState(null, '', location.pathname); this.open(null); this.meld({ vol: 'Dit potje zit vol.', bezig: 'Dit potje is al begonnen.', oud: 'Jullie versies zijn niet gelijk. Werk allebei het spel bij.', weg: 'Deze code is niet (meer) bekend.' }[d.reden] || 'Dat lukt niet.'); return; }
     if (d.t === 'kamer') {
       this.poging = 0; if (d.afgelopen) { this.wachtrij = null; this.geladen = false; } toon('geenVerbinding', false); const eerst = !this.kamerKlaar; this.kamerKlaar = true;
-      Object.assign(this, { jij: d.jij, baas: d.baas, spelers: d.spelers.map(s => ({ ...s, naam: schoneNaam(s.naam) || 'Buur', gezin: schoonGezin(s.gezin) })), begonnen: d.begonnen, afgelopen: d.afgelopen });
+      Object.assign(this, { jij: d.jij, baas: d.baas, spelers: d.spelers.map(s => ({ ...s, naam: schoneNaam(s.naam) || 'Buur', gewonnen: Math.max(0, Math.min(999, s.gewonnen | 0)), gezin: schoonGezin(s.gezin) })), begonnen: d.begonnen, afgelopen: d.afgelopen });
       if (!$('online').classList.contains('verborgen') || (eerst && !d.begonnen)) this.tekenKamer(); this.haken.opSpelers(); return;
     }
     if (d.t === 'staat') {

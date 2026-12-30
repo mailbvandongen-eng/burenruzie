@@ -1,5 +1,16 @@
 # Changelog Burenruzie (eerder Beleg)
 
+## 7.6.0 · 30 december 2026
+- Zes verbeteringen na de nakijkronde, akkoord Bob ("1 t/m 6").
+- Vorig schot: `e.vorig` per figuur (hoek, kracht), gele cirkel bij het vizier en streep op de vuurknop; richten begint op de vorige hoek. Wind loopt in stapjes van hooguit 0,4 (`waai`).
+- Eindscherm: winnend gezin juicht, namen, stand (`burenruzie-stand`; online telt de kamer), revanche.
+- Vuur: vlam 6→9, brandbom 9 vlammen, mestwolk 5→9 per beurt, mestknal 34→44. Gasfles 62→50, straal 66→56. Gemeten met nawerking: brandbom 28→48, mestbom 29→42.
+- Pakketjes (`pakketje`, `pakOp`): vanaf beurt 3 ongeveer een op de drie beurten, hooguit twee tegelijk; de computer haalt ze ook.
+- Sloot met brug (`maakVeld`, `BRUG_Y`; planken zijn gewone onderdelen). Schutting per kant van twee naar één.
+- Uitnodiging: `uitnodiging.jpg` (maken met `tools/uitnodiging.cjs`).
+- Figuren zweefden 10 eenheden boven de grond (lege rand in de plaatjes); gras daarom lager.
+- Stand is `versie: 8`. Online moet iedereen in een kamer dezelfde versie hebben (`v` in `hallo`), anders reden `oud`.
+
 ## 7.5.1 · 30 december 2026
 - Nakijkronde op verzoek van Bob. Hersteld, elk met een regressietest:
   - Herhaling speelde het schot na en ging met dát resultaat verder: helikopterbom weg, tweede shotgunschot opnieuw, weglopen teruggedraaid (bijna de helft van de beurten heeft een herhaling). Nu wordt de echte stand bewaard en teruggezet; helikopter krijgt geen herhaling.

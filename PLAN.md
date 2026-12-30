@@ -24,7 +24,7 @@ Opdracht van Bob (19-12-2026). Ontwerp: `ONTWERP.md`.
 
 Vroegere versies 1.0–3.0 heetten Beleg (middeleeuwen); die zijn vervangen.
 
-## Voorstel na de nakijkronde (30-12-2026), wacht op akkoord van Bob
+## Voorstel na de nakijkronde (30-12-2026): akkoord Bob, gebouwd in 7.6.0 (behalve uitleg in beeld bij het eerste potje)
 Metingen: schade komt voor 44% van vallend puin, 49% van klappen, 6% van vuur; bijna de helft van de beurten heeft een herhaling; wind verschuift een bazookaschot tot ruim 500 en springt elke beurt; gasfles 94, brandbom 28, mestbom 29 per rake klap.
 1. Eindscherm: nu alleen een gekleurde rondje. Winnend gezin juichend met namen, stand in potjes, revanche.
 2. Vorige schot onthouden: streepje bij de kracht en hoek van dat figuur; wind die geleidelijk verandert.

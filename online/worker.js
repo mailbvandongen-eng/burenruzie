@@ -56,7 +56,7 @@ export class Kamer extends DurableObject {
   zendKamer(weg = null) {
     const er = this.aanwezig(weg), k = this.k;
     for (const w of this.ctx.getWebSockets()) { const jij = this.wieIs(w); if (jij === null || w === weg) continue;
-      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id), gezin: s.gezin || null })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
+      try { w.send(JSON.stringify({ t: 'kamer', jij, baas: this.baas(er), spelers: k.spelers.map(s => ({ id: s.id, naam: s.naam, plek: s.plek, er: er.has(s.id), gezin: s.gezin || null, gewonnen: s.gewonnen || 0 })), begonnen: k.begonnen, afgelopen: k.afgelopen })); } catch { } }
   }
   baas(er) { return (this.k.spelers.find(s => er.has(s.id)) || this.k.spelers[0])?.id ?? null; } // de eerste die er is mag starten
   async staatBericht() { const k = this.k; return { t: 'staat', nr: k.nr, wie: k.wie, over: k.over, staat: await this.ctx.storage.get('staat') }; }
@@ -83,7 +83,7 @@ export class Kamer extends DurableObject {
     }
     if (ik !== k.wie || !k.begonnen || k.afgelopen) return;
     if (d.t === 'beurt' && d.nr === k.nr && this.goed(d)) return this.nieuweBeurt(d, k.nr + 1);
-    if (d.t === 'einde' && d.nr === k.nr && typeof d.staat === 'string') { k.afgelopen = true; await this.bewaar(); this.zend(ruw, ws); this.zendKamer(); await this.ctx.storage.setAlarm(Date.now() + BEWAAR); }
+    if (d.t === 'einde' && d.nr === k.nr && typeof d.staat === 'string') { k.afgelopen = true; if (d.winnaar === 0 || d.winnaar === 1) for (const s of k.spelers) if (s.plek % 2 === d.winnaar) s.gewonnen = (s.gewonnen || 0) + 1; await this.bewaar(); this.zend(ruw, ws); this.zendKamer(); await this.ctx.storage.setAlarm(Date.now() + BEWAAR); }
   }
   goed(d) { return typeof d.staat === 'string' && (d.team === 0 || d.team === 1) && Number.isInteger(d.j) && d.j >= 0 && d.j < 8; }
   async nieuweBeurt(d, nr) {
@@ -93,6 +93,9 @@ export class Kamer extends DurableObject {
   }
   async hallo(ws, d) {
     const k = this.k, naam = schoon(d.naam, 12) || 'Buur', vrij = [0, 1, 2, 3].find(p => !k.spelers.some(s => s.plek === p));
+    // iedereen in een kamer moet dezelfde spelregels hebben (v = versie van de stand); een lege kamer neemt de nieuwe versie over
+    const v = Number.isInteger(d.v) ? d.v : 7; if ((!k.begonnen || k.afgelopen) && !this.aanwezig(ws).size) k.v = v;
+    if ((k.v ?? 7) !== v) { ws.send(JSON.stringify({ t: 'nee', reden: 'oud' })); ws.close(4003, 'nee'); return; }
     let s = k.spelers.find(s => typeof d.geheim === 'string' && s.geheim === d.geheim);
     if (!s) {
       if (k.begonnen || k.spelers.length >= 4) { ws.send(JSON.stringify({ t: 'nee', reden: k.begonnen ? 'bezig' : 'vol' })); ws.close(4003, 'nee'); return; }

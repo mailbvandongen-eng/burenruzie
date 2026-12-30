@@ -70,7 +70,7 @@ Live: https://bobvindt.nl/burenruzie/ (bron: GitHub Pages). Plan in `PLAN.md`.
 
 ## Bronnen
 
-Beelden sinds 7.0 (gerenderd in Blender): Poly Haven (CC0: meubels, planten, bomen, lantaarn, gasfles, texturen, lucht), Quaternius (CC0: figuren, schotel), Poly Pizza CC BY 3.0: molen (Pixel), vuurpijl (GkStudio), grasmaaier, auto, caravan, trampoline, kruiwagen (Poly by Google), barbecue (Zsky). Kenney-figuren en -achtergronden hieronder zijn vervangen.
+Beelden sinds 7.0 (gerenderd in Blender): Poly Haven (CC0: meubels, planten, bomen, lantaarn, gasfles, texturen, lucht), Quaternius (CC0: figuren, schotel), Poly Pizza CC BY 3.0: molen (Pixel), vuurpijl (GkStudio), grasmaaier, auto, caravan, trampoline, kruiwagen, parachute (Poly by Google), barbecue (Zsky). Kenney-figuren en -achtergronden hieronder zijn vervangen.
 
 | Wat | Bron | Maker | Licentie |
 |---|---|---|---|

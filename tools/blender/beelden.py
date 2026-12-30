@@ -346,3 +346,10 @@ if G in('mens','mik'):
         schoon()
         for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 print('GROEP KLAAR',G)
+
+if G=='pak': # pakketje uit de lucht (kist of verbandkoffer aan een parachute) en de planken van de brug
+    S.view_settings.exposure=.35
+    for naam,rz,px in (('kist',18,170),('ehbo',0,170),('parachute',0,300)):
+        n=zet(SPUL+naam+'.glb',h=1,rz=rz)[1]; a,b=grenzen(n); m=max(b.x-a.x,b.z-a.z); foto('w_'+naam,a.x-m*.03,b.x+m*.03,a.z-m*.03,b.z+m*.03,px/m,48); schoon()
+    hout=tex('weathered_planks',.5,(1.05,.80,.55))
+    doos(0,1.1,0,.6,0,.40,hout,.04); foto('brug',0,1.1,0,.40,170); schoon()

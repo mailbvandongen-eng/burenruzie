@@ -72,7 +72,7 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f), ...FIGUUR.flat().map(f => 'mik_' + f), 's_grafsteen'], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'w_vuurpijl', 'w_molotov', 'w_brander', 'w_gasfles', 'w_knalmat', 'w_maaier', 'w_mest', 'w_napalm', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
+    const mooi = ['wijk', 'ver', 'grond', 'gras', ...FIGUUR.flat().map(f => 'fig_' + f), ...FIGUUR.flat().map(f => 'mik_' + f), 's_grafsteen'], namen = [...mooi, 'raket', 'raket_groen', 'bommetje', 'mijn', 'mijn_aan', 'vat', 'w_granaat', 'w_dynamiet', 'w_bazooka', 'w_shotgun', 'w_heli', 'w_vuurpijl', 'w_molotov', 'w_brander', 'w_gasfles', 'w_knalmat', 'w_maaier', 'w_mest', 'w_napalm', 'w_kist', 'w_ehbo', 'w_parachute', 'vliegtuig1', 'vliegtuig2', 'vliegtuig3', 'explosie', 'rook_wit', 'rook_zwart', 'vlam'];
     let n = 0; const t = await Promise.all(namen.map(x => laad(mooi.includes(x) ? `./assets/mooi/${x}.webp?v=${VERSIE}` : `./assets/2d/${x}.png`, /^(wijk|ver|gras)$/.test(x)).then(r => { voortgang(++n / (namen.length + 1)); return r; })));
     this.tex = Object.fromEntries(namen.map((x, i) => [x, t[i]]));
     voortgang(1);
@@ -164,7 +164,7 @@ export class Beeld {
     for (let x = 0; x + S < W; x += S) {
       if (!heel(x) || !heel(x + S)) continue; const n = pos.length / 3, h0 = this.hoogte[x], h1 = this.hoogte[x + S];
       const t = (q) => { let k = 0; while (k < 4 && heel(Math.max(0, q - (k + 1) * 3)) && heel(Math.min(W - 1, q + (k + 1) * 3))) k++; return k / 4; }, a0 = t(x), a1 = t(x + S); // korter gras aan de rand van een kuil of stoep
-      pos.push(x, h0 - 7, 0, x + S, h1 - 7, 0, x + S, h1 - 3 + 24 * a1, 0, x, h0 - 3 + 24 * a0, 0); uv.push(x / 320, 0, (x + S) / 320, 0, (x + S) / 320, 1, x / 320, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      pos.push(x, h0 - 7, 0, x + S, h1 - 7, 0, x + S, h1 - 3 + 13 * a1, 0, x, h0 - 3 + 13 * a0, 0); uv.push(x / 320, 0, (x + S) / 320, 0, (x + S) / 320, 1, x / 320, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
     if (this.grasMesh) { this.grasMesh.geometry.dispose(); this.grasMesh.geometry = geo; if (!this.grasMesh.parent) this.scene.add(this.grasMesh); return; }
@@ -209,6 +209,7 @@ export class Beeld {
     // mikhoudingen: wapen echt in de handen, per richthoek een plaatje (6 x 6 van 288 x 256)
     const mt = (this.tex['mik_' + e.fig] || this.tex.mik_male1).clone(); mt.needsUpdate = true; mt.repeat.set(1 / 6, 1 / 6);
     const mik = vlak(mt, hoog * 288 / 256, hoog, 'onder'); mik.renderOrder = 20; mik.position.z = 5; mik.visible = false; groep.add(mik);
+    for (const m of [lijf, mik]) m.geometry.translate(0, -hoog * 41 / 256, 0); // onder de voeten is het plaatje leeg: voeten op de grond (zweefde 10 boven de vloer, 30-12)
     // naam en levens in de teamkleur, zoals in de klassieke spellen
     const c = document.createElement('canvas'); c.width = 512; c.height = 150; const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; const label = vlak(lt, 64, 18.75); label.renderOrder = 60; label.position.set(0, FIGHOOGTE + 16, 8);
     groep.add(label);
@@ -229,7 +230,7 @@ export class Beeld {
   zetNamen() {
     const maat = Math.max(0.8, 2 * this.cam.zicht / this.b), hoog = 17 * maat, gehad = [];
     for (const f of [...this.figuren.values()].filter(f => f.label.visible && f.groep.visible).sort((p, q) => p.e.x - q.e.x)) {
-      let y = f.e.y + FIGHOOGTE + 5 + 9.4 * maat; const b = f.naamB * maat;
+      let y = f.e.y + FIGHOOGTE - 3 + 9.4 * maat; const b = f.naamB * maat;
       for (let n = 0; n < 8; n++) { const bots = gehad.find(k => Math.abs(k.x - f.e.x) < (k.b + b) / 2 && Math.abs(k.y - y) < hoog * 0.98); if (!bots) break; y = bots.y + hoog; }
       gehad.push({ x: f.e.x, y, b }); f.label.scale.set(maat, maat, 1); f.labelY = f.labelY === undefined ? y - f.e.y : f.labelY + (y - f.e.y - f.labelY) * 0.2; f.label.position.y = f.labelY + (f.wip || 0);
     }
@@ -303,23 +304,31 @@ export class Beeld {
   plons({ x, groot }) { for (let i = 0; i < (groot ? 40 : 16); i++) { const v = 150 + Math.random() * (groot ? 360 : 200), h = Math.PI / 2 + (Math.random() - 0.5) * 1.1; this.stof.zet({ x: x + (Math.random() - 0.5) * 12, y: this.spel?.water ?? WATER, vx: Math.cos(h) * v, vy: Math.sin(h) * v, zw: 700, maat: 4 + Math.random() * 5, duur: 1, r: 0.85, g: 0.95, b: 1 }); } }
 
   // ---------- vizier (rond het figuur), krachtbalk en doelkruis ----------
-  toonVizier(e, hoek, kracht) {
+  toonVizier(e, hoek, kracht, vorig = null) {
     if (!this.vizier) {
       const g = new THREE.Group(), mat = (kl, op = 1) => new THREE.MeshBasicMaterial({ color: kl, transparent: true, opacity: op, depthWrite: false });
       const kruis = new THREE.Group(); kruis.add(new THREE.Mesh(new THREE.RingGeometry(7, 10, 24), mat(0xffffff))); kruis.add(new THREE.Mesh(new THREE.RingGeometry(4, 6, 24), mat(0xe0453a)));
       for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.4), mat(0xe0453a)); const h = i * Math.PI / 2; st.position.set(Math.cos(h) * 13, Math.sin(h) * 13, 0); st.rotation.z = h; kruis.add(st); }
       const stip = new THREE.InstancedMesh(new THREE.CircleGeometry(1.6, 10), mat(0xffffff, 0.92), 16); stip.frustumCulled = false;
       const balk = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 16); balk.frustumCulled = false; balk.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48), 3);
-      g.add(stip, balk, kruis); g.traverse(o => o.renderOrder = 55); this.scene.add(g); this.vizier = { g, kruis, stip, balk };
+      const oud = new THREE.Group(); oud.add(new THREE.Mesh(new THREE.RingGeometry(6.4, 8.8, 24), mat(0x2b1d12, 0.55)), new THREE.Mesh(new THREE.RingGeometry(7, 8.2, 24), mat(0xffd45e, 0.95)), new THREE.Mesh(new THREE.CircleGeometry(1.8, 12), mat(0xffd45e, 0.95)));
+      g.add(stip, balk, oud, kruis); g.traverse(o => o.renderOrder = 55); this.scene.add(g); this.vizier = { g, kruis, stip, balk, oud };
     }
     const v = this.vizier, x0 = e.x, y0 = e.y + 18, R = 75, m4 = new THREE.Matrix4(), kl = new THREE.Color(); v.g.visible = true; v.g.position.z = 12;
     // de lijn wijst altijd recht waar je wijst (nooit doorbuigen); kracht schuift hem verder uit, met het kruis aan het eind (Bob 26-12)
     const ver = R + kracht * 165, c = Math.cos(hoek), sn = Math.sin(hoek);
     v.kruis.position.set(x0 + c * ver, y0 + sn * ver, 0);
+    v.oud.visible = !!vorig; if (vorig) { const q = R + vorig.kracht * 165; v.oud.position.set(x0 + Math.cos(vorig.hoek) * q * e.kijk, y0 + Math.sin(vorig.hoek) * q, 0); } // geel: zo schoot dit figuur de vorige keer
     for (let i = 0; i < 16; i++) { const r = 20 + i * 11, zie = r < ver - 14; const q = zie ? 1.25 : 0.001; m4.makeScale(q, q, 1).setPosition(x0 + c * r, y0 + sn * r, 0); v.stip.setMatrixAt(i, m4); } v.stip.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 16; i++) { const q = i / 15, r = 20 + q * (ver - 36), s = kracht > 0.02 ? 1.6 + q * 4.2 * (0.4 + kracht * 0.6) : 0.001; m4.makeScale(s, s, 1).setPosition(x0 + c * r, y0 + sn * r, 0.5); v.balk.setMatrixAt(i, m4); kl.setHSL(0.16 - q * kracht * 0.16, 1, 0.55); v.balk.setColorAt(i, kl); }
     v.balk.instanceMatrix.needsUpdate = true; v.balk.instanceColor.needsUpdate = true;
   }
+  // Pakketje gepakt: het plaatje van wat erin zat zweeft omhoog
+  toonGepakt(e, inhoud) {
+    const tex = this.tex[inhoud === 'levens' ? 'w_ehbo' : WAPENS[inhoud].beeld] || this.tex.w_kist, i = tex.image, v = Math.max(i.width, i.height), m = vlak(tex.clone(), 34 * i.width / v, 34 * i.height / v); m.material.map.needsUpdate = true;
+    m.renderOrder = 61; m.position.set(e.x, e.y + 96, 14); this.scene.add(m); (this.zweef ||= []).push({ m, t: 0, y: e.y + 96 });
+  }
+  stapZweef(dt) { if (!this.zweef) return; for (const z of [...this.zweef]) { z.t += dt; const k = Math.min(1, z.t * 5); z.m.scale.set(k, k, 1); z.m.position.y = z.y + z.t * 26; z.m.material.transparent = true; z.m.material.opacity = Math.min(1, (2 - z.t) * 2); if (z.t > 2) { this.scene.remove(z.m); this.zweef.splice(this.zweef.indexOf(z), 1); } } }
   toonDoel(x, y) {
     if (!this.doelObj) { const g = new THREE.Group(), mat = (kl) => new THREE.MeshBasicMaterial({ color: kl, transparent: true, depthWrite: false }); g.add(new THREE.Mesh(new THREE.RingGeometry(12, 16, 32), mat(0xffffff)), new THREE.Mesh(new THREE.RingGeometry(5, 8, 24), mat(0xe0453a))); for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(10, 3), mat(0xe0453a)); const h = i * Math.PI / 2; st.position.set(Math.cos(h) * 22, Math.sin(h) * 22, 0); st.rotation.z = h; g.add(st); } g.traverse(o => o.renderOrder = 56); this.scene.add(g); this.doelObj = g; }
     this.doelObj.visible = true; this.doelObj.position.set(x, y, 13); this.doelObj.rotation.z = this.klok * 1.5;
@@ -379,7 +388,7 @@ export class Beeld {
       }
       // projectielen
       for (const [s, m] of this.schoten) if (!sp.schoten.includes(s)) { this.scene.remove(m); this.schoten.delete(s); }
-      this.zetNamen();
+      this.zetNamen(); this.stapZweef(dt);
       for (const s of sp.schoten) {
         let m = this.schoten.get(s);
         if (!m) {
@@ -396,6 +405,8 @@ export class Beeld {
       // mijnen en vaten
       for (const o of sp.objecten) {
         let m = this.objecten.get(o.id);
+        if (!m && o.soort === 'pakket') { m = vlak(this.tex[o.inhoud === 'levens' ? 'w_ehbo' : 'w_kist'], 24, 24, 'onder'); const p = vlak(this.tex.w_parachute, 58, 58, 'onder'); p.position.set(0, 20, -0.1); p.renderOrder = 17; m.add(p); m.doek = p; m.renderOrder = 18; this.scene.add(m); this.objecten.set(o.id, m); }
+        if (o.soort === 'pakket') { m.doek.visible = !!o.parachute; m.rotation.z = o.parachute ? Math.sin(this.klok * 2 + o.id) * 0.1 : 0; }
         if (!m) { m = o.soort === 'maaier' ? vlak(this.tex.w_maaier, 40, 27, 'onder') : o.soort === 'knalmat' ? vlak(this.tex.w_knalmat, 26, 8, 'onder') : o.soort === 'mijn' ? vlak(this.tex.mijn, 20, 8, 'onder') : vlak(this.tex.vat, 18, 22, 'onder'); m.renderOrder = 18; this.scene.add(m); this.objecten.set(o.id, m); }
         m.visible = !o.weg; m.position.set(o.x, o.y - 1, 3);
         if (o.soort === 'maaier') { m.scale.x = o.kijk; m.rotation.z = Math.sin(this.klok * 60) * 0.03; if (Math.random() < 0.7) this.gruisD.zet({ x: o.x - o.kijk * 16, y: o.y + 6, vx: -o.kijk * (60 + Math.random() * 120), vy: 60 + Math.random() * 110, zw: 520, maat: 2.5 + Math.random() * 2, duur: 0.7, draai: 9, r: 0.16, g: 0.42, b: 0.07 }); }

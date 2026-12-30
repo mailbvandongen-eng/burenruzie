@@ -5,7 +5,7 @@ import { MAT } from './bouw.js';
 import { VERSIE } from './versies.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
-const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel', muurtje_onder: 'heel', muurtje_boven: 'heel' };
+const TEX = { muur_a: [0, 128], muur_b: [0, 128], vloer: [200, 0], dak_a: 'heel', dak_b: 'heel', schoorsteen_a: 'heel', schoorsteen_b: 'heel', deur: 'heel', raam: 'heel', trap: 'heel', binnenmuur: 'heel', muurtje_onder: 'heel', muurtje_boven: 'heel', brug: 'heel' };
 const MEUBELS = ['bank', 'tvmeubel', 'tv', 'koelkast', 'bed', 'plant', 'bureau', 'scherm', 'boekenkast', 'doos', 'wasmachine', 'lamp', 'stoel', 'auto_a', 'auto_b', 'caravan', 'trampoline', 'bbq', 'gasfles', 'kruiwagen', 'schotel', 'kliko', 'tuinset', 'lantaarn', 'boom', 'bloembak', 'schutting', 'schuur'].map(n => 's_' + n);
 const KAMERS = ['a0', 'a1', 'a2', 'a3', 'b0', 'b1', 'b2', 'b3', 'zolder'].map(n => 'kamer_' + n);
 // kleur van stof en brokjes per materiaal

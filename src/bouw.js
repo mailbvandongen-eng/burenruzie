@@ -2,7 +2,7 @@
 // Alles staat vast tot het geraakt wordt. Wat geen verbinding meer heeft met de fundering, valt als één brok (Planck.js)
 // en breekt bij een harde klap verder. Brokstukken blijven liggen als puin. Puur rekenwerk: geen beeld.
 import * as pl from '../lib/planck.mjs';
-import { W, H } from './wereld.js';
+import { W, H, BRUG_Y } from './wereld.js';
 
 export const PX = 20;            // pixels per meter
 export const DIEPTE = 9;         // de doorsnede is 9 m diep: een stuk muur van 1 m hoog is 9 m² gevel
@@ -85,8 +85,10 @@ function huisPlan(team, x0, gy, spiegel, hoogte) {
   const buiten = (k, lx) => { const [tex, w, h, prijs] = MEUBEL[k], mx = Math.round(spiegel ? x0 + HUIS_B - (lx + w / 2) : x0 + lx + w / 2); zet(lx, hoogte[mx] - gy - 1, w, h, 'buiten', 'inboedel', prijs, { tex }); };
   buiten('lantaarn', -132); buiten(team ? 'auto_b' : 'auto_a', -106); buiten('kliko', -33);
   buiten('gasfles', 214); buiten('bbq', 228); buiten('tuinset', 256); buiten('boom', team ? 420 : 455); buiten('bloembak', 318);
-  if (team) { buiten('caravan', 520); buiten('kruiwagen', 640); } else { buiten('trampoline', 392); buiten('kruiwagen', 540); buiten('schuur', 604); }
-  buiten('schutting', 675); buiten('schutting', 712);
+  if (team) { buiten('caravan', 520); buiten('kruiwagen', 455); } else { buiten('trampoline', 392); buiten('kruiwagen', 500); buiten('schuur', 560); }
+  buiten('schutting', 632);
+  // de halve brug over de sloot; de buren maken de andere helft
+  for (const lx of [674, 700, 726]) zet(lx - 1, BRUG_Y - 9 - gy, 26, 9, 'brug', 'hout', 120, { tex: 'brug', dragend: true });
   // tuinmuurtjes: dekking voor wie erachter staat; je springt eroverheen
   for (const lx of [300, 500, 610]) { const mx = Math.round(spiegel ? x0 + HUIS_B - (lx + 7) : x0 + lx + 7), ly = hoogte[mx] - gy - 2;
     zet(lx, ly, 14, 13, 'muurtje', 'baksteen', 140, { tex: 'muurtje_onder' }); zet(lx, ly + 13, 14, 13, 'muurtje', 'baksteen', 160, { tex: 'muurtje_boven' }); }

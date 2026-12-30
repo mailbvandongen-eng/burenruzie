@@ -36,7 +36,7 @@ for f in glob.glob(V+'s_*.png'):
     weg(im,n,88)
 for f in glob.glob(V+'w_*.png'): # wapens: in assets/2d, zoals de oudere
     n=os.path.basename(f)[:-4]; im=cartoon(op(n),3,22,.6,1.35); K=Image.new('RGBA',(im.width+8,im.height+8)); K.paste(im,(4,4)); m=K.getchannel('A').filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.7)); R=Image.new('RGBA',K.size,(38,24,14,255)); R.putalpha(m); R.alpha_composite(K); R.save(N+'../2d/'+n+'.png',optimize=True)
-for n in ('muurtje_onder','muurtje_boven'):
+for n in ('muurtje_onder','muurtje_boven','brug'):
     if bestaat(n): weg(cartoon(op(n),3,14,.6),n,90)
 for w in ('male1','female1','male2','female2','male3','female3','male4','female4'): # mikhoudingen: 6 x 6 van 288 x 256
     if not bestaat(f'mik_{w}_34'): continue

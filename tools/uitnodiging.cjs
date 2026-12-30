@@ -1,0 +1,10 @@
+// Uitnodigingsplaatje voor WhatsApp (1200x630): echt spelbeeld midden in een ruzie
+const { chromium } = require('/root/tools/pw/node_modules/playwright-core'); const uit = process.argv[2];
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await (await b.newContext({viewport:{width:1200,height:630}})).newPage();p.on('pageerror',e=>console.log('FOUT',e.message));await p.goto('http://127.0.0.1:8790/');await p.waitForSelector('#beginKnoppen:not(.verborgen)',{timeout:90000});await p.click('#samen');await p.waitForTimeout(800);
+await p.addStyleTag({content:'body > *:not(#spel):not(#og){display:none!important} #og{position:fixed;inset:0;pointer-events:none;z-index:99} #og b{position:absolute;left:50%;top:26px;transform:translateX(-50%) rotate(-2deg);font:900 104px ui-rounded,"Nunito",system-ui,sans-serif;color:#fff;-webkit-text-stroke:18px #2b1d12;paint-order:stroke fill;letter-spacing:1px;white-space:nowrap}'});
+await p.evaluate(()=>{const d=document.createElement('div');d.id='og';d.innerHTML='<b>Burenruzie</b>';document.body.append(d);const g=window.__burenruzie,s=g.spel,c=g.beeld.cam;s.begin();s.beurt.tijd=99;const zet=(i,x,r)=>{const e=s.eenheden[i];e.x=x;e.y=s.opGrond(x,400);e.kijk=r;e.vliegt=false;};
+zet(0,1290,-1);zet(4,1215,-1);zet(5,1375,-1);zet(2,720,1);zet(3,800,1);s.beurt.eenheid=s.eenheden[2].id;s.beurt.team=0;g.stand.richtHoek=0.6;
+g.stand.vrij=true;g.stand.vrijTot=1e12;Object.assign(c,{x:1130,doelX:1130,y:235,doelY:235,zicht:900,doelZicht:900});
+const o=s.nieuwObject('pakket',1085,false,360);Object.assign(o,{inhoud:'napalm',vliegt:true,parachute:true});s.zones.push(...[-3,-2,-1,0,1,2,3].map(i=>({soort:'vuur',x:890+i*11,y:s.opGrond(890+i*11,300),leeft:3,r:11})));});
+await p.waitForTimeout(1200);await p.evaluate(()=>{const s=window.__burenruzie.spel;s.ontplof(1500,300,'dynamiet',null,{team:0});});await p.waitForTimeout(900);await p.screenshot({path:uit,type:'jpeg',quality:84});await b.close();})()

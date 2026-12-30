@@ -24,7 +24,7 @@ function zetZoom(z) { stand.zoom = Math.max(260, Math.min(2100, z)); beeld.cam.d
 const bewaardeZoom = (sl) => { const z = +localStorage.getItem(sl); return z ? Math.max(260, Math.min(2100, z)) : null; };
 const stand = { zoom: bewaardeZoom(zoomSleutel()), richtHoek: 0.5, kracht: 0, laden: false, laadStart: 0, vrij: false, vrijTot: 0, tijdSchaal: 1, herhaling: null, kijkNaar: null, aiLopen: false, muis: null };
 // online: main.js levert wat er met het spel gebeurt, online.js de verbinding en de wachtkamer
-const online = new Online({ nieuwSpel: () => beurtInfo(new Spel({ modus: 'online', moeilijk: 2, gezinnen: online.gezinnen() })), opStaat: (staat) => { stand.nieuweStaat = { staat, sinds: performance.now() }; }, opLive: (d) => opLive(d), opEinde: (d) => opEinde(d), opSpelers: () => toonNamen(), gezin: (klaar) => gezinVenster.open(false, klaar), weg: () => { $('einde').classList.add('verborgen'); toonNamen(); naarBegin(); } });
+const online = new Online({ nieuwSpel: () => beurtInfo(new Spel({ modus: 'online', moeilijk: 2, gezinnen: online.gezinnen() })), opStaat: (staat) => { stand.nieuweStaat = { staat, sinds: performance.now() }; }, opLive: (d) => opLive(d), opEinde: (d) => opEinde(d), opSpelers: () => { toonNamen(); werkStandBij(); }, gezin: (klaar) => gezinVenster.open(false, klaar), weg: () => { $('einde').classList.add('verborgen'); toonNamen(); naarBegin(); } });
 const aiAan = (team) => online.aan ? online.over && online.mijnBeurt() : !!spel.teams[team]?.ai; // online valt de computer in als iemand weg is
 window.__burenruzie = window.__beleg = { get spel() { return spel; }, beeld, stand, geluid, online };
 beeld.opMaat = () => { stand.zoom = bewaardeZoom(zoomSleutel()); };
@@ -34,7 +34,7 @@ $('menuKnop').innerHTML = icoon('menu');
 const PIJL = (r) => `<svg viewBox="0 0 24 24"><path d="${r < 0 ? 'M15 4 7 12l8 8z' : 'M9 4l8 8-8 8z'}"/></svg>`;
 $('kLinks').innerHTML = PIJL(-1); $('kRechts').innerHTML = PIJL(1);
 $('kSpring').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg>';
-$('kVuur').innerHTML = '<span class="laad"></span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><path d="M20 3v9M20 28v9M3 20h9M28 20h9"/></svg>';
+$('kVuur').innerHTML = '<span class="laad"></span><i class="vorig"></i><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><path d="M20 3v9M20 28v9M3 20h9M28 20h9"/></svg>';
 $('versieKnop').textContent = $('versieKnop2').textContent = 'Versie ' + VERSIE;
 const PLAATJE = Object.fromEntries(ARSENAAL.map(k => [k, `./assets/2d/${WAPENS[k].beeld}.png`]));
 
@@ -45,7 +45,7 @@ const PLAATJE = Object.fromEntries(ARSENAAL.map(k => [k, `./assets/2d/${WAPENS[k
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); if (online.uitLink) { online.open(online.uitLink); if (localStorage.getItem('burenruzie-potje') === online.uitLink) online.naamKlaar(); } else toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 7; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 8; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 function startDemo() {
   demo = true; computer = null; spel = new Spel({ zaad: 20261220, modus: 'samen' }); spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;
@@ -147,6 +147,8 @@ function koppelGebeurtenissen() {
   s.op('mest', d => setTimeout(() => geluid.speel('scheet', { ...waar(d.x) }), 250)); s.op('ziek', ({ eenheid }) => geluid.speel('hoest', { volume: 0.8, toon: stemToon(eenheid), ...waar(eenheid.x) }));
   s.op('verbrand', ({ eenheid }) => { geluid.speel('sis', { volume: 0.5, ...waar(eenheid.x) }); }); s.op('gemaaid', ({ eenheid }) => zeg(STEM.au, eenheid, { belangrijk: true }));
   s.op('nogEens', () => { werkHudBij(); });
+  s.op('pakket', () => geluid.speel('vliegtuig', { volume: 0.35 }));
+  s.op('gepakt', ({ eenheid, inhoud }) => { beeld.toonGepakt(eenheid, inhoud); geluid.speel('klik', { volume: 0.9, toon: 0.8 }); zeg(STEM.raak, eenheid); werkHudBij(); });
   s.op('hagel', d => beeld.hagel(d));
   s.op('stuiter', k => geluid.speel('plof', { volume: 0.5, toon: 1.4, ...waar(k.x) }));
   s.op('ontploffing', d => { beeld.ontploffing(d); stand.kijkNaar = { x: d.x, y: d.y }; stand.inslagTot = performance.now() + 2600; if (stand.inslagStap === null) stand.inslagStap = stand.stapTel; if (d.wapen === 'vuurwerk') geluid.speel('vuurwerk', { ...waar(d.x) }); else if (d.wapen === 'mestbom') geluid.speel('splat', { ...waar(d.x) }); else if (d.wapen === 'brandbom') { geluid.speel('glas', { volume: 0.8, ...waar(d.x) }); geluid.speel('vlam', { ...waar(d.x) }); } else if (d.wapen === 'napalmbom') geluid.speel('vlam', { volume: 0.7, toon: 0.8 + Math.random() * 0.3, ...waar(d.x) }); else if (d.wapen !== 'shotgun') geluid.speel(d.straal > 50 ? 'inslag' : 'knal', { volume: Math.min(1, 0.5 + d.straal / 80), ...waar(d.x) }); });
@@ -177,6 +179,7 @@ function koppelGebeurtenissen() {
   s.op('geland', ({ eenheid, v }) => { if (v > 200) geluid.speel('plof', { volume: Math.min(1, v / 600), ...waar(eenheid.x) }); });
   s.op('terug', () => beeld.herstelFiguren());
   s.op('einde', ({ winnaar }) => {
+    if (!online.aan && winnaar >= 0) { const st = leesStand(), k = standSleutel(); (st[k] ||= [0, 0])[winnaar]++; localStorage.setItem('burenruzie-stand', JSON.stringify(st)); }
     if (online.aan) { if (!s.volger) online.klaar({ t: 'einde', winnaar, staat: JSON.stringify(s.bewaar()) }); } else localStorage.removeItem(OPSLAG);
     toonBediening(false);
     setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) f.juich = true; geluid.speel('juich', { volume: 0.8 });
@@ -187,7 +190,8 @@ function koppelGebeurtenissen() {
 function beurtBegonnen({ team, geladen }) {
   if (!spel || demo) return;
   if (geladen && spel.zones?.some(z => z.soort === 'vuur')) geluid.speel('vuur', { volume: 0.5 });
-  losAlles(); Object.assign(stand, { laden: false, kracht: 0, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1, richtHoek: 0.5 });
+  losAlles(); Object.assign(stand, { laden: false, kracht: 0, vrij: false, kijkNaar: null, aiLopen: false, herhaling: null, tijdSchaal: 1, richtHoek: spel.actief()?.vorig?.hoek ?? 0.5 }); // begint waar dit figuur vorige keer op richtte
+  { const p = spel.objecten.find(o => o.soort === 'pakket' && !o.weg && o.parachute && o.sinds === spel.beurtNr); if (p) { stand.kijkNaar = p; stand.inslagTot = performance.now() + 2000; } } // even naar het pakketje kijken
   $('film').classList.add('verborgen'); $('wapenPaneel').classList.add('verborgen'); beeld.verbergRichten();
   if (online.aan && !geladen) { spel.volger = true; toonBediening(false); online.klaar({ t: 'beurt', ...beurtInfo(spel) }); return; } // mijn beurt is klaar: stand naar iedereen
   if (!online.aan) try { localStorage.setItem(OPSLAG, JSON.stringify(spel.bewaar())); } catch { }
@@ -418,13 +422,14 @@ function besturingStap(dt) {
 function tekenBesturing() {
   $('kVuur').querySelector('.laad').style.height = (stand.laden ? stand.kracht * 100 : 0) + '%';
   if (!spel || demo) return;
+  { const v = $('kVuur').querySelector('.vorig'), q = spel.actief()?.vorig, zie = !!q?.kracht && mensAanZet() && ['schiet', 'gooi'].includes(WAPENS[spel.beurt.wapen].soort); v.style.display = zie ? '' : 'none'; if (zie) v.style.bottom = q.kracht * 100 + '%'; }
   const b = spel.beurt, e = spel.actief(), w = WAPENS[b.wapen], f = e && beeld.figuren.get(e.id);
   for (const g of beeld.figuren.values()) if (g !== f) g.richt = undefined;
   if (b.straal && mensAanZet()) b.straal.hoek = wereldHoek();
   const richten = e && (b.fase === 'actie' || b.fase === 'straal') && !e.vliegt && (mensAanZet() || stand.aiRicht);
   if (f) { f.richt = richten ? (stand.aiRicht ? stand.aiRicht.hoek : (e.kijk > 0 ? stand.richtHoek : stand.richtHoek)) : undefined; f.wapenNaam = b.wapen; if (f.richt !== undefined) f.richt = stand.aiRicht ? (e.kijk > 0 ? stand.aiRicht.hoek : Math.PI - stand.aiRicht.hoek) : stand.richtHoek; }
   const toonRicht = richten && b.fase === 'actie' && ['schiet', 'gooi', 'schot', 'straal'].includes(w.soort);
-  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0)); else if (beeld.vizier) beeld.vizier.g.visible = false;
+  if (toonRicht) beeld.toonVizier(e, stand.aiRicht ? stand.aiRicht.hoek : wereldHoek(), stand.aiRicht ? stand.aiRicht.kracht : (stand.laden ? stand.kracht : 0), mensAanZet() && !stand.aiRicht && w.soort !== 'schot' && e.vorig?.kracht ? e.vorig : null); else if (beeld.vizier) beeld.vizier.g.visible = false;
   if (b.doel && b.fase === 'actie') beeld.toonDoel(b.doel.x, b.doel.y); else if (padStand.doel && doelNodig()) beeld.toonDoel(padStand.doel.x, padStand.doel.y); else if (beeld.doelObj) beeld.doelObj.visible = false;
 }
 
@@ -485,8 +490,23 @@ function startHerhaling() {
 }
 
 // ---------- einde, begin, menu ----------
-function toonEinde(winnaar) { const s = $('eindSchild'); s.innerHTML = ''; s.style.background = winnaar >= 0 ? KLEUR_CSS[winnaar] : '#888'; s.style.borderRadius = '50%'; s.style.border = '6px solid #fff'; $('einde').classList.remove('verborgen'); }
-$('nogEens').addEventListener('click', () => { if (online.aan) { $('einde').classList.add('verborgen'); online.toonKamer(); } else nieuwPotje(opties); });
+const leesStand = () => { try { return JSON.parse(localStorage.getItem('burenruzie-stand')) || {}; } catch { return {}; } };
+const standSleutel = () => spel.modus === 'computer' ? 'computer' + spel.moeilijk : 'samen';
+const teamNaam = (t) => spel.teams[t].naam || ['Blauw', 'Rood'][t];
+function toonEinde(winnaar) { // het winnende gezin juicht; wie het niet haalde, heeft een steen
+  const k = $('eindGezin'); k.replaceChildren(); $('eindTitel').textContent = winnaar >= 0 ? `${teamNaam(winnaar)} wint!` : 'Gelijkspel'; $('einde').dataset.team = winnaar;
+  for (const e of spel.eenheden.filter(e => winnaar < 0 ? !e.dood : e.team === winnaar)) {
+    const d = document.createElement('div'), f = document.createElement('i'), n = document.createElement('span'); d.className = e.dood ? 'weg' : ''; f.className = e.dood ? 'steen' : 'juicht'; if (!e.dood) f.style.backgroundImage = `url(./assets/mooi/fig_${e.fig}.webp)`; f.style.animationDelay = -Math.random() * 0.6 + 's';
+    n.textContent = e.naam; d.append(f, n); k.append(d);
+  }
+  $('nogEens').textContent = online.aan && !online.ikBenBaas() ? 'Verder' : 'Revanche'; werkStandBij(); $('einde').classList.remove('verborgen');
+}
+function werkStandBij() { // wie won hoe vaak
+  if (!spel || demo) return; const p = $('eindStand'); p.replaceChildren();
+  const l = online.aan ? online.spelers.map(s => [s.naam, s.gewonnen, s.plek % 2]) : (leesStand()[standSleutel()] || [0, 0]).map((n, t) => [teamNaam(t), n, t]);
+  for (const [naam, n, t] of l) { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); d.className = 'stand' + t; b.textContent = n; s.textContent = naam; d.append(s, b); p.append(d); }
+}
+$('nogEens').addEventListener('click', () => { if (online.aan) { $('einde').classList.add('verborgen'); online.revanche(); } else nieuwPotje(opties); });
 $('naarBegin').addEventListener('click', () => { $('einde').classList.add('verborgen'); if (online.aan) online.verlaat(); else naarBegin(); });
 function naarBegin() { startDemo(); toonGezinKnop(); $('begin').classList.remove('verborgen'); $('menu').classList.add('verborgen'); toonVerder(); }
 document.querySelectorAll('[data-niveau]').forEach(k => k.addEventListener('click', () => nieuwPotje({ modus: 'computer', moeilijk: +k.dataset.niveau })));
@@ -507,7 +527,7 @@ function toonTekst(html, nietMeer = false) { $('tekstInhoud').innerHTML = html; 
 function wijzigingenHtml() { return '<h2>Wat is er nieuw</h2>' + VERSIES.map(v => `<h3>${v.versie} · ${v.datum}</h3><ul>${v.tekst.map(t => `<li>${t}</li>`).join('')}</ul>`).join(''); }
 function toonWijzigingenNaUpdate() { const g = localStorage.getItem('beleg-versie-gezien'); localStorage.setItem('beleg-versie-gezien', VERSIE); if (g && g !== VERSIE && !localStorage.getItem('burenruzie-niet-meer')) toonTekst(wijzigingenHtml(), true); }
 const MAKERS = `<h2>Makers</h2>
-<p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; vuurpijl van GkStudio; grasmaaier, auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky. Alles gerenderd met Blender.</p>
+<p><b>Figuren en schotel:</b> Quaternius (CC0). <b>Meubels, planten, bomen, texturen, lucht:</b> Poly Haven (CC0). <b>Via Poly Pizza (CC BY 3.0):</b> molen van Pixel; vuurpijl van GkStudio; grasmaaier, auto, caravan, trampoline en kruiwagen van Poly by Google; barbecue van Zsky; parachute van Poly by Google. Kist en verbandkoffer: Quaternius (CC0). Alles gerenderd met Blender.</p>
 <p><b>Raketten, mijnen, vaten, vliegtuig, rook en explosies:</b> Kenney (CC0).</p>
 <p><b>Wapens (als plaatje):</b> bazooka, granaat (CreativeTrio, CC0), shotgun (Quaternius, CC0), dynamiet (Neko, CC BY 3.0), helikopter (jeremy, CC BY 3.0), via Poly Pizza.</p>
 <p><b>Huizen:</b> Natuurkunde van de brokstukken: Planck.js (MIT).</p>

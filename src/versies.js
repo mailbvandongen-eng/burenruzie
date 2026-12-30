@@ -1,6 +1,18 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '7.6.0', datum: '30 december 2026',
+    tekst: [
+      'Een sloot tussen de tuinen, met een bruggetje dat kapot kan. Wie erin valt, is weg.',
+      'Pakketjes aan een parachute: in de kist zit een extra wapen, de verbandkoffer geeft 35 levens. Loop ertegenaan om hem te pakken. Raak je hem met een schot, dan ontploft hij.',
+      'Je vorige schot blijft staan: de gele cirkel en de gele streep op de vuurknop laten zien hoe dit figuur de vorige keer schoot. De wind verandert nu rustig.',
+      'Vuur is sterker: brandbom, mestbom en napalm doen meer pijn. De gasfles heeft een iets kleinere klap.',
+      'Nieuw eindscherm: het winnende gezin juicht, je ziet de stand en kunt meteen revanche nemen, ook online.',
+      'De figuren staan nu met hun voeten op de grond. Eerst zweefden ze een stukje.',
+      'Speel je online, werk dan allebei bij. Een opgeslagen spel van een oudere versie kun je niet verder spelen.',
+    ],
+  },
+  {
     versie: '7.5.1', datum: '30 december 2026',
     tekst: [
       'De herhaling verandert de uitslag niet meer. Eerst telde een helikopterbom soms niet mee, en stond je na het weglopen weer op je oude plek.',

@@ -81,10 +81,11 @@ export class Computer {
     const straf = {}; this.vorige.forEach((k, i) => { straf[k] = (straf[k] || 0) + (i ? 16 : 26) * (n.sterk === 1 ? 0.7 : 1); }); // liever niet steeds hetzelfde
     const luim = {}; for (const k of wapens) luim[k] = Math.random() * n.gril;
     const plekken = this.fout === 'blijf' ? [0] : [...n.plekken]; if (this.fout !== 'blijf' && n.dekking > 0.6) for (const x of this.muurtjes(e, 170).slice(0, 2)) plekken.push(x - e.x);
+    const pakjes = s.objecten.filter(o => o.soort === 'pakket' && !o.weg && !o.vliegt); if (this.fout !== 'blijf') for (const o of pakjes) if (Math.abs(o.x - e.x) < 230) plekken.push(o.x - e.x);
     for (const dx of plekken) {
       const x = Math.round(e.x + dx); if (x < 20 || x > W - 20) continue;
       const y = dx ? this.aankomst(e, x) : e.y; if (y === null || dx && this.gevaar(x, y)) continue;
-      const schuil = this.dekkingOp(x, y, e.team) ? 8 * n.dekking : 0;
+      const schuil = (this.dekkingOp(x, y, e.team) ? 8 * n.dekking : 0) + (pakjes.some(o => Math.abs(o.x - x) < 14) ? 30 : 0); // een pakketje is een omweg waard
       for (const k of wapens) {
         const w = WAPENS[k]; let z = null;
         if (w.soort === 'doel') { // luchtaanval: wie staat open en bloot?

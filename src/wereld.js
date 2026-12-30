@@ -13,6 +13,7 @@ const glad = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); ret
 
 // Twee percelen in de polder: sloot · straat · huis Blauw · achtertuin | schutting | achtertuin · huis Rood · straat · sloot.
 // De grond is een hoogtelijn (geen overhangen), zodat vallende brokken er goed op blijven liggen.
+export const SLOOT_BODEM = WATER - 34, BRUG_Y = 88; // de brug ligt op de schuine kanten
 export const HUIS_X = [250, W - 450], STRAAT = 170;
 export function maakVeld(zaad) {
   const r = rng(zaad), m = new Uint8Array(W * H), h = new Float32Array(W);
@@ -24,6 +25,7 @@ export function maakVeld(zaad) {
     const tuin = glad(470, 560, x) * (1 - glad(W - 560, W - 470, x));
     for (const g of golven) y += tuin * g.a * Math.sin(x * g.f + g.p);
     y += tuin * 26 * Math.exp(-(((x - W / 2) / 160) ** 2));
+    y = SLOOT_BODEM + (y - SLOOT_BODEM) * glad(38, 98, Math.abs(x - W / 2)); // sloot tussen de tuinen, met een schuine kant
     // sloot aan de buitenkant
     y = y * glad(55, 110, rand) + (WATER - 34) * (1 - glad(55, 110, rand));
     h[x] = Math.round(y);
@@ -36,7 +38,7 @@ export function maakVeld(zaad) {
   for (let i = 0; i < 5; i++) vulVorm(m, 560 + r() * (W - 1120), 40 + r() * 70, 20 + r() * 30, 12 + r() * 14, M.STEEN, r() * 7, v => v === M.AARDE);
   // plekken in de achtertuinen (per kant)
   const tuinPlek = (x0, x1) => { const uit = []; for (let i = 0; i < 200 && uit.length < 6; i++) { const x = Math.round(x0 + r() * (x1 - x0)); if (uit.every(p => Math.abs(p - x) > 60)) uit.push(x); } return uit; };
-  const plekken = [tuinPlek(500, W / 2 - 60), tuinPlek(W / 2 + 60, W - 500)];
+  const plekken = [tuinPlek(500, W / 2 - 120), tuinPlek(W / 2 + 120, W - 500)];
   const huizen = [{ team: 0, x0: HUIS_X[0], gy: STRAAT, spiegel: false, hoogte: h }, { team: 1, x0: HUIS_X[1], gy: STRAAT, spiegel: true, hoogte: h }];
   return { m, zaad, plekken, huizen, hoogte: h };
 }
