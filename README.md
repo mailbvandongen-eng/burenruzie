@@ -21,7 +21,7 @@ Live: https://bobvindt.nl/kortlontje/ (het oude adres /burenruzie/ blijft werken
 | Versie en cache | `node tools/versie.mjs` (pre-commit) |
 
 ## Bronnen
-Beeld: zelf gemaakt. Letters: Titan One, Bungee, Permanent Marker (OFL/Apache). Stemmen: eigen opnames van Bob. Geluid: Freesound en Kenney, met naam en licentie per bestand in `assets/geluid/bronnen.json`. Techniek: three.js, Planck.js (MIT).
+Beeld: zelf gemaakt. Letters: Titan One, Bungee, Permanent Marker (OFL/Apache). Stemmen: eigen opnames van Bob. Geluid: Freesound en Kenney, met naam en licentie per bestand in `assets/geluid/bronnen.json`. Techniek: three.js (MIT).
 
 Geluid met naamsvermelding (CC BY 4.0, ingekort en op volume gebracht):
 - inslag: “rock_hit_impact_dirt_01062026” van Artninja (CC BY 4.0), https://freesound.org/people/Artninja/sounds/841240/

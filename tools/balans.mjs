@@ -26,7 +26,7 @@ export function potje(zaad, niveau, mens = MENS, links = zaad % 3 === 2 ? 'klein
     if (s.beurt.fase === 'terug') { if (!bezig) { bezig = true; c.terugtrekken(); } const r = c.lopen(DT); if (r) s.loop(r, DT); }
     s.stap();
   }
-  uit.links = links; uit.heel = s.bouw.el.filter(d => d.soort === 'schutting' && d.staat === 'vast').length; Math.random = oud; uit.winnaar = s.winnaar; uit.over = s.teams.map(t => s.levend(t.nr).length); return uit;
+  uit.links = links; uit.heel = s.bouw.el.filter(d => d.soort === 'schutting' && d.staat === 'vast').length; uit.hek = s.bouw.el.filter(d => d.soort === 'tuinhek' && !d.team).map(d => d.staat === 'vast').filter(Boolean).length; Math.random = oud; uit.winnaar = s.winnaar; uit.over = s.teams.map(t => s.levend(t.nr).length); return uit;
 }
 if (process.argv[1].endsWith('balans.mjs')) for (const niveau of process.argv[4] ? [+process.argv[4]] : [1, 2, 3]) {
   const t0 = performance.now(), l = Array.from({ length: N }, (_, i) => potje(z0 + i, niveau)), som = f => l.reduce((a, p) => a + f(p), 0), w = {};

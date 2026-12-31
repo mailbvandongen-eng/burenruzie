@@ -78,7 +78,7 @@ export class Online {
   verbind() {
     clearTimeout(this.klok); if (!this.aan || !this.id) return; const oud = this.ws; this.ws = null; try { oud?.close(); } catch { }
     const ws = this.ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/kamer/' + this.id);
-    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', v: 11, geheim: this.geheim(), gezin: leesGezin(0), overkant: leesGezin(1) })); };
+    ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hallo', naam: localStorage.getItem('burenruzie-naam') || '', v: 12, geheim: this.geheim(), gezin: leesGezin(0), overkant: leesGezin(1) })); };
     ws.onmessage = ev => { if (ws !== this.ws) return; this.pong = performance.now(); if (ev.data === 'pong') return; let d; try { d = JSON.parse(ev.data); } catch { return; } this.bericht(d); };
     ws.onclose = () => { if (ws !== this.ws) return; this.ws = null; if (!this.aan) return; toon('geenVerbinding', this.kamerKlaar); this.klok = setTimeout(() => this.verbind(), Math.min(5000, 500 * 2 ** this.poging++)); };
   }

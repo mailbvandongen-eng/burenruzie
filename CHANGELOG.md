@@ -1,5 +1,13 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## 8.3.0 · 31 december 2026
+- Akkoord Bob op advies: gaten slaan bij wat vaststaat, wegblazen bij losse spullen, nooit puin dat blijft liggen. In 8.2.0 lagen er na negen klappen 295 losse stukken, waarvan 54 zonder steun in de lucht.
+- `bouw.js` herschreven: gatenmasker `weg` (bit 1 decor, bit 2 hard) met `hap`; `kijkSteun` laat los hangende stukken vallen; `blaasWeg` voor losse spullen. Planck.js is eruit, net als brokstukken, kamers, ramen en schade door puin.
+- Beeld: gaten en roetranden in de shader (`gaten`-textuur), splinters en wegvliegende stukken alleen in beeld, weg binnen twee tellen.
+- Veld 1400 → 1040. Zoom nooit verder dan het veld, camera stopt links, rechts en onder aan de rand. ME-bus, hekje en kliko eruit; het waterkanon blijft.
+- Startplekken: op een kort veld kon een figuur zonder plek beginnen; nu altijd vier per kant (test met 60 velden).
+- Stand `versie: 12`, online `v: 12`.
+
 ## 8.2.0 · 30 december 2026
 - Veld opnieuw naar Bobs foto's (verzoek Bob: niet het huis, vooral de tuin; tuin met schutting hooguit een derde van het veld). `tuinPlan`: kopgevel in acht blokken plus plat dak, schutting als decor (`tuinhek`, materiaal `latten`: je staat ervoor, hij gaat wel stuk), poort, grasrand, dwarsschutting (`dwars_*`) die je wel tegenhoudt. `pleinPlan`: haag, grasveld met boom, rubbervloer (`RUBBER`), parkeerplaats (`PARKEER`) met klinkers, grijze straatschutting en de ME.
 - Kamers, trap, ramen en meubels zijn uit het spel en uit `assets/klei` (de bron blijft in de bouwdoos). Nieuwe beelden: `tools/klei/dingen6.py`.

@@ -17,7 +17,7 @@ A=Image.new('RGBA',(1024,576))
 for k in range(12): A.paste(Image.open(U+f'fr/dax_{k}.png').convert('RGBA'),((k%4)*256,(k//4)*192))
 weg(fris(A),'dax',86)
 # binnenkant van het huis en oude spullen: sinds 8.2.0 niet meer in het spel
-OUD=set('binnenmuur dak_a deur muur_a muur_b raam schoorsteen_a trap vloer s_bank s_bed s_boekenkast s_bureau s_doos s_koelkast s_lamp s_plant s_scherm s_stoel s_tv s_tvmeubel s_wasmachine s_kerstboom s_schotel s_schuur s_auto_b s_bloembak s_kruiwagen s_speeldak s_wipkip s_klimrek s_zandbak w_goud w_vlinder w_pot w_strijker w_spuit w_zoekpijl w_brander w_kaars schut_a schut_b schut_c'.split())
+OUD=set('binnenmuur dak_a deur muur_a muur_b raam schoorsteen_a trap vloer s_bank s_bed s_boekenkast s_bureau s_doos s_koelkast s_lamp s_plant s_scherm s_stoel s_tv s_tvmeubel s_wasmachine s_kerstboom s_schotel s_schuur s_auto_b s_bloembak s_kruiwagen s_speeldak s_wipkip s_klimrek s_zandbak w_goud w_vlinder w_pot w_strijker w_spuit w_zoekpijl w_brander w_kaars schut_a schut_b schut_c s_mebus s_hek s_kliko'.split())
 for r in range(4): # kopgevel in blokken van 31 x 33
     i=fris(Image.open(U+'w/kopgevel.png')); b,h=i.size
     for c in range(2): weg(i.crop((round(b*c/2),round(h*(3-r)/4),round(b*(c+1)/2),round(h*(4-r)/4))),f'gevel_{r}_{c}')

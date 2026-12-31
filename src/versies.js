@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.3.0', datum: '31 december 2026',
+    tekst: [
+      'Vuurwerk slaat nu ronde, geblakerde gaten in de schutting, de haag en de muur van het huis. Wat eromheen zit, blijft staan.',
+      'Losse spullen, zoals de barbecue, de auto en de schommel, vliegen met een klap weg en zijn dan verdwenen.',
+      'Er blijft geen puin meer liggen of zweven.',
+      'Het veld is een kwart korter. Helemaal uitgezoomd zie je precies het hele veld en geen lege grond ernaast.',
+    ],
+  },
+  {
     versie: '8.2.0', datum: '30 december 2026',
     tekst: [
       'Je vecht nu vanuit de achtertuin. Van het huis zie je alleen nog de buitenmuur.',

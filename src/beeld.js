@@ -146,7 +146,7 @@ export class Beeld {
         // steen: betonnen fundering en stoep (boven), grijze keien (diep)
         float n = rt(p / 3.0).r * 0.6 + rt(p / 1.3).g * 0.4; vec3 beton = mix(vec3(0.36, 0.38, 0.46), vec3(0.47, 0.49, 0.57), n); // tegels
         // tuin: grijze tegels met om de paar een gele band; speelveld: groene rubbervloer; parkeerplaats: klinkers met een blauwe streep
-        float tegel = 12.0; if (p.x < SCH) { if (p.x > 70.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
+        float tegel = 12.0; if (p.x < SCH) { if (p.x > 48.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
         else if (p.x < PAR) { tegel = 400.0; if (d < 9.0) beton = mix(vec3(0.20, 0.42, 0.27), vec3(0.27, 0.52, 0.33), n); if (min(p.x - RUB0, RUB1 - p.x) < 9.0 && d < 9.0) beton = mix(vec3(0.44, 0.38, 0.36), vec3(0.52, 0.45, 0.42), n); }
         else { tegel = 7.0; beton = mix(vec3(0.42, 0.34, 0.34), vec3(0.54, 0.43, 0.41), n) * (0.9 + 0.2 * fract(sin(floor(p.x / 7.0) * 12.9) * 43758.5)); if (p.x < PAR + 6.0) beton = vec3(0.24, 0.42, 0.78); }
         if (d < 9.0) beton *= 0.55 + 0.45 * smoothstep(0.0, 1.0, abs(fract(p.x / tegel) - 0.5) * tegel * 2.0 - 0.6);
@@ -470,9 +470,10 @@ export class Beeld {
     const halfB = c.zicht / 2, halfH = halfB / this.aspect;
     // de bovenbalk bedekt ~64 schermpixels: het beeld schuift zoveel omhoog dat het doel eronder in het midden staat
     const hud = 64 * c.zicht / this.b * 0.5;
-    const dx = c.zicht >= W + 40 ? W / 2 : Math.max(halfB + 3, Math.min(W + 40 - halfB, c.doelX)), dy = Math.max(halfH - 60 - 110 * c.zicht / this.b, Math.min(H + 100 - halfH, c.doelY + hud)); // ver uitgezoomd: de grond net boven de knoppen
+    // het beeld houdt op waar het veld ophoudt: links, rechts en onder nooit lege grond (staand en ver weg blijft de grond wel boven de knoppen)
+    const onder = Math.min(0, 170 - 175 * c.zicht / this.b), dx = halfB * 2 >= W ? W / 2 : Math.max(halfB, Math.min(W - halfB, c.doelX)), dy = Math.max(halfH + onder, Math.min(H + 100 - halfH, c.doelY + hud));
     c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; c.schud *= Math.exp(-dt * 7);
-    const cx = c.x + (Math.random() - 0.5) * c.schud, cy = c.y + (Math.random() - 0.5) * c.schud;
+    const cx = halfB * 2 >= W ? W / 2 : Math.max(halfB, Math.min(W - halfB, c.x + (Math.random() - 0.5) * c.schud)), cy = c.y + (Math.random() - 0.5) * c.schud;
     Object.assign(this.camera, { left: cx - halfB, right: cx + halfB, top: cy + halfH, bottom: cy - halfH }); this.camera.updateProjectionMatrix();
     for (const l of this.lagen || []) l.m.position.set(cx * l.px + 180, l.y + (cy - 260) * l.py, l.m.position.z);
     this.renderer.render(this.scene, this.camera);
