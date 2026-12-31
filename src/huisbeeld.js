@@ -6,7 +6,7 @@ import { VERSIE } from './versies.js';
 import { W } from './wereld.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
-const TUIN = ['tuin_0', 'tuin_1', 'tuin_2', 'tuin_3', 'tuin_paal', 'tuin_schep', 'tuin_poort', 'straat_0', 'straat_1', 'straat_2'], GEVEL = [0, 1, 2, 3].flatMap(r => [`gevel_${r}_0`, `gevel_${r}_1`]);
+const TUIN = ['tuin_0', 'tuin_1', 'tuin_2', 'tuin_3', 'tuin_paal', 'tuin_schep', 'tuin_poort', 'straat_0', 'straat_1', 'straat_2'], GEVEL = [0, 1, 2, 3].flatMap(r => [`gevel_${r}_0`, `gevel_${r}_1`, `gevel_${r}_2`]);
 const TEX = Object.fromEntries([...TUIN, ...GEVEL, 'kopdak_0', 'kopdak_1', 'muurtje_onder', 'muurtje_boven', 'dwars_0_0', 'dwars_0_1', 'dwars_1_0', 'dwars_1_1', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel']));
 const MEUBELS = ['auto_a', 'trampoline', 'bbq', 'gasfles', 'tuinset', 'lantaarn', 'boom', 'speelauto', 'glijbaan', 'parkbank', 'waterkanon', 'haag', 'haag_b', 'grasrand', 'grasrand_b'].map(n => 's_' + n);
 // wat ligt voor wat: haag en schutting achteraan, dan het spul in de tuin, dan de toestellen

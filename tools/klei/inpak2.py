@@ -21,6 +21,7 @@ OUD=set('binnenmuur dak_a deur muur_a muur_b raam schoorsteen_a trap vloer s_ban
 for r in range(4): # kopgevel in blokken van 31 x 33
     i=fris(Image.open(U+'w/kopgevel.png')); b,h=i.size
     for c in range(2): weg(i.crop((round(b*c/2),round(h*(3-r)/4),round(b*(c+1)/2),round(h*(4-r)/4))),f'gevel_{r}_{c}')
+i=fris(Image.open(U+'w/kopgevel.png')); b,h=i.size; [weg(i.crop((0,round(h*(3-r)/4),round(b*26/62),round(h*(4-r)/4))),f'gevel_{r}_2') for r in range(4)]
 i=fris(Image.open(U+'w/dwars.png')); b,h=i.size; [weg(i.crop((b*c//2,h*(1-r)//2,b*(c+1)//2,h*(2-r)//2)),f'dwars_{r}_{c}') for r in(0,1) for c in(0,1)]
 i=fris(Image.open(U+'w/kopdak.png')); [weg(i.crop((round(i.width*c/2),0,round(i.width*(c+1)/2),i.height)),f'kopdak_{c}') for c in range(2)]
 for f in glob.glob(U+'w/*.png'):

@@ -1,6 +1,6 @@
 // Burenruzie: spelregels en natuurkunde, zoals een klassiek artilleriespel om de beurt.
 // Puur rekenwerk: het beeld luistert naar gebeurtenissen (spel.op(naam, fn)). Computer en mens gebruiken precies dezelfde regels.
-import { W, H, WATER, SCHUTTING_X, maakVeld, vast, graaf, grondOnder, oppervlak, rng, inpakken, uitpakken } from './wereld.js';
+import { W, H, WATER, SCHUTTING_X, GRENS_L, GRENS_R, HUIS_B, maakVeld, vast, graaf, grondOnder, oppervlak, rng, inpakken, uitpakken } from './wereld.js';
 import { Bouw } from './bouw.js';
 
 export const ZWAARTE = 640;       // px/s²
@@ -97,13 +97,13 @@ export class Spel {
   constructor(opties = {}, bewaard = null) {
     this.luisteraars = {}; this.schoten = []; this.vliegers = [];
     if (bewaard) {
-      if (bewaard.versie !== 12) throw new Error('oud spel');
+      if (bewaard.versie !== 13) throw new Error('oud spel');
       const { grond, bouw, ...rest } = bewaard;
       Object.assign(this, rest); this.zones ||= []; this.straks ||= []; this.luisteraars = {}; this.schoten = []; this.vliegers = []; this.rust = 0;
       this.maakBouw(maakVeld(this.zaad).huizen, uitpakken(grond)); this.bouw.zetToestand(bouw);
       this.startBeurt(this.beurt.team, true); return;
     }
-    this.versie = 12; this.straks = []; this.zones = [];
+    this.versie = 13; this.straks = []; this.zones = [];
     const zaad = opties.zaad ?? Math.floor(Math.random() * 1e9);
     const veld = maakVeld(zaad);
     this.zaad = zaad; this.water = WATER;
@@ -177,7 +177,7 @@ export class Spel {
     for (const m of this.zones.filter(z => z.soort === 'mest')) if (!m.aan && vuur.some(v => Math.hypot(v.x - m.x, v.y + 6 - m.y) < m.r)) { m.aan = 1; this.straks.push({ t: 0.25, x: m.x, y: m.y, k: 'mestknal' }); this.zones.splice(this.zones.indexOf(m), 1); } // gas plus vuur
     for (const e of this.levend()) { // in de vlammen: au, en een sprongetje
       if (e.brandT > 0) { e.brandT -= dt; continue; } if (e.hp <= 0) continue; const v = vuur.find(v => Math.abs(v.x - e.x) < 12 && e.y > v.y - 8 && e.y < v.y + 20); if (!v) continue;
-      e.brandT = 0.7; this.raak(e, 9, -1); e.vliegt = true; e.vy = 190; e.vx = (e.x < 30 ? 1 : e.x > W - 30 ? -1 : e.x >= v.x ? 1 : -1) * 90; e.y += 1; this.zend('verbrand', { eenheid: e });
+      e.brandT = 0.7; this.raak(e, 9, -1); e.vliegt = true; e.vy = 190; e.vx = (e.x < GRENS_L + 22 ? 1 : e.x > GRENS_R - 22 ? -1 : e.x >= v.x ? 1 : -1) * 90; e.y += 1; this.zend('verbrand', { eenheid: e });
     }
   }
   blus(x, y, r) { for (const z of this.zones) if (z.soort === 'vuur' && Math.hypot(z.x - x, z.y - y) < r) { z.soort = 'rook'; z.leeft = 2; } }
@@ -232,7 +232,7 @@ export class Spel {
   pakketje() {
     if (this.beurtNr < 3 || this.objecten.filter(o => o.soort === 'pakket' && !o.weg).length >= 2 || this.rnd() > 0.34) return;
     for (let i = 0; i < 12; i++) {
-      const x = Math.round(70 + this.rnd() * (W - 110)); if (Math.abs(x - SCHUTTING_X - 18) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
+      const x = Math.round(HUIS_B + 24 + this.rnd() * (GRENS_R - HUIS_B - 40)); if (Math.abs(x - SCHUTTING_X - 18) < 60 || this.eenheden.some(e => !e.dood && Math.abs(e.x - x) < 45)) continue;
       const soort = this.rnd() < 0.4 ? 'levens' : 'wapen'; // oliebollen of een pakje; wat erin zit hangt af van wie hem pakt
       const o = this.nieuwObject('pakket', x, false, Math.min(H - 80, oppervlak(this.m, x) + 330)); Object.assign(o, { inhoud: soort, vliegt: true, parachute: true, sinds: this.beurtNr }); this.zend('pakket', o); return;
     }
@@ -254,6 +254,7 @@ export class Spel {
   // ---------- lopen en springen (alleen wat de speler vraagt) ----------
   stapNaast(e, richting, dt, snelheid = LOOPSNELHEID) {
     const nx = e.x + richting * snelheid * dt;
+    if (e.team !== undefined && (nx < GRENS_L || nx > GRENS_R)) return false; // niet achter de uitsparing van de telefoon
     if (nx < 4 || nx > W - 4) return false;
     let ny = null;
     for (let d = 7; d >= -3; d--) if (this.vastF(nx, e.y + d - 1) && !this.vastF(nx, e.y + d)) { ny = e.y + d; break; }
@@ -418,7 +419,8 @@ export class Spel {
       const stil = b.naTijd > 20 || !this.salvo && !this.jet && !this.straks.length && !this.schoten.length && !this.vliegers.length && this.eenheden.every(e => !e.vliegt || e.dood) && this.objecten.every(o => o.weg || !o.vliegt && o.lont < 0);
       if (!b.klaar && stil && this.rust <= 0) {
         if (this.voorAfronden && this.voorAfronden()) return; // ruimte voor een herhaling
-        b.klaar = true; this.rust = 0.8; this.afronden(); this.zend('klaar', b);
+        b.klaar = true; const voor = this.levend().length; this.afronden(); this.rust = this.levend().length < voor ? 4 : 0.8; // iemand uitgeschakeld: eerst zien wegfladderen
+        this.zend('klaar', b);
       } else if (b.klaar && this.rust <= 0 && this.winnaar === null) this.startBeurt(this.levend(1 - b.team).length ? 1 - b.team : b.team);
     }
   }
@@ -574,7 +576,7 @@ this.vliegers.splice(this.vliegers.indexOf(v), 1); this.ontplof(v.x, v.y, 'drone
         x = tx; y = ty;
       }
       if (Math.abs(x - e.x) + Math.abs(y - e.y) < 0.6) e.stil = (e.stil || 0) + dt; else e.stil = 0;
-      e.x = Math.max(8, Math.min(W - 8, x)); if (e.x !== x) e.vx *= -0.3; e.y = y; // aan de rand van het veld stuitert hij terug
+      e.x = Math.max(GRENS_L, Math.min(GRENS_R, x)); if (e.x !== x) e.vx *= -0.3; e.y = y; // aan de rand van het veld stuitert hij terug
       if (e.stil > 1.5) { e.vliegt = e.springt = false; e.vx = 0; e.vy = 0; e.stil = 0; continue; }
       if (e.y < this.water - 4) { this.verdrink(e); continue; }
       if (geland) {

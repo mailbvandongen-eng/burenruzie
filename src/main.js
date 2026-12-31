@@ -46,7 +46,7 @@ const PLAATJE = Object.fromEntries(Object.keys(WAPENS).filter(k => WAPENS[k].bee
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); if (online.uitLink) { online.open(online.uitLink); if (localStorage.getItem('burenruzie-potje') === online.uitLink) online.naamKlaar(); } else toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 12; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 13; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 async function startDemo() {
   const s = new Spel({ zaad: 20261220, modus: 'samen', gezinnen: [leesGezin(0), leesGezin(1)] }); await beeld.laadFiguren(s.eenheden.map(e => e.fig)); demo = true; computer = null; spel = s; spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;
@@ -170,7 +170,8 @@ function koppelGebeurtenissen() {
   s.op('valt', d => { beeld.huis.valt(d); geluid.speel('kraak', { volume: 0.7, toon: 0.7, ...waar(d.stukken[0].x) }); });
   s.op('gaten', () => beeld.huis.gatenVuil());
   s.op('geraakt', ({ eenheid, d }) => { const f = beeld.figuren.get(eenheid.id); if (f && d > 0) f.flits = 0.6; if (d > 3) { if (stand.herhaling?.bezig || !geluid.stem(d > 12 ? STEM.au : STEM.auKlein, { toon: stemToon(eenheid), x: eenheid.x, camX: beeld.cam.x })) geluid.speel('au' + (1 + Math.floor(Math.random() * 3)), { volume: 0.7, toon: VROUW.has(eenheid.fig) ? 1.25 : 0.95, ...waar(eenheid.x) }); } werkHudBij(); });
-  s.op('dood', ({ eenheid }) => { if (!eenheid.verdronken) geluid.speel('val', { ...waar(eenheid.x) }); zeg(eenheid.verdronken ? 'nooo' : STEM.dood, eenheid, { belangrijk: true }); werkHudBij(); });
+  s.op('dood', ({ eenheid }) => { if (!stand.herhaling?.bezig && !eenheid.verdronken) stand.engel = { id: eenheid.id, tot: performance.now() + 4200 }; if (!eenheid.verdronken) geluid.speel('val', { ...waar(eenheid.x) }); for (let q = 0; q < 9; q++) setTimeout(() => { if (spel === s && !demo) geluid.speel('doek', { volume: 0.4 - q * 0.035, toon: 1.5 + Math.random() * 0.2, ...waar(eenheid.x) }); }, 1500 + q * 503); // vleugelslagen
+    zeg(eenheid.verdronken ? 'nooo' : STEM.dood, eenheid, { belangrijk: true }); werkHudBij(); });
   s.op('eersteBloed', () => setTimeout(() => zeg('firstblood', null, { belangrijk: true, toon: 1 }), 500));
   s.op('klaar', b => { // reacties na de beurt
     if (s.winnaar !== null) return; const dader = s.eenheden.find(e => e.id === b.eenheid);
@@ -193,8 +194,8 @@ function koppelGebeurtenissen() {
     if (online.aan) { if (!s.volger) online.klaar({ t: 'einde', winnaar, staat: JSON.stringify(s.bewaar()) }); } else localStorage.removeItem(OPSLAG);
     toonBediening(false);
     setTimeout(() => { for (const f of beeld.figuren.values()) if (!f.e.dood && f.e.team === winnaar) f.juich = true; geluid.speel('juich', { volume: 0.8 });
-      if (winnaar >= 0) { const w = iemandVan(winnaar), heel = s.eenheden.filter(e => e.team === winnaar).every(e => !e.dood); zeg(heel ? 'flawless' : 'victory', w, { belangrijk: true }); setTimeout(() => zeg('laugh', iemandVan(winnaar)), heel ? 2800 : 5200); } }, 600);
-    setTimeout(() => toonEinde(winnaar), 3200);
+      if (winnaar >= 0) { const w = iemandVan(winnaar), heel = s.eenheden.filter(e => e.team === winnaar).every(e => !e.dood); zeg(heel ? 'flawless' : 'victory', w, { belangrijk: true }); setTimeout(() => zeg('laugh', iemandVan(winnaar)), heel ? 2800 : 5200); } }, 3600);
+    setTimeout(() => toonEinde(winnaar), 5600); // eerst de laatste zien wegfladderen
   });
 }
 function beurtBegonnen({ team, geladen }) {
@@ -621,9 +622,11 @@ function lus(nu) {
     if (demo) { c.doelX = W / 2 + Math.sin(nu / 9000) * 400; c.doelY = 330; c.snel = 0.6; }
     else if (!stand.vrij) {
       c.doelZicht = zoomNiveau(); // elke tak hieronder mag dit bijstellen; anders blijft een oude stand (herhaling, kaars, herladen) hangen
+      const engel = stand.engel && nu < stand.engel.tot && !spel.schoten.length && beeld.figuren.get(stand.engel.id);
       const zwerm = spel.schoten.filter(k => STERREN.has(k.wapen)); const s = spel.schoten[0], v = spel.vliegers.find(v => !(v.wacht > 0));
       const traag = stand.herhaling?.bezig && stand.herhaling.stand === 'traag';
-      if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 15 + zichtHoogte() * 0.06; } c.snel = 1.5; }
+      if (engel) { c.doelX = engel.groep.position.x; c.doelY = engel.groep.position.y + 45; c.snel = 4; } // kijken hoe hij wegfladdert
+      else if (spel.winnaar !== null) { const w = spel.levend().filter(u => u.team === spel.winnaar)[0]; if (w) { c.doelX = w.x; c.doelY = w.y + 15 + zichtHoogte() * 0.06; } c.snel = 1.5; }
       else if (spel.beurt.fase === 'straal' && WAPENS[spel.beurt.wapen].bal && e) { c.doelX = e.x + e.kijk * c.doelZicht * 0.33; c.doelY = e.y + 60; c.snel = 3; c.doelZicht = Math.min(maxZoom(), Math.max(zoomNiveau(), beeld.standaardZicht * 1.45)); } // kaars: jezelf én de inslagen zien, want je stuurt bij
       else if (stand.herhaling?.bezig && stand.knal) { c.doelX = stand.knal.x; c.doelY = stand.knal.y + 22; c.snel = 5; c.doelZicht = zoomNiveau() * 0.72; } // herhaling: strak op de klap
       else if (zwerm.length > 3) { const n = zwerm.length, gx = zwerm.reduce((q, k) => q + k.x, 0) / n, gy = zwerm.reduce((q, k) => q + k.y, 0) / n, laag = spel.opGrond(Math.max(5, Math.min(W - 5, gx)), gy); c.doelX = gx; c.doelY = laag + Math.max(40, (gy - laag) * 0.6); c.snel = 3; c.doelZicht = Math.min(maxZoom(), Math.max(zoomNiveau(), Math.min(beeld.standaardZicht * 1.6, zoomNiveau() * 1.35))); } // sterren die neerdwarrelen: meekijken tot op de grond

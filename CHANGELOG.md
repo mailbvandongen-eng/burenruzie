@@ -1,5 +1,9 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## 8.4.0 · 31 december 2026
+- Uitgeschakeld = engelvleugels en wegfladderen in plaats van wegrennen met een witte vlag (verzoek Bob). Vleugel uit de bouwdoos (`dingen7.py`), klapwieken in `stapWeg`; de beurt wacht 4 s en de camera kijkt mee (`stand.engel`); eindscherm iets later.
+- Uitsparing van de iPhone (opmerking Bob met schermafbeelding): buitenmuur verbreed tot 84, figuren blijven tussen `GRENS_L` en `GRENS_R` (test). Veld 1040 → 1088. Stand `versie: 13`, online `v: 13`.
+
 ## 8.3.1 · 31 december 2026
 - Controller: rechterstick stuurt de richthoek met een snelheid in plaats van de stand van de stick direct over te nemen (Bob: "heel schokkerig"). Omdraaien pas bij een duidelijke duw opzij. Regressietest in `tools/pad.cjs`.
 

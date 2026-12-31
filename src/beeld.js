@@ -75,7 +75,7 @@ export class Beeld {
     window.addEventListener('resize', () => this.maat()); this.maat();
   }
   async laad(voortgang = () => {}) {
-    const klei = ['wijk', 'ver', 'grond', 'gras', 'dax', 'p_kogel', 'p_ei', 'p_gas', 'p_rubber', 'heli_wiek', 'boem_0', 'boem_1', 'boem_2', 'wolk_0', 'wolk_1', 'vlam_0', 'vlam_1', 'vlam_2', 'w_pakje', 'w_oliebol', 'w_legblok', 'w_fontein_1', 'w_fontein_2', ...new Set(Object.values(WAPENS).map(w => w.beeld).filter(Boolean))];
+    const klei = ['wijk', 'ver', 'grond', 'gras', 'dax', 'p_kogel', 'p_ei', 'p_gas', 'p_rubber', 'heli_wiek', 'boem_0', 'boem_1', 'boem_2', 'wolk_0', 'wolk_1', 'vlam_0', 'vlam_1', 'vlam_2', 'vleugel', 'w_pakje', 'w_oliebol', 'w_legblok', 'w_fontein_1', 'w_fontein_2', ...new Set(Object.values(WAPENS).map(w => w.beeld).filter(Boolean))];
     let n = 0; const haal = (x) => laad(`./assets/klei/${x}.webp?v=${VERSIE}`, /^(wijk|ver|gras)$/.test(x)).then(t => { voortgang(++n / (klei.length + 1)); return t; });
     const t = await Promise.all(klei.map(haal)); await document.fonts?.load('60px Knal').catch(() => { }); this.tex = Object.fromEntries(klei.map((x, i) => [x, t[i]]));
     voortgang(1);
@@ -146,7 +146,7 @@ export class Beeld {
         // steen: betonnen fundering en stoep (boven), grijze keien (diep)
         float n = rt(p / 3.0).r * 0.6 + rt(p / 1.3).g * 0.4; vec3 beton = mix(vec3(0.36, 0.38, 0.46), vec3(0.47, 0.49, 0.57), n); // tegels
         // tuin: grijze tegels met om de paar een gele band; speelveld: groene rubbervloer; parkeerplaats: klinkers met een blauwe streep
-        float tegel = 12.0; if (p.x < SCH) { if (p.x > 48.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
+        float tegel = 12.0; if (p.x < SCH) { if (p.x > 88.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
         else if (p.x < PAR) { tegel = 400.0; if (d < 9.0) beton = mix(vec3(0.20, 0.42, 0.27), vec3(0.27, 0.52, 0.33), n); if (min(p.x - RUB0, RUB1 - p.x) < 9.0 && d < 9.0) beton = mix(vec3(0.44, 0.38, 0.36), vec3(0.52, 0.45, 0.42), n); }
         else { tegel = 7.0; beton = mix(vec3(0.42, 0.34, 0.34), vec3(0.54, 0.43, 0.41), n) * (0.9 + 0.2 * fract(sin(floor(p.x / 7.0) * 12.9) * 43758.5)); if (p.x < PAR + 6.0) beton = vec3(0.24, 0.42, 0.78); }
         if (d < 9.0) beton *= 0.55 + 0.45 * smoothstep(0.0, 1.0, abs(fract(p.x / tegel) - 0.5) * tegel * 2.0 - 0.6);
@@ -239,18 +239,23 @@ export class Beeld {
   }
   zetFrame(f, i) { if (f.frame === i) return; f.frame = i; f.tex.offset.set((i % 5) / 5, 1 - (Math.floor(i / 5) + 1) / 4); }
   verwijderFiguur(id) { const f = this.figuren.get(id); if (f) { this.scene.remove(f.groep); this.figuren.delete(id); } }
-  // Uitgeschakeld: even sterretjes zien en dan met de witte vlag naar huis rennen
+  // Uitgeschakeld (Bob 31-12): even blijven liggen, dan ploppen er engelvleugels uit de rug en fladdert hij omhoog de nacht in
   stapWeg(f, dt) {
-    const e = f.e, naar = e.team ? 1 : -1; f.mik.visible = f.label.visible = false; f.lijf.visible = true; f.dood = (f.dood || 0) + dt; f.lijf.rotation.z = 0; f.lijf.scale.y = 1; f.lijf.position.set(0, 0, 5);
-    if (f.dood < 1.3) { this.zetFrame(f, HOUDING.down); f.lijf.scale.x = e.kijk; f.wegX = e.x; f.groep.position.set(e.x, this.spel.opGrond(e.x, e.y + 6), 0); return; }
-    if (f.dood > 4.6) { f.groep.visible = false; return; }
-    f.wegX += naar * 118 * dt; f.lijf.scale.x = naar; this.zetFrame(f, Math.floor(f.dood * 7) % 2 ? HOUDING.vlag : HOUDING.walk0 + Math.floor(f.dood * 12) % 8); const y = this.spel.opGrond(Math.max(3, Math.min(W - 3, f.wegX)), f.groep.position.y + 26);
-    f.groep.position.set(f.wegX, f.groep.position.y + (y - f.groep.position.y) * Math.min(1, dt * 14), 0); f.lijf.position.y = Math.abs(Math.sin(f.dood * 11)) * 5; f.lijf.material.opacity = Math.min(1, (4.6 - f.dood) * 1.5);
-    if (Math.random() < dt * 9) this.stof.zet({ x: f.wegX - naar * 8, y: f.groep.position.y + 3, vx: -naar * 30, vy: 18, maat: 6, groei: 1.6, vervaag: true, duur: 0.6, r: 0.85, g: 0.8, b: 0.75 });
+    const e = f.e; f.mik.visible = f.label.visible = false; f.lijf.visible = true; f.dood = (f.dood || 0) + dt; f.lijf.rotation.z = 0; f.lijf.scale.set(e.kijk, 1, 1); f.lijf.position.set(0, 0, 5);
+    if (f.dood > 8) { f.groep.visible = false; return; }
+    if (f.dood < 1.1) { this.zetFrame(f, HOUDING.down); f.wegX = Math.max(24, Math.min(W - 24, e.x)); f.wegY = this.spel.opGrond(e.x, e.y + 6); f.groep.position.set(e.x, f.wegY, 0); f.vleugels?.forEach(v => { v.visible = false; }); return; }
+    if (!f.vleugels) f.vleugels = [-1, 1].map(kant => { const m = vlak(this.tex.vleugel, 38 * f.maat, 33.4 * f.maat, 'onder'); m.geometry.translate(17.5 * f.maat, -13 * f.maat, 0); m.renderOrder = 19; m.kant = kant; f.groep.add(m); return m; });
+    const t = f.dood - 1.1, op = Math.min(1, t / 0.4), veer = op < 1 ? op * (1.7 - 0.7 * op) : 1, stijg = Math.max(0, t - 0.45), slag = Math.sin(t * 12.5), schuin = Math.sin(t * 1.7) * 0.13;
+    f.wegY += (Math.min(1, stijg * 1.6) * 62 + Math.max(0, -Math.cos(t * 12.5)) * 34 * Math.min(1, stijg)) * dt; // elke slag geeft een zetje omhoog
+    f.groep.position.set(f.wegX + Math.sin(stijg * 1.7) * 16, f.wegY, 0); f.lijf.rotation.z = -schuin; this.zetFrame(f, stijg > 0 ? HOUDING.jump : HOUDING.idle);
+    const weg = Math.min(1, (8 - f.dood) * 0.8); f.lijf.material.opacity = weg; f.lijf.renderOrder = 40;
+    for (const m of f.vleugels) { m.visible = true; m.renderOrder = 39; m.material.transparent = true; m.material.opacity = weg; m.position.set(m.kant * 2.5 * f.maat, 29 * f.maat, 4); m.scale.set(m.kant * veer * (0.86 + 0.14 * Math.abs(slag)), veer * (1 - 0.18 * Math.max(0, -slag)), 1); m.rotation.z = m.kant * (0.12 + slag * 0.62) - schuin; }
+    if (t < dt * 1.5) for (let q = 0; q < 14; q++) { const h = Math.random() * 6.283; this.stof.zet({ x: f.wegX, y: f.wegY + 26, vx: Math.cos(h) * 50, vy: Math.sin(h) * 40, maat: 6, groei: 1.5, vervaag: true, duur: 0.6, r: 1, g: 1, b: 1 }); }
+    if (Math.random() < dt * 5) this.stof.zet({ x: f.groep.position.x + (Math.random() - 0.5) * 50 * f.maat, y: f.wegY + 20, vx: (Math.random() - 0.5) * 24, vy: -16 - Math.random() * 14, maat: 3 + Math.random() * 2, vervaag: true, duur: 1.6, r: 1, g: 0.99, b: 0.95 }); // donsjes
   }
   herstelFiguren() {
     for (const [id, f] of this.figuren) if (!this.spel.eenheden.includes(f.e)) this.verwijderFiguur(id);
-    for (const e of this.spel.eenheden) { if (e.dood) continue; let f = this.figuren.get(e.id); if (!f) f = this.maakFiguur(e); f.e = e; f.groep.visible = true; f.groep.position.set(e.x, e.y, 0); f.lijf.material.opacity = 1; f.dood = 0; this.tekenLabel(f); }
+    for (const e of this.spel.eenheden) { if (e.dood) continue; let f = this.figuren.get(e.id); if (!f) f = this.maakFiguur(e); f.e = e; f.groep.visible = true; f.groep.position.set(e.x, e.y, 0); f.lijf.material.opacity = 1; f.lijf.renderOrder = 20; f.dood = 0; f.vleugels?.forEach(v => { v.visible = false; }); this.tekenLabel(f); }
     this.werkVeldBij(this.spel.grond, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 }); this.spoelVeld();
   }
 

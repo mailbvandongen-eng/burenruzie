@@ -2,7 +2,7 @@
 //  - vast spul (schuttingen, haag, buitenmuur, muurtjes, klimtoestel): een klap slaat er een gat in, net als in de grond; de rest blijft staan
 //  - losse spullen (barbecue, auto, schommel): raken schade en vliegen dan in één keer weg
 // Er blijft nooit puin liggen. Puur rekenwerk: geen beeld.
-import { W, H, SCHUTTING_X, HUIS_L, HUIS_B, PARKEER } from './wereld.js';
+import { W, H, SCHUTTING_X, HUIS_B, PARKEER } from './wereld.js';
 
 export const HB = 420; // hoogte van het gatenmasker; hoger staat er niets
 // gat: hoe groot het gat is ten opzichte van de klap · hard: houdt figuren en vuurwerk tegen · sterkte: schade die een los ding verdraagt
@@ -24,8 +24,8 @@ function tuinPlan(team, gy) {
   const delen = [], zet = (x, y, w, h, soort, mat, tex) => delen.push({ soort, mat, x: x + w / 2, y: y + h / 2, w, h, team, tex });
   const g = gy - 1, ding = (k, x) => { const [w, h, sterkte] = DING[k]; zet(x, g, w, h, 'buiten', 'los', 's_' + k); delen.at(-1).sterkte = sterkte; };
   // buitenmuur in blokken, met een plat dak; loopt links het beeld uit
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) zet(HUIS_L + c * 31, g + r * 33, 31, 33, 'muur', 'baksteen', `gevel_${r}_${c}`);
-  for (let c = 0; c < 2; c++) zet(HUIS_L + c * 36, g + 132, 36, 13, 'dak', 'pannen', 'kopdak_' + c);
+  for (let r = 0; r < 4; r++) for (const [c, x] of [[2, -93], [0, -62], [1, -31]]) zet(HUIS_B + x, g + r * 33, 31, 33, 'muur', 'baksteen', `gevel_${r}_${c}`);
+  for (const [c, x] of [[0, -98], [0, -62], [1, -26]]) zet(HUIS_B + x, g + 132, 36, 13, 'dak', 'pannen', 'kopdak_' + c);
   // de schutting langs de hele tuin (achter de figuren), met de poort bij de dwarsschutting
   const n = Math.floor((SCHUTTING_X - HUIS_B - 42) / 22); for (let i = 0; i < n; i++) zet(HUIS_B + i * 22, g, 22, 66, 'tuinhek', 'latten', i === 4 ? 'tuin_schep' : i % 4 === 2 ? 'tuin_paal' : 'tuin_' + (i * 5 + (i >> 2)) % 4);
   zet(HUIS_B + n * 22, g, SCHUTTING_X - HUIS_B - n * 22, 72, 'tuinhek', 'latten', 'tuin_poort');
@@ -48,8 +48,8 @@ function pleinPlan(team, gy, hoogte) {
   for (let i = 0, x = PARKEER - 6; x < W; i++, x += 22) zet(x, grond(x, Math.min(22, W - 1 - x)), 22, 56, 'tuinhek', 'latten', 'straat_' + (i * 2 + (i >> 2)) % 3);
   ding('boom', SCHUTTING_X + 44); ding('parkbank', SCHUTTING_X + 104); ding('lantaarn', SCHUTTING_X + 134);
   // op de rubbervloer: schommel, draaimolen en het houten klimtoestel met glijbaan
-  ding('schommel', 440); ding('draaimolen', 566);
-  const y = Math.max(grond(682, 10), grond(758, 10)); zet(682, y, 10, 62, 'paal', 'hout', 'speel_paal'); zet(758, y, 10, 62, 'paal', 'hout', 'speel_paal'); zet(682, y + 62, 86, 10, 'plank', 'hout', 'speel_plank'); ding('glijbaan', 763); delen.at(-1).y += 8;
+  ding('schommel', 480); ding('draaimolen', 606);
+  const y = Math.max(grond(722, 10), grond(798, 10)); zet(722, y, 10, 62, 'paal', 'hout', 'speel_paal'); zet(798, y, 10, 62, 'paal', 'hout', 'speel_paal'); zet(722, y + 62, 86, 10, 'plank', 'hout', 'speel_plank'); ding('glijbaan', 803); delen.at(-1).y += 8;
   // de parkeerplaats: een oranje auto en het waterkanon van de ME, met een betonblok als dekking
   zet(PARKEER + 4, grond(PARKEER + 4, 44), 44, 22, 'blok', 'beton', 'beton'); ding('auto_a', PARKEER + 14); ding('waterkanon', W - 152, 'wagen');
   return delen;
