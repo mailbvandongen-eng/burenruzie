@@ -406,15 +406,16 @@ const pad = initGamepad({
   release: (i) => { if (i === PAD.R2 || i === PAD.X) losVuur(); },
   move: (x, y) => { padStand.lx = x; padStand.ly = y; },
   look: (x, y, dt) => {
-    if (!mensAanZet() || Math.hypot(x, y) < 0.01) return;
+    if (!mensAanZet() || Math.hypot(x, y) < 0.01) { padStand.v = 0; return; }
     if (doelNodig()) { // doelkruis verschuiven
       padStand.doel ||= beginDoel();
       padStand.doel.x = Math.max(30, Math.min(W - 30, padStand.doel.x + x * 750 * dt)); padStand.doel.y = Math.max(20, Math.min(H - 40, padStand.doel.y - y * 750 * dt)); return;
     }
-    if (Math.hypot(x, y) < 0.35 || !magRichten()) return;
-    const e = spel.actief(); if (!e || e.vliegt) return;
-    if (Math.abs(x) > 0.15) spel.draai(x > 0 ? 1 : -1);
-    stand.richtHoek = Math.max(-1.5, Math.min(1.55, Math.atan2(-y, Math.abs(x))));
+    const e = spel.actief(); if (!magRichten() || !e || e.vliegt) { padStand.v = 0; return; }
+    // sturen in plaats van aanwijzen (Bob 31-12: "heel schokkerig"): klein beetje = langzaam, ver = snel, loslaten = blijft precies staan
+    if (Math.abs(x) > 0.6 && Math.abs(x) > Math.abs(y) * 1.5) spel.draai(x > 0 ? 1 : -1); // alleen een duidelijke duw opzij draait je om
+    const wil = -Math.sign(y) * Math.abs(y) ** 1.8 * 1.7; padStand.v = y ? (padStand.v || 0) + (wil - (padStand.v || 0)) * Math.min(1, dt * 14) : 0;
+    stand.richtHoek = Math.max(-1.5, Math.min(1.55, stand.richtHoek + padStand.v * dt));
   },
 });
 function padStap(dt) {

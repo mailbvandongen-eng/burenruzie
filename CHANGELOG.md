@@ -1,5 +1,8 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## 8.3.1 · 31 december 2026
+- Controller: rechterstick stuurt de richthoek met een snelheid in plaats van de stand van de stick direct over te nemen (Bob: "heel schokkerig"). Omdraaien pas bij een duidelijke duw opzij. Regressietest in `tools/pad.cjs`.
+
 ## 8.3.0 · 31 december 2026
 - Akkoord Bob op advies: gaten slaan bij wat vaststaat, wegblazen bij losse spullen, nooit puin dat blijft liggen. In 8.2.0 lagen er na negen klappen 295 losse stukken, waarvan 54 zonder steun in de lucht.
 - `bouw.js` herschreven: gatenmasker `weg` (bit 1 decor, bit 2 hard) met `hap`; `kijkSteun` laat los hangende stukken vallen; `blaasWeg` voor losse spullen. Planck.js is eruit, net als brokstukken, kamers, ramen en schade door puin.

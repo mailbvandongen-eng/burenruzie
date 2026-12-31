@@ -38,7 +38,11 @@ const P = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, START: 9, UP: 12
   // 3. richten met de rechterstick
   await as(2, -r); await as(3, 0); await p.waitForTimeout(500); s = await S(); ok(s.kijk === -r, 'rechterstick draait het figuur');
   await as(2, -r * 0.3); await as(3, -1); await tot(() => window.__burenruzie.stand.richtHoek > 1, 8000); s = await S(); ok(s.hoek > 1, `rechterstick omhoog richt omhoog (${s.hoek.toFixed(2)})`);
-  await as(2, r); await as(3, -0.7); await p.waitForTimeout(500); await as(2, 0); await as(3, 0);
+  await as(2, 0); await as(3, 0); await beelden(3); const h0 = (await S()).hoek; await p.waitForTimeout(800); ok((await S()).hoek === h0, 'rechterstick los: richting blijft precies staan');
+  // trillende duim: opzij wiebelen draait het figuur niet om, en een klein duwtje omlaag gaat langzaam
+  const k0 = (await S()).kijk, t0 = await p.evaluate(() => performance.now()); await as(3, 0.45); for (const x of [0.25, -0.25, 0.3, -0.3]) { await as(2, x); await beelden(2); ok((await S()).kijk === k0, `trillen (${x}) draait niet om`); }
+  await as(2, 0); await as(3, 0); await beelden(2); const h1 = (await S()).hoek, sec = (await p.evaluate(() => performance.now()) - t0) / 1000; ok(h1 < h0 && (h0 - h1) / sec < 0.5, `klein duwtje = langzaam (${((h0 - h1) / sec).toFixed(2)} per tel)`);
+  await as(3, 0.9); await tot(() => window.__burenruzie.stand.richtHoek < 0.8, 8000); await as(3, 0); await as(2, r); await beelden(3); ok((await S()).kijk === r, 'duidelijke duw opzij draait om'); await as(2, 0);
   // 4. zoomen met ▲
   const z0 = (await S()).zoom; await knop(P.UP, 800); const z1 = (await S()).zoom; ok(z1 < z0 * 0.85, `▲ zoomt in (${z0.toFixed(0)} → ${z1.toFixed(0)})`); await knop(P.DOWN, 800);
   // 5. R2 vasthouden = kracht, loslaten = schieten

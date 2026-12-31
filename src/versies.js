@@ -1,6 +1,12 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.3.1', datum: '31 december 2026',
+    tekst: [
+      'Controller: richten met de rechterstick gaat nu vloeiend. Een klein duwtje is langzaam, ver duwen is snel. Laat je los, dan blijft je richting staan.',
+    ],
+  },
+  {
     versie: '8.3.0', datum: '31 december 2026',
     tekst: [
       'Vuurwerk slaat nu ronde, geblakerde gaten in de schutting, de haag en de muur van het huis. Wat eromheen zit, blijft staan.',
