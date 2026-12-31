@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '8.5.0', datum: '31 december 2026',
+    tekst: [
+      'Het veld is nagebouwd vanuit de lucht: achter de tuin de parkeerplaats, dan gras, de speeltuin en het pad waar de ME staat.',
+      'Meer hoogte. Je kunt op de overkapping, het huisdak, de auto\'s, het busje en het klimtoestel staan. Spring via de kist en de airco omhoog.',
+      'Er begint altijd iemand op de overkapping. Bij de ME staat er altijd iemand op het klimtoestel en iemand bij de schommel.',
+      'De schutting voor je neus is half zo hoog. Je gooit eroverheen en duikt erachter weg.',
+    ],
+  },
+  {
     versie: '8.4.0', datum: '31 december 2026',
     tekst: [
       'Wie is uitgeschakeld, krijgt engelvleugels en fladdert omhoog de nacht in. Het beeld kijkt even mee.',

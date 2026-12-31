@@ -2,7 +2,7 @@
 // Figuren, huizen, wijk, bodem en tuin: gerenderd in Blender uit modellen van Poly Haven, Quaternius en Poly Pizza (tools/blender). Wapens, raketten, mijnen, vaten, vliegtuig, rook en explosies: Kenney 2D-pakketten en gerenderde modellen.
 import { HuisBeeld } from './huisbeeld.js';
 import * as THREE from '../lib/three.module.js';
-import { W, H, WATER, SCHUTTING_X, RUBBER, PARKEER, maakVeld } from './wereld.js';
+import { W, H, WATER, SCHUTTING_X, RUBBER, PARK, PAD, maakVeld } from './wereld.js';
 import { WAPENS } from './regels.js';
 import { VERSIE } from './versies.js';
 
@@ -136,7 +136,7 @@ export class Beeld {
     const kop = `uniform sampler2D masker, org, bodem, hoogte, ruisT; uniform vec2 maat; varying vec2 vUv;
       vec4 rt(vec2 p){ return texture2D(ruisT, p / 16.0); }
       vec3 grond(vec2 p, out float d){ d = texture2D(hoogte, vec2(vUv.x, 0.5)).r - p.y; float x = p.x < 1000.0 ? p.x : 2000.0 - p.x; return texture2D(bodem, vec2(x / 1000.0, 1.0 - clamp(d, 1.0, 214.0) / 216.0)).rgb; }`;
-    const frag = `#define SCH ${SCHUTTING_X.toFixed(1)}\n#define PAR ${PARKEER.toFixed(1)}\n#define RUB0 ${RUBBER[0].toFixed(1)}\n#define RUB1 ${RUBBER[1].toFixed(1)}\n` + kop + `
+    const frag = `#define SCH ${SCHUTTING_X.toFixed(1)}\n#define PARK1 ${PARK[1].toFixed(1)}\n#define PADX ${PAD.toFixed(1)}\n#define RUB0 ${RUBBER[0].toFixed(1)}\n#define RUB1 ${RUBBER[1].toFixed(1)}\n` + kop + `
       float m1(vec2 p){ return texture2D(masker, p / maat).r; }
       void main(){
         vec2 p = vUv * maat; vec4 inf = texture2D(masker, vUv);
@@ -146,9 +146,9 @@ export class Beeld {
         // steen: betonnen fundering en stoep (boven), grijze keien (diep)
         float n = rt(p / 3.0).r * 0.6 + rt(p / 1.3).g * 0.4; vec3 beton = mix(vec3(0.36, 0.38, 0.46), vec3(0.47, 0.49, 0.57), n); // tegels
         // tuin: grijze tegels met om de paar een gele band; speelveld: groene rubbervloer; parkeerplaats: klinkers met een blauwe streep
-        float tegel = 12.0; if (p.x < SCH) { if (p.x > 88.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
-        else if (p.x < PAR) { tegel = 400.0; if (d < 9.0) beton = mix(vec3(0.20, 0.42, 0.27), vec3(0.27, 0.52, 0.33), n); if (min(p.x - RUB0, RUB1 - p.x) < 9.0 && d < 9.0) beton = mix(vec3(0.44, 0.38, 0.36), vec3(0.52, 0.45, 0.42), n); }
-        else { tegel = 7.0; beton = mix(vec3(0.42, 0.34, 0.34), vec3(0.54, 0.43, 0.41), n) * (0.9 + 0.2 * fract(sin(floor(p.x / 7.0) * 12.9) * 43758.5)); if (p.x < PAR + 6.0) beton = vec3(0.24, 0.42, 0.78); }
+        float tegel = 12.0; if (p.x < SCH + 38.0) { if (p.x > 88.0 && mod(floor(p.x / 12.0), 6.0) < 1.0) beton = mix(beton, vec3(0.66, 0.55, 0.36), 0.75); }
+        else if (p.x > PARK1 && p.x < PADX) { tegel = 400.0; if (d < 9.0) beton = mix(vec3(0.20, 0.42, 0.27), vec3(0.27, 0.52, 0.33), n); if (min(p.x - RUB0, RUB1 - p.x) < 9.0 && d < 9.0) beton = mix(vec3(0.44, 0.38, 0.36), vec3(0.52, 0.45, 0.42), n); }
+        else { tegel = 7.0; beton = mix(vec3(0.42, 0.34, 0.34), vec3(0.54, 0.43, 0.41), n) * (0.9 + 0.2 * fract(sin(floor(p.x / 7.0) * 12.9) * 43758.5)); if (p.x < PARK1 && p.x > PARK1 - 7.0) beton = vec3(0.24, 0.42, 0.78); }
         if (d < 9.0) beton *= 0.55 + 0.45 * smoothstep(0.0, 1.0, abs(fract(p.x / tegel) - 0.5) * tegel * 2.0 - 0.6);
         vec3 kei = mix(vec3(0.24, 0.21, 0.32), vec3(0.34, 0.31, 0.42), smoothstep(0.3, 0.7, rt(p / 26.0).r)) * (0.9 + rt(p / 5.0).g * 0.2); // rots van klei: effen en rond
         kl = mix(kl, d < 40.0 ? beton : kei, steen); kl *= 1.0 - 0.45 * (1.0 - abs(steen - 0.5) * 2.0);

@@ -7,8 +7,8 @@ import { W } from './wereld.js';
 
 // plaatje per soort (gerenderd in Blender, tools/blender): 'heel' = één plaatje over het hele onderdeel, anders [breedte, hoogte] van een tegel in pixels
 const TUIN = ['tuin_0', 'tuin_1', 'tuin_2', 'tuin_3', 'tuin_paal', 'tuin_schep', 'tuin_poort', 'straat_0', 'straat_1', 'straat_2'], GEVEL = [0, 1, 2, 3].flatMap(r => [`gevel_${r}_0`, `gevel_${r}_1`, `gevel_${r}_2`]);
-const TEX = Object.fromEntries([...TUIN, ...GEVEL, 'kopdak_0', 'kopdak_1', 'muurtje_onder', 'muurtje_boven', 'dwars_0_0', 'dwars_0_1', 'dwars_1_0', 'dwars_1_1', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel']));
-const MEUBELS = ['auto_a', 'trampoline', 'bbq', 'gasfles', 'tuinset', 'lantaarn', 'boom', 'speelauto', 'glijbaan', 'parkbank', 'waterkanon', 'haag', 'haag_b', 'grasrand', 'grasrand_b'].map(n => 's_' + n);
+const TEX = Object.fromEntries([...TUIN, ...GEVEL, 'kopdak_0', 'kopdak_1', 'over_dak', 'over_balk', 'over_paal', 'airco', 'kist', 'muurtje_onder', 'muurtje_boven', 'dwars_1_0', 'dwars_1_1', 'beton', 'speel_paal', 'speel_plank'].map(k => [k, 'heel']));
+const MEUBELS = ['auto_a', 'auto_w', 'busje', 'zonnepaneel', 'ladder', 'trampoline', 'bbq', 'gasfles', 'tuinset', 'lantaarn', 'boom', 'speelauto', 'glijbaan', 'parkbank', 'waterkanon', 'haag', 'haag_b', 'grasrand', 'grasrand_b'].map(n => 's_' + n);
 // wat ligt voor wat: haag en schutting achteraan, dan het spul in de tuin, dan de toestellen
 const LAAG = d => /^s_haag/.test(d.tex) ? 9.3 : d.soort === 'tuinhek' ? 9.4 : /^s_grasrand/.test(d.tex) ? 9.5 : /^s_(boom|parkbank|lantaarn)$/.test(d.tex) ? 9.6 : d.tex === 's_schommel' ? 14 : d.soort === 'buiten' ? 15 : 12; // onder de 10 = achter de grond, zodat een bult ervoor ligt
 // speeltoestellen die bewegen: twaalf standen van hetzelfde plaatje
@@ -30,7 +30,7 @@ const FRAG = `uniform sampler2D map; uniform sampler2D gaten; uniform float laag
       if (gat(vWereld) > 0.5) discard;
       vec2 buurt = textureLod(gaten, vWereld / veld, 3.5).rg; if ((laag > 1.5 ? buurt.g : buurt.r) > 0.002) { float dicht = 0.0, ver = 0.0; for (int i = 0; i < 8; i++) { float h = float(i) * 0.7854; vec2 v = vec2(cos(h), sin(h)); dicht += gat(vWereld + v * 2.4); ver += gat(vWereld + v * 7.0); } // verkoolde rand, daarachter roet
       kl = mix(kl, kl * vec3(0.52, 0.45, 0.42), min(1.0, ver / 3.5) * 0.75); kl = mix(kl, vec3(0.10, 0.07, 0.07), min(1.0, dicht / 2.6) * 0.9); }
-    } else if (vMaat.z > 0.05) kl *= 1.0 - vMaat.z * (0.3 + 0.25 * sin(vLok.x * 0.8 + vLok.y * 1.7)); // geschroeid
+    } else if (vMaat.z > 0.05) kl *= 1.0 - vMaat.z * (0.34 + 0.16 * sin(vLok.x * 0.17 + 1.0) * sin(vLok.y * 0.23 + 0.6)); // geschroeid
     gl_FragColor = vec4(kl, t.a);
     #include <colorspace_fragment>
   }`;

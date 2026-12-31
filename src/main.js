@@ -46,7 +46,7 @@ const PLAATJE = Object.fromEntries(Object.keys(WAPENS).filter(k => WAPENS[k].bee
   $('laden').classList.add('verborgen'); $('beginKnoppen').classList.remove('verborgen');
   toonVerder(); if (online.uitLink) { online.open(online.uitLink); if (localStorage.getItem('burenruzie-potje') === online.uitLink) online.naamKlaar(); } else toonWijzigingenNaUpdate();
 })();
-function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 13; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
+function toonVerder() { let ok = false; try { const b = JSON.parse(localStorage.getItem(OPSLAG)); ok = b?.versie === 14; if (!ok) localStorage.removeItem(OPSLAG); } catch { localStorage.removeItem(OPSLAG); } $('verder').classList.toggle('verborgen', !ok); }
 async function startDemo() {
   const s = new Spel({ zaad: 20261220, modus: 'samen', gezinnen: [leesGezin(0), leesGezin(1)] }); await beeld.laadFiguren(s.eenheden.map(e => e.fig)); demo = true; computer = null; spel = s; spel.rust = 1e9;
   beeld.koppel(spel); beeld.cam.doelZicht = beeld.standaardZicht * 1.4;

@@ -1,5 +1,12 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## 8.5.0 · 31 december 2026
+- Veld naar Bobs luchtfoto: `PARK` (parkeerplaats direct achter de tuin), gras, `RUBBER`, `PAD`. 1088 → 1320 breed.
+- Hoogte: `DAK` (overkapping tegen het huis), airco als opstapje naar het huisdak, klimtoestel met tweede verdieping, kisten. Auto's, busje en waterkanon zijn massief tot ze wegvliegen (`STAAN`, `staanVlak`).
+- Dwarsschutting van 66 naar 33: worpen die de overkant halen vlak erachter van 25% naar 67% (advies, akkoord Bob).
+- Vaste startplekken: overkapping, klimtoestel, schommel; de rest verspreid.
+- Stand `versie: 14`, online `v: 14`.
+
 ## 8.4.0 · 31 december 2026
 - Uitgeschakeld = engelvleugels en wegfladderen in plaats van wegrennen met een witte vlag (verzoek Bob). Vleugel uit de bouwdoos (`dingen7.py`), klapwieken in `stapWeg`; de beurt wacht 4 s en de camera kijkt mee (`stand.engel`); eindscherm iets later.
 - Uitsparing van de iPhone (opmerking Bob met schermafbeelding): buitenmuur verbreed tot 84, figuren blijven tussen `GRENS_L` en `GRENS_R` (test). Veld 1040 → 1088. Stand `versie: 13`, online `v: 13`.

@@ -97,13 +97,13 @@ export class Spel {
   constructor(opties = {}, bewaard = null) {
     this.luisteraars = {}; this.schoten = []; this.vliegers = [];
     if (bewaard) {
-      if (bewaard.versie !== 13) throw new Error('oud spel');
+      if (bewaard.versie !== 14) throw new Error('oud spel');
       const { grond, bouw, ...rest } = bewaard;
       Object.assign(this, rest); this.zones ||= []; this.straks ||= []; this.luisteraars = {}; this.schoten = []; this.vliegers = []; this.rust = 0;
       this.maakBouw(maakVeld(this.zaad).huizen, uitpakken(grond)); this.bouw.zetToestand(bouw);
       this.startBeurt(this.beurt.team, true); return;
     }
-    this.versie = 13; this.straks = []; this.zones = [];
+    this.versie = 14; this.straks = []; this.zones = [];
     const zaad = opties.zaad ?? Math.floor(Math.random() * 1e9);
     const veld = maakVeld(zaad);
     this.zaad = zaad; this.water = WATER;
@@ -115,7 +115,7 @@ export class Spel {
     this.eenheden = []; this.objecten = []; this.volgId = 1;
     for (const t of [0, 1]) {
       const tuin = veld.plekken[t].slice();
-      for (let j = 0; j < PER_TEAM; j++) { const e = this.nieuweEenheid(t, j, tuin.shift()), lid = gezin[t].leden[j]; Object.assign(e, { naam: lid.naam, fig: lid.fig }); }
+      for (let j = 0; j < PER_TEAM; j++) { const e = (p => p.hoog ? this.nieuweEenheid(t, j, p.x, p.hoogte) : this.nieuweEenheid(t, j, p))(tuin.shift()), lid = gezin[t].leden[j]; Object.assign(e, { naam: lid.naam, fig: lid.fig }); }
     }
     this.wind = Math.round((this.rnd() * 1.4 - 0.7) * 10) / 10; this.beurtNr = 0; this.winnaar = null; this.rust = 0;
     this.beurt = null; this.startBeurt(this.modus === 'computer' || this.rnd() < 0.5 ? 0 : 1);

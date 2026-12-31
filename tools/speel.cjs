@@ -15,7 +15,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.evaluate(() => { const g = window.__burenruzie.geluid, o = g.stem.bind(g); window.__stemmen = []; g.stem = (n, op) => { const r = o(n, op); if (r) window.__stemmen.push(Array.isArray(n) ? n.join('|') : n); return r; }; });
     let s = await S(p); const scr = async (x, y) => p.evaluate(([x, y]) => window.__burenruzie.beeld.naarScherm(x, y), [x, y]);
     // lopen: eerst naar het midden van het eiland (niet het water in), dan terug; kijkrichting volgt
-    const muur = (r) => p.evaluate((r) => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 1088 + Math.round(e.x + r * 4)]) return true; return false; }, r);
+    const muur = (r) => p.evaluate((r) => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 1320 + Math.round(e.x + r * 4)]) return true; return false; }, r);
     const kant = s.x < 1000 ? 1 : -1, toets = r => r > 0 ? 'd' : 'ArrowLeft';
     // vasthouden tot het figuur echt loopt: op een trage testserver duurt het eerste beeld soms langer dan een seconde
     const loopTot = async (r, van, ver) => { await p.keyboard.down(toets(r)); const t0 = Date.now(); while (Date.now() - t0 < 10000 && Math.abs((await S(p)).x - van) <= ver) await p.waitForTimeout(100); await p.keyboard.up(toets(r)); return S(p); };
@@ -49,7 +49,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     await p.click('[data-wapen="cobra"]'); await p.click('[data-lont="2"]'); s = await S(p); await ok(s.wapen === 'cobra' && s.lont === 2, 'cobra met lont 2');
     await p.keyboard.press('4'); await ok((await S(p)).lont === 4, 'toets 4 zet lont');
     s = await S(p); if (s.x === undefined || s.fase !== 'actie') console.log('   (beurt al voorbij, cobra overgeslagen)', JSON.stringify(s)); else {
-    pt = await scr(s.x - 150, s.y + 150); if (!(Math.abs(pt.x) < 5000 && Math.abs(pt.y) < 5000)) console.log("   PT", JSON.stringify(s), JSON.stringify(pt), JSON.stringify(await p.evaluate(() => { const c = window.__burenruzie.beeld.camera; return [c.left, c.right, c.top, c.bottom, window.__burenruzie.beeld.cam]; }))); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await tot(p, () => window.__burenruzie.stand.kracht > 0.1, 5000); await p.mouse.up();
+    pt = await scr(s.x + 110, s.y + 60); if (!(Math.abs(pt.x) < 5000 && Math.abs(pt.y) < 5000)) console.log("   PT", JSON.stringify(s), JSON.stringify(pt), JSON.stringify(await p.evaluate(() => { const c = window.__burenruzie.beeld.camera; return [c.left, c.right, c.top, c.bottom, window.__burenruzie.beeld.cam]; }))); await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await tot(p, () => window.__burenruzie.stand.kracht > 0.1, 5000); await p.mouse.up();
     await ok(await tot(p, () => window.__burenruzie.spel.schoten.some(k => k.wapen === 'cobra') || window.__burenruzie.spel.beurt.fase !== 'actie', 5000), 'cobra gegooid'); }
     await p.keyboard.down('d'); await p.waitForTimeout(400); await p.keyboard.up('d');
     // vuurpijl uit de hand: één druk en hij gaat, zonder kracht laden; daarna de bol
@@ -94,7 +94,7 @@ const mensKlaar = p => tot(p, () => { const s = window.__burenruzie.spel; return
     let s = await S(p); const kb = await p.locator('#kRechts').boundingBox();
     await p.dispatchEvent('#kRechts', 'pointerdown', { pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: kb.x + 20, clientY: kb.y + 20 }); await p.evaluate(x => { window.__x0 = x; }, s.x); await tot(p, () => { const q = window.__burenruzie.spel, e = q.actief(); return e.x > window.__x0 + 12 || q.vastF(e.x + 3, e.y + 10) || q.vastF(e.x + 3, e.y + 20); }, 8000);
     await p.dispatchEvent('#kRechts', 'pointerup', { pointerId: 5, pointerType: 'touch' }); let s2 = await S(p);
-    const muurR = await p.evaluate(() => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 1088 + Math.round(e.x + 4)]) return true; return false; });
+    const muurR = await p.evaluate(() => { const s = window.__burenruzie.spel, e = s.actief(); for (let dy = 8; dy < 28; dy += 3) if (s.m[Math.round(e.y + dy) * 1320 + Math.round(e.x + 4)]) return true; return false; });
     await ok((s2.x > s.x + 10 || muurR) && s2.kijk === 1, naam + ': knop ▶ loopt rechts (of staat tegen een wand)'); await tot(p, () => !window.__burenruzie.spel.actief().vliegt, 8000); s2 = await S(p);
     const rk = await p.locator('#kRicht').boundingBox(), rx = rk.x + rk.width / 2, ry = rk.y + rk.height / 2;
     for (const [t, x, y] of [['pointerdown', rx - 20, ry - 5], ['pointermove', rx - 30, ry - 14], ['pointerup', rx - 30, ry - 14]]) await p.dispatchEvent('#kRicht', t, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0 });

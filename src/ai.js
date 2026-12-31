@@ -10,9 +10,9 @@ import { grondOnder, vast, W, H } from './wereld.js';
 // hoek/kracht: richtfout · fout: kans op een tactische fout · dekking: kans dat hij na het schot wegduikt
 // gril: hoeveel toeval in de keuze · leert: hoeveel beter hij mikt als hij nog eens op dezelfde schiet
 export const NIVEAU = {
-  1: { hoek: 0.52, kracht: 0.4, fout: 0.45, dekking: 0.3, gril: 40, leert: 0.08, denk: [1600, 2400], plekken: [0, -50, 50], sterk: 0.25 },
-  2: { hoek: 0.18, kracht: 0.14, fout: 0.2, dekking: 0.75, gril: 16, leert: 0.25, denk: [1200, 1800], plekken: [0, -60, 60], sterk: 0.6 },
-  3: { hoek: 0.06, kracht: 0.05, fout: 0.08, dekking: 1, gril: 12, leert: 0.3, denk: [900, 1400], plekken: [0, -60, 60, -130, 130], sterk: 1 },
+  1: { hoek: 0.42, kracht: 0.32, fout: 0.45, dekking: 0.3, gril: 40, leert: 0.08, denk: [1600, 2400], plekken: [0, -50, 50], sterk: 0.25 },
+  2: { hoek: 0.14, kracht: 0.11, fout: 0.2, dekking: 0.75, gril: 16, leert: 0.25, denk: [1200, 1800], plekken: [0, -60, 60], sterk: 0.6 },
+  3: { hoek: 0.035, kracht: 0.03, fout: 0.08, dekking: 1, gril: 12, leert: 0.3, denk: [900, 1400], plekken: [0, -60, 60, -130, 130], sterk: 1 },
 };
 export const MENS = { hoek: 0.12, kracht: 0.1, fout: 0.12, dekking: 0.5, gril: 16, leert: 0.25, denk: [0, 0], plekken: [0, -60, 60], sterk: 0.5 }; // een gewone speler, voor de balansmeting
 // Wat een burenwapen in het echt aanricht (de klap zelf is klein, het vuur en de sterren doen het werk)
