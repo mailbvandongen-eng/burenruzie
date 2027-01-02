@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kort Lontje">
+<meta name="theme-color" content="#5d8fc4">
+<title>Kort Lontje</title>
+<meta name="description" content="Oudejaarsavond in de straat: jouw gezin tegen de ME. Om de beurt, ieder op zijn eigen telefoon.">
+<meta property="og:title" content="Kort Lontje">
+<meta property="og:description" content="Oudejaarsavond in de straat. Kom matten!">
+<meta property="og:image" content="https://bobvindt.nl/kortlontje/uitnodiging.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="tv/stijl.css?v=f0e87732b2">
+</head>
+<body>
+<div id="lucht"></div>
+<div id="nacht"></div>
+<div id="spel"></div>
+
+<!-- Bovenbalk: teams, klok en wind -->
+<div id="boven" class="verborgen">
+  <button id="menuKnop" class="rond" aria-label="Menu"></button>
+  <div class="team" id="team0"><span class="teamNaam"></span><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span></div>
+  <div id="klok"><b>45</b><div id="wind"><i></i></div></div>
+  <div class="team" id="team1"><span class="kolom"><b class="leefGetal">100</b><span class="leven"><i class="hp"></i></span></span><span class="teamNaam"></span></div>
+</div>
+
+<!-- Onder: lopen en springen (links), wapen en vuur (rechts) -->
+<div id="loopKnoppen" class="verborgen">
+  <button class="rond groot" id="kLinks" aria-label="Naar links"></button>
+  <button class="rond" id="kSpring" aria-label="Springen"></button>
+  <button class="rond groot" id="kRechts" aria-label="Naar rechts"></button>
+</div>
+<button id="wijs0" class="wijs verborgen" aria-label="Kijk naar links"><i></i><span></span></button>
+<button id="wijs1" class="wijs verborgen" aria-label="Kijk naar rechts"><i></i><span></span></button>
+<div id="tvRij" class="verborgen"></div>
+<div id="vuurKnoppen" class="verborgen">
+  <button id="kRicht" aria-label="Richten"><img src="assets/klei/w_vuurpijl.webp" alt=""></button>
+  <button id="kDax" class="verborgen" aria-label="DAX loslaten"><img src="assets/klei/w_dax.webp" alt=""></button>
+  <button id="kWapen" aria-label="Wapen kiezen"><img alt=""><span class="lont"></span><span class="aantal"></span></button>
+  <button id="tvSpring" class="rond" aria-label="Springen"></button><button id="tvMenu" class="rond" aria-label="Menu"></button><button id="kVuur" aria-label="Vuur"><span class="laad"></span></button>
+</div>
+
+<!-- Wapenmenu -->
+<div id="wapenPaneel" class="blad verborgen"><div id="wapenLijst"></div><div id="lontRij"></div></div>
+
+<!-- Doorgeven bij samen spelen -->
+<div id="doorgeven" class="scherm verborgen"><div class="beurtStip"></div><div class="tik"></div></div>
+
+<!-- Herhaling: filmstroken -->
+<div id="film" class="verborgen"><i></i><i></i></div>
+
+<!-- Begin -->
+<div id="begin" class="scherm">
+  <div id="tafereel">
+    <div id="laden"><i></i></div>
+    <div id="beginKnoppen" class="verborgen">
+      <button id="onlineKnop" class="verborgen"></button>
+      <button id="gezinKnop" aria-label="Mijn team"><span></span></button>
+      <button data-niveau="1" aria-label="Tegen de ME: makkelijk"></button>
+      <button data-niveau="2" aria-label="Tegen de ME: normaal"></button>
+      <button data-niveau="3" aria-label="Tegen de ME: moeilijk"></button>
+      <button id="samen" aria-label="Samen op één telefoon"></button>
+      <button id="verder" aria-label="Verder spelen"></button>
+    </div>
+    <button class="versie" id="versieKnop"></button>
+    <button id="tvBeginMenu" class="rond" aria-label="Menu"></button>
+  </div>
+</div>
+
+<!-- Online: naam, wie er zijn, uitnodigen en starten -->
+<div id="online" class="scherm verborgen">
+  <div class="beginKaart">
+    <h2 id="onlineKop">Online potje</h2>
+    <form id="onlineNaamRij"><input id="onlineNaam" maxlength="12" placeholder="Je naam" autocomplete="nickname" enterkeyhint="go" aria-label="Je naam"><button class="knop" id="onlineIn">Nieuw potje</button></form>
+    <form id="onlineCodeRij"><input id="onlineCode" placeholder="Code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Code van een vriend"><button class="knop" id="onlineMee">Doe mee</button></form>
+    <div id="onlineKamer" class="verborgen">
+      <button id="onlineCodeGroot" aria-label="Kopieer de code"></button>
+      <div id="onlinePlekken"></div>
+      <button class="knop" id="onlineGezin">Teams</button>
+      <a class="knop whatsapp" id="onlineApp" target="_blank" rel="noopener">Nodig uit via WhatsApp</a>
+      <button class="knop" id="onlineKopie">Kopieer de link</button>
+      <button class="knop" id="onlineStart">Start</button>
+    </div>
+    <p id="onlineMelding" class="verborgen"></p>
+    <button class="versie" id="onlineWeg">Terug</button>
+  </div>
+</div>
+<div id="geenVerbinding" class="verborgen" role="status" aria-label="Verbinding zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"/></svg></div>
+
+<!-- Eigen gezin samenstellen -->
+<div id="gezin" class="scherm verborgen">
+  <div class="beginKaart">
+    <div id="gezinTabs" class="rij"><button class="knop" data-gezin="0" data-t="Mijn team">Mijn team</button><button class="knop" data-gezin="1" data-t="De overkant">De overkant</button></div>
+    <div id="gezinPloeg"></div>
+    <input id="gezinNaam" maxlength="14" data-ph="Naam van het team" placeholder="Naam van het team" autocomplete="off" enterkeyhint="done" aria-label="Naam van het team">
+    <div id="gezinLeden"></div>
+    <button class="knop hoofd" id="gezinKlaar" data-t="Klaar">Klaar</button>
+  </div>
+</div>
+
+<!-- Menu -->
+<div id="menu" class="scherm verborgen">
+  <div class="beginKaart">
+    <button class="knop update verborgen" id="bijwerken" data-t="Nieuwe versie · bijwerken">Nieuwe versie · bijwerken</button>
+    <button class="knop" id="menuVerder" data-t="Verder">Verder</button>
+    <button class="knop" id="menuNieuw" data-t="Nieuw spel">Nieuw spel</button>
+    <label class="lontRegel"><span data-t="Muziek">Muziek</span><input type="range" id="volMuziek" min="0" max="10" step="1"></label>
+    <label class="lontRegel"><span data-t="Geluiden">Geluiden</span><input type="range" id="volEffect" min="0" max="10" step="1"></label>
+    <button class="knop" id="menuTaal">English</button>
+    <button class="knop" id="menuMakers" data-t="Makers">Makers</button>
+    <button class="versie" id="versieKnop2"></button>
+  </div>
+</div>
+
+<!-- Einde -->
+<div id="einde" class="scherm verborgen">
+  <div class="beginKaart">
+    <h2 id="eindTitel"></h2>
+    <div id="eindGezin"></div>
+    <div id="eindStand"></div>
+    <button class="knop" id="nogEens" data-t="Revanche">Revanche</button>
+    <button class="knop" id="naarBegin" data-t="Menu">Menu</button>
+  </div>
+</div>
+
+<!-- Wijzigingen en makers -->
+<div id="tekstVenster" class="scherm verborgen">
+  <div class="beginKaart tekst">
+    <div id="tekstInhoud"></div>
+    <label class="nietMeer verborgen" id="nietMeerRij"><input type="checkbox" id="nietMeer"> <span data-t="Niet meer tonen">Niet meer tonen</span></label>
+    <button class="knop" id="tekstDicht" data-t="Sluiten">Sluiten</button>
+  </div>
+</div>
+
+<script src="tv/spel.js?v=f0e87732b2"></script>
+</body>
+</html>

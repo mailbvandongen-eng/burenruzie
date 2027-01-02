@@ -28,3 +28,4 @@ Geluid met naamsvermelding (CC BY 4.0, ingekort en op volume gebracht):
 - klang: “Shield Bash Impact” van Hybrid_V (CC BY 4.0), https://freesound.org/people/Hybrid_V/sounds/319590/
 - knal: “custom_short_explosion_impact_sound” van Artninja (CC BY 4.0), https://freesound.org/people/Artninja/sounds/750822/
 - stofzuiger: “Robot vacuum cleaner” van copyc4t (CC BY 4.0), https://freesound.org/people/copyc4t/sounds/792776/
+- muziek (alleen op de tv): “Scheming Weasel (faster version)” van Kevin MacLeod (CC BY 4.0), https://incompetech.com/

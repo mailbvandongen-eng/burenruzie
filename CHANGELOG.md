@@ -1,5 +1,9 @@
 # Changelog Kort Lontje (eerder Burenruzie, daarvoor Beleg)
 
+## Tv-versie · 2 januari 2027 (geen nieuw versienummer, de gewone app is niet veranderd)
+- `tv.html` + `tv/`: hetzelfde spel voor Bobs Samsung-tv (Chrome 63), met controller of afstandsbediening, muziek, Nederlands en Engels. Online is daar verborgen.
+- Bouwen met `node tools/bouw-tv.mjs` (gaat vanzelf bij elke commit), test `node tools/test-tv.mjs`. Snelheid op de echte tv nog niet gemeten.
+
 ## 8.5.0 · 31 december 2026
 - Veld naar Bobs luchtfoto: `PARK` (parkeerplaats direct achter de tuin), gras, `RUBBER`, `PAD`. 1088 → 1320 breed.
 - Hoogte: `DAK` (overkapping tegen het huis), airco als opstapje naar het huisdak, klimtoestel met tweede verdieping, kisten. Auto's, busje en waterkanon zijn massief tot ze wegvliegen (`STAAN`, `staanVlak`).
