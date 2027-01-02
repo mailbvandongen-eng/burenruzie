@@ -21,9 +21,13 @@ const maat = () => document.documentElement.style.setProperty('--u', innerHeight
 
 // ---------- afstandsbediening ----------
 const PIJL = { 38: [12, 'ArrowUp'], 40: [13, 'ArrowDown'], 37: [14, 'ArrowLeft'], 39: [15, 'ArrowRight'], 13: [0, 'Enter'] }, TERUG = [10009, 461, 27], SPEEL = [415, 19, 10252], houdt = {}, kort = {};
+// de schakelaar CH op de afstandsbediening zoomt: omhoog dichterbij, omlaag verder weg (Bob 2-1-2027). Komt rechtstreeks binnen of via het beginscherm.
+const CH = { 427: 12, 428: 13, 33: 12, 34: 13 }; function zoomToets(c, neer) { if (!neer) { delete houdt[c]; return; } if (!window.KL || KL.laag() || houdt[c]) return; houdt[c] = { knop: CH[c] }; kort[CH[c]] = 14; setTimeout(() => { delete houdt[c]; }, 1500); }
+addEventListener('message', (e) => { const d = e.data; if (e.source === window.parent && d && CH[d.tvToets]) zoomToets(d.tvToets, d.neer); });
 const naarSpel = (soort, key) => window.dispatchEvent(new KeyboardEvent(soort, { key, bubbles: true }));
 addEventListener('keydown', (e) => {
   if (!e.isTrusted || !window.KL) return; const c = e.keyCode, p = PIJL[c];
+  if (CH[c]) { e.preventDefault(); e.stopImmediatePropagation(); return zoomToets(c, true); }
   if (!p && !TERUG.includes(c) && !SPEEL.includes(c)) return; e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('pad'); if (e.repeat || houdt[c]) return;
   if (TERUG.includes(c)) { houdt[c] = { niets: 1 }; return KL.terug(); }
   if (SPEEL.includes(c)) { houdt[c] = { niets: 1 }; if (!KL.laag() && KL.mijn()) KL.wapens(); return; }
